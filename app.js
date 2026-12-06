@@ -1,36 +1,109 @@
 'use strict';
 const $=s=>document.querySelector(s);
-const names=['Kezdőlap','A folytatás','A hálózat','A tokenek','A tanítás','Az igazság','A forrás','Zárópróba'];
-const titles=['','Tippeld meg a folytatást','A jelek útja','Szövegből darabok','A modell tanul','Mi történt valójában?','Mit lát a chatbot?','Próbáld ki, mit tudsz'];
-const minutes=[0,5,7,7,9,5,7,5];
-const intros=['','','Kövess egy jelet a bemenettől a kimenetig.',
-'Szedd szét a szavakat, aztán építs egy mondatot!',
-'Taníts be egy kis modellt, majd próbáld ki ugyanazt a modellt egy másik mondaton.',
-'Luca üzenetéből kiderül, mi történt a tortával.',
-'Készíts egy beosztást, majd add oda a chatbotnak!',
-'Hat rövid helyzet. A végén témánként láthatod az eredményedet.'];
-const ids=[[],['pair','clue'],['signal','layers'],['split','prefix','chance'],['fit','use','correction'],['fact','clap','creative'],['unknown','row','revision','access'],['f1','f2','f3','f4','f5','f6']];
-const key='TeachAI.1';
-const start=()=>({q:{},tips:[],scene:0,w:[1,1,1],x:[3,2,1],sample:0,mode:0,seen:{},path:[],n:0,c:0,bus:0,rev:0,last:0,trace:0});
-let s=start(), m=0;
+const modules=[
+ new CourseModule({
+  id:'jel-utja',level:1,minutes:7,title:'A jel útja',
+  summary:'Keverd a jeleket, majd nézz bele a Qwen hálójába.',
+  intro:'A fesztivál színpadán egy keverőpult dönti el, milyen erősen szólalnak meg a mikrofonok. Nézd meg, hogyan működik egy hasonló ötlet a digitális neuronban!',
+  activity:networkActivity,handle:playNetwork,initial:()=>({w:[1,1,1],x:[3,2,1]}),checks:['signal','layers'],ready:s=>s.mixed&&s.block,
+  missing:'Állítsd be a három hatást a keverőn, és nyiss meg egy Qwen-blokkot.',
+  takeaway:'A súlyok szabályozzák a jelek hatását. A rétegek átadják egymásnak a számítás eredményét.'
+ }),
+ new CourseModule({
+  id:'folytatas',level:1,minutes:4,title:'Tippeld meg a folytatást',
+  summary:'Ugyanaz a mondatkezdés, eltérő esélyek.',
+  intro:'Luca a fesztivál két helyszínén is nagy levegőt vesz. Tippeld meg mindkét helyzetben, mi történik ezután!',
+  activity:predictionActivity,handle:playPrediction,initial:()=>({tips:[],scene:0}),checks:['pair','clue'],ready:s=>s.tips[0]!=null&&s.tips[1]!=null,
+  missing:'Tippelj mindkét helyszínen.',
+  takeaway:'Ugyanaz a folytatás az egyik előzmény után várható, a másik után meglepő lehet.'
+ }),
+ new CourseModule({
+  id:'tokenek',level:1,minutes:4,title:'Szövegből darabok',
+  summary:'Nézd meg, hogyan darabolja a szöveget a Qwen.',
+  intro:'A büfé plakátján több tortás szó szerepel. Fedd fel, milyen darabokra bontja őket a Qwen, és nézd meg a darabok azonosítóit!',
+  activity:tokensActivity,handle:playTokens,initial:()=>({sample:0,mode:0,seen:{}}),checks:['split','splitNew'],
+  ready:s=>s.seen[0]&&s.seen[1]&&s.numbered,
+  missing:'Nézd meg a torta és a tortákról tokenjeit, majd válts azonosítókra.',
+  takeaway:'A token a szöveg egy darabja. A tokenizer minden darabhoz azonosítót rendel.'
+ }),
+ new CourseModule({
+  id:'tanitas',level:2,minutes:6,title:'A modell tanul',
+  summary:'Változtasd meg a súlyokat, aztán csak a kérdést.',
+  intro:'Gyakoroltass egy kis modellt a fesztiválról szóló mondatokon, majd tedd próbára egy új részlettel!',
+  activity:trainingActivity,handle:playTraining,initial:()=>({n:0,c:0}),checks:['fit','use','remember'],ready:s=>s.n>=51&&s.changed,
+  missing:'Fejezd be a tanítást, és próbáld ki a gyertya nélküli mondatot.',
+  takeaway:'Tanításkor a súlyok változnak. Egy új üzenetre a modell a meglévő súlyaival válaszol.'
+ }),
+ new CourseModule({
+  id:'kontextus',level:2,minutes:5,title:'Mit lát a modell?',
+  summary:'Hozd vissza a hiányzó előzményt, aztán építs választ.',
+  intro:'A fesztivál szervezői hosszú chatben egyeztetnek a próbáról. Nézd meg, mely üzenetek jutnak el az asszisztenshez, majd próbáld ki a válasz építését!',
+  activity:contextActivity,handle:playContext,initial:()=>({chat:0,path:[]}),checks:['window','attention','prefix','chance'],
+  ready:s=>s.overflowSeen&&s.reminded&&s.drew&&s.topPicked,
+  missing:'Próbáld ki a hosszú chatet és az emlékeztetőt. A mondatépítőben válaszd a legesélyesebb darabot, és sorsolj is.',
+  takeaway:'A modell az elé kerülő tokenekből számol. Minden kiválasztott token a következő lépés előzményévé válik.'
+ }),
+ new CourseModule({
+  id:'igazsag',level:3,minutes:4,title:'Jól hangzik. Igaz is?',
+  summary:'Nézz utána, mi történt valójában Lucával.',
+  intro:'A fesztivál beszámolójába bekerülne egy születésnapi jelenet. A chatbot magabiztosan leírta a részleteket. Ellenőrizd az állításait Luca üzenetével!',
+  activity:evidenceActivity,handle:playEvidence,checks:['fact','clap','candles'],ready:s=>s.opened,
+  missing:'Nyisd meg Luca üzenetét, majd ellenőrizd a három állítást.',
+  takeaway:'A modell egy hihető mondatot is folytathat téves részlettel. Az állítást egy megfelelő forrás támasztja alá.'
+ }),
+ new CourseModule({
+  id:'forras',level:3,minutes:6,title:'Add oda a hiányzó információt!',
+  summary:'Próbáld ki a mellékletet és a keresőeszközt.',
+  intro:'A fesztivál buszbeosztását most te készíted el. Figyeld meg, mit tud kezdeni az asszisztens ezzel a friss információval!',
+  activity:sourcesActivity,handle:playSources,initial:()=>({bus:0,rev:0}),checks:['unknown','row','revision','access','searchLine'],
+  ready:s=>s.rev&&s.attached==='list'&&s.searchOpen&&s.searchSource===1,
+  missing:'Add át az új beosztást, majd keresd meg a friss szervezői közleményt.',
+  takeaway:'A csatolmány és a kereső az adott válaszhoz adhat új információt. A forrás pontos sora és változata is számít.'
+ }),
+ new CourseModule({
+  id:'plakat',level:4,minutes:7,title:'Mehet a plakátra?',
+  summary:'Döntsd el, mit közölnél a chatbot ajánlójából.',
+  intro:'Közeleg a fesztivál. Szerkesztőként neked kell ellenőrizned a chatbot programajánlóját, mielőtt kikerül a bejárathoz.',
+  activity:editorialActivity,handle:playEditorial,initial:()=>({evidence:[]}),checks:['publishTime','publishFree','publishParking'],
+  ready:s=>s.evidence.includes(0)&&s.evidence.includes(1),
+  missing:'Nézd meg az eredeti plakátot és a friss szervezői közleményt.',
+  takeaway:'Nyisd meg a forrást, ellenőrizd a dátumot, és keresd meg a konkrét állítást igazoló sort.'
+ })
+];
+const levelNames=['Alapok','A modell működése','Valóság és források','Ellenőrzés a gyakorlatban'];
+const legacyRoute=['','folytatas','jel-utja','tokenek','tanitas','igazsag','forras','plakat'];
+const key='TeachAI.modules.1';
+let progress={}, m=null, s=null, returnTo=null, completionMessage='';
 try{
  const data=JSON.parse(localStorage.getItem(key));
- if(data?.q && Array.isArray(data.w)) s={...s,...data};
+ if(data&&typeof data==='object'&&!Array.isArray(data))progress=data;
+ else importLegacy(JSON.parse(localStorage.getItem('TeachAI.1')));
 }catch{$('#warning').hidden=false}
+function importLegacy(old){
+ if(!old?.q)return;
+ const fields={
+  folytatas:['tips','scene'], 'jel-utja':['w','x','zoom','focusNode','mixed','block'],
+  tokenek:['sample','mode','seen','numbered'], tanitas:['n','c','flip','changed'], igazsag:['opened'],
+  forras:['bus','created','rev','attached'], kontextus:['path','drew','drawText']
+ };
+ for(const mod of modules){
+  if(!fields[mod.id])continue;
+  const record=mod.state(progress);
+  for(const name of fields[mod.id])if(old[name]!=null)record.state[name]=old[name];
+  for(const id of mod.checks)if(old.q[id])record.state.q[id]=old.q[id];
+  record.visited=Object.keys(record.state.q).length>0;
+  record.completed=mod.canFinish(record.state);
+ }
+}
 function save(){
- try{localStorage.setItem(key,JSON.stringify(s))}catch{$('#warning').hidden=false}
+ try{localStorage.setItem(key,JSON.stringify(progress))}catch{$('#warning').hidden=false}
 }
 const solved=id=>!!s.q[id]?.ok;
-function ready(i){
- return [false,s.tips[0]!=null&&s.tips[1]!=null,s.mixed&&s.block,
- s.seen[0]&&s.seen[1]&&s.numbered&&s.built&&s.drew,
- s.n>=51&&s.changed,s.opened,s.rev&&s.attached==='list',true][i];
-}
-const done=i=>ready(i)&&ids[i].every(solved);
-const count=()=>names.slice(1).filter((_,i)=>done(i+1)).length;
-const num=i=>String(i).padStart(2,'0');
+const done=mod=>progress[mod.id]?.completed===true;
+const count=()=>modules.filter(done).length;
+const allowed=mod=>mod.isOpen(modules,progress);
+const moduleUrl=mod=>'#modul/'+mod.id;
 const button=(label,action,value='',cls='',attr='')=>`<button class="${cls}" data-a="${action}" data-v="${value}" ${attr}>${label}</button>`;
-const nav=(i,label,cls='')=>`<a class="btn ${cls}" href="#${i}">${label}</a>`;
 const tabs=(labels,a,v)=>'<div class="row">'+labels.map((l,i)=>button(l,a,i,i===v?'selected':'',`aria-pressed="${i===v}"`)).join('')+'</div>';
 const box=(title,body,cls='')=>`<section class="box ${cls}"><h2>${title}</h2>${body}</section>`;
 const note=msg=>`<p class="note">${msg}</p>`;
@@ -46,12 +119,38 @@ function answerButton(id,index,label){
 }
 const quiz=id=>{
  const [q,opts]=questions(s)[id], a=s.q[id]||{};
- return `<section class="quiz" id="q-${id}"><div class="tag">${id.startsWith('f')&&m===7?'Próba '+id[1]+' / 6':id[0]==='r'&&m===7?'Új példa':'Ellenőrzés'} ${a.ok?' · ✓':''}</div>
+ return `<section class="quiz" id="q-${id}"><div class="tag">Ellenőrzés ${a.ok?' · ✓':''}</div>
  <h3>${q}</h3><div class="options">${opts.map((o,i)=>answerButton(id,i,'<b>'+String.fromCharCode(65+i)+'</b>'+o)).join('')}</div>
  ${feedback(id)}
  </section>`;
 };
-const chapters=()=>names.slice(1).map((name,k)=>nav(k+1,`<small>${done(k+1)?'✓':num(k+1)}</small> ${name}`,k+1===m?'current':'')).join('');
+function moduleCard(mod){
+ const available=allowed(mod);
+ const complete=done(mod);
+ const active=available&&progress[mod.id]?.visited&&!complete;
+ const status=available?(complete?'✓ Kész':active?'Folytatható':'Megnyitható'):'Zárolva';
+ const body=`<span class="card-meta"><span>${mod.minutes} perc</span><span>${status}</span></span>
+ <strong class="card-title">${mod.title}</strong><span class="card-summary">${mod.summary}</span>
+ <span class="card-arrow" aria-hidden="true">${available?'↗':'–'}</span>`;
+ return available?`<a class="module-card${complete?' complete':''}" data-module="${mod.id}" href="${moduleUrl(mod)}">${body}</a>`
+  :`<div class="module-card locked" data-module="${mod.id}">${body}</div>`;
+}
+function moduleMap(){
+ return `<section id="kezdes" class="module-map" aria-labelledby="map-title">
+ <div class="map-heading"><h2 id="map-title" tabindex="-1">Tanulási modulok</h2>
+ <p>Válassz modult az elérhető szinten. A következő szint akkor nyílik meg, ha az előző összes modulja kész.</p></div>
+ ${completionMessage?note(completionMessage):''}
+ ${levelNames.map((name,i)=>{
+  const group=modules.filter(mod=>mod.level===i+1);
+  const unlocked=group.some(allowed);
+  return `<section class="module-level" data-level="${i+1}" data-open="${unlocked}">
+   <div class="level-heading"><h3>${i+1}. szint <span>·</span> ${name}</h3>
+   <span>${group.filter(done).length} / ${group.length} kész</span></div>
+   <div class="module-grid" style="--columns:${Math.min(3,group.length)}">${group.map(moduleCard).join('')}</div>
+  </section>`;
+ }).join('')}
+ </section>`;
+}
 function home(){
  return `<div class="opening"><section class="hero"><div class="hero-frame">
  <div class="hero-content">
@@ -72,8 +171,7 @@ function home(){
      <button class="hero-pause" type="button" aria-label="Forgás szüneteltetése" aria-pressed="false" hidden>Ⅱ</button>
      <button class="hero-toggle" type="button" aria-pressed="false">Mutasd a hálót</button>
    </div>
-   <div class="hero-actions"><a class="btn primary" href="#kezdes">Kezdjük el <span aria-hidden="true">↓</span></a>
-   ${s.last>1?nav(s.last,'Folytatom →','hero-resume'):''}</div>
+   <div class="hero-actions"><a class="btn primary" href="#kezdes">Kezdjük el <span aria-hidden="true">↓</span></a></div>
  </div>
  <aside class="neuron-panel" aria-label="A kiválasztott neuron kapcsolatai" hidden>
   <button class="neuron-close" type="button" aria-label="Neuron adatlapjának bezárása">×</button>
@@ -84,41 +182,33 @@ function home(){
   <button class="neuron-focus" type="button">Nagyíts erre a neuronra</button>
   <p class="neuron-note">A súly a kapcsolat hatását jelzi. A szemléltető értékek nem mért adatok vagy egy betanított modell súlyai.</p>
  </aside>
- </div></section></div><div id="kezdes">${lesson(1,2)}</div>`;
+ </div></section></div>${moduleMap()}`;
 }
-const takeaways=['','Ugyanaz a folytatás az egyik előzmény után várható, a másik után meglepő lehet.',
-'A súlyok állítják a jelek hatását. Minden réteg továbbadja az eredményt.',
-'A kiválasztott token az előzmény része lesz. A modell már a kibővült szöveg alapján becsül újra.',
-'Beszélgetéskor az üzeneted a kontextust változtatja meg. A modell a már betanított súlyokkal válaszol.',
-'Egy folytatás lehet nagyon várható és közben téves. A tényállításokhoz bizonyíték kell.',
-'Az új dokumentum bekerülhet a kontextusba. Ellenőrizd, hogy a megfelelő változatból következik-e a válasz.'];
-const missing=['','Tippelj mindkét helyszínen.','Végezd el a keverőpróbát és nyiss ki egy blokkot.',
-'Nézd meg mindkét tortás szó tokenjeit, válts számokra, majd sorsolj és fejezz be egy mondatot.',
-'Taníts 51 lépésig, majd próbáld ki ugyanazt a történetet gyertyák nélkül.',
-'Nyisd meg Luca üzenetét.','Csatold az új beosztást is.'];
-function lesson(chapter,heading=1){
- const doneMessage=done(chapter)?note('✓ '+takeaways[chapter]):'';
- const checklist=ready(chapter)?'Válaszolj az ellenőrző kérdésekre. '+button('Mutasd','missing','','link'):missing[chapter];
- return `<article class="lesson">
+function lesson(mod){
+ const complete=mod.canFinish(s);
+ const hint=mod.ready(s)?'Válaszolj az ellenőrző kérdésekre. '+button('Mutasd','missing','','link'):mod.missing;
+ return `<article class="lesson" data-current-module="${mod.id}">
  <div class="lesson-heading">
- <div class="tag">${num(chapter)} / 07 <span></span> ${minutes[chapter]} perc</div>
- <h${heading} tabindex="-1">${titles[chapter]}</h${heading}>
- ${intros[chapter]?'<p class="lead">'+intros[chapter]+'</p>':''}</div>
- ${[home,one,two,three,four,five,six,seven][chapter]()}
- ${chapter===7?'':doneMessage||caption(checklist)}
- <nav class="footnav" aria-label="Fejezetváltás">${nav(chapter-1,'← '+names[chapter-1])}${chapter<7?nav(chapter+1,names[chapter+1]+' →','primary'):nav(0,'Kezdőlap →')}</nav></article>`;
+ <a class="map-back" href="#kezdes">← Modulok</a>
+ <div class="tag">${mod.level}. szint <span></span> ${mod.minutes} perc</div>
+ <h1 tabindex="-1">${mod.title}</h1>
+ <p class="lead">${mod.intro}</p></div>
+ ${mod.activity(s)}
+ <section class="module-ending">${complete?box('Amit kipróbáltál',`<p>${mod.takeaway}</p>`):caption(hint)}
+ <nav class="footnav" aria-label="Modul lezárása">
+ <a class="btn" href="#kezdes">${done(mod)?'Vissza a modulokhoz':'Vissza a modulokhoz, később folytatom'}</a>
+ ${complete?button('Befejezem a modult','finish','','primary'):''}
+ </nav></section></article>`;
 }
 function render(){
  const el=document.activeElement, a=el?.dataset?.a,v=el?.dataset?.v;
  const main=$('#main');
- const embedded=$('#kezdes');
  const openDetails=[...main.querySelectorAll('details[id][open]')].map(el=>el.id);
- $('#meter').innerHTML=`<span>${count()} / 7</span><progress value="${count()}" max="7" aria-label="Teljesített fejezetek"></progress>`;
+ $('#meter').innerHTML=`<span>${count()} / ${modules.length}</span><progress value="${count()}" max="${modules.length}" aria-label="Teljesített modulok"></progress>`;
  if(m)main.innerHTML=lesson(m);
- else if(embedded)embedded.innerHTML=lesson(1,2);
  else main.innerHTML=home();
  openDetails.forEach(id=>{const el=document.getElementById(id);if(el)el.open=true});
- Architecture.mount($('#qwen-scene'),s.block||0,block=>act('block',String(block)));
+ Architecture.mount($('#qwen-scene'),s?.block||0,block=>act('block',String(block)));
  BrainHero.mount($('.hero-subject'));
  if(a) document.querySelector(`[data-a="${a}"][data-v="${v}"]`)?.focus({preventScroll:true});
  save();
@@ -126,14 +216,14 @@ function render(){
 const endings=['elfújta a gyertyákat','énekelni kezdett','eltüsszentette magát'];
 const scenes=['a születésnapi tortája fölé','a színpadon a mikrofonhoz'];
 const sceneChances=[[74,18,8],[3,86,11]];
-function one(){
+function predictionActivity(s){
  return `<section class="story dark" aria-label="Luca története">
  ${tabs(['Születésnap','Színpad'],'scene',s.scene)}
  <blockquote>Luca <em>${scenes[s.scene]}</em> hajolt, nagy levegőt vett, és…</blockquote>
  <p>Válaszd a szerinted legvalószínűbb folytatást!</p>
  ${tabs(endings,'tip',s.tips[s.scene])}
- ${s.tips[s.scene]!=null&&!ready(1)?button('Másik helyszín →','scene',1-s.scene,'primary'):''}
- </section>`+(ready(1)?box('Hogyan változtak az esélyek?',`
+ ${s.tips[s.scene]!=null&&!m.ready(s)?button('Másik helyszín →','scene',1-s.scene,'primary'):''}
+ </section>`+(m.ready(s)?box('Hogyan változtak az esélyek?',`
  <p>Válts helyszínt, és figyeld a sávokat!</p>
  ${tabs(['Torta','Színpad'],'compareScene',s.scene)}
  ${endings.map((ending,i)=>probabilityBar(ending,sceneChances[s.scene][i])).join('')}
@@ -170,7 +260,7 @@ function layerDiagram(){
  <p id="layer-result" class="readout">${s.zoom?'A kijelölt neuron továbbküldött értéke · '+Lab.neuron(s.w,s.x):'Válassz egy pontot a középső rétegben!'}</p>
  </div>`;
 }
-function two(){
+function networkActivity(s){
  const sliders=letters.map((l,i)=>'<div class="sliders"><b>'+l+'</b>'+['x','w'].map(k=>`<label>${k==='w'?'Súly':'Jel'} <output>${s[k][i]}</output><input aria-label="${l} ${k==='w'?'súly':'jel'}" type="range" data-k="${k}" data-i="${i}" min="${k==='w'?-3:0}" max="${k==='w'?3:5}" value="${s[k][i]}"></label>`).join('')+'</div>').join('');
  return layerDiagram()+caption('A középső a rejtett réteg. Értékei a háló belsejében maradnak. Kívülről a bemenetet adod meg, és a kimenetet látod.')
  +(s.zoom?box('Nézz bele a kiválasztott neuronba!',`<div id="neuron"></div>
@@ -178,7 +268,8 @@ function two(){
  <div id="diagram" class="dark">${diagram()}</div>${sliders}
  <h3>Állítsd be a három hatást</h3><div class="goal-strip"><span>A növeli ↑</span><span>B változatlan →</span><span>C csökkenti ↓</span></div>
  ${button('Ellenőrzés','mix','','primary')}<div id="mixmsg">${s.mixmsg?note(s.mixmsg):''}</div>
- <details><summary>Hogyan számol a neuron?</summary><p>Minden jelet megszoroz a súlyával, majd összeadja az eredményeket. Az ábrán csak három bemenetet emeltünk ki.</p></details>`)+quiz('signal'):'')
+ <details><summary>Hogyan számol a neuron?</summary><p>Az agysejt jelátadásából merít az ötlet. A digitális változatban a bejövő számokat megszorozzuk a súlyukkal, majd összeadjuk az eredményeket. Három bemenetet emeltünk ki.</p></details>
+ <details><summary>Hová kerülnek a súlyok a nagyobb hálóban?</summary><p>A játékban öt bemeneti pont kapcsolódik öt középső ponthoz. Öt sorba rendezhetjük a súlyokat, soronként öt számmal. Egy sor megadja, milyen súllyal kap jelet az adott középső pont az öt bemenettől. A számtáblát mátrixnak hívjuk.</p></details>`)+quiz('signal'):'')
  +box('Egy valódi nyelvi modell',qwen())+quiz('layers');
 }
 function qwen(){
@@ -205,23 +296,45 @@ function pieces(k,mode){
  const word=samples[k];
  return '<div class="pieces">'+(!mode?word:TOKENS[word].map(([part,id])=>'<b>'+ (mode===1?part.replace(' ','·'):id)+'</b>').join(''))+'</div>';
 }
-function three(){
- const choices=Lab.choices(s.path);
+function tokensActivity(s){
  return box('Hány darab a „torta”?',`<p>Nézd meg a <i>torta</i> és a <i>tortákról</i> darabjait, majd válts azonosítókra!</p>
  ${tabs(samples.slice(0,7),'sample',s.sample)}<hr>
  ${tabs(['Szöveg','Tokenek','Azonosítók'],'mode',s.mode)}
  ${pieces(s.sample,s.mode)}
  ${caption('Qwen-szótár · '+(s.mode?TOKENS[samples[s.sample]].length+' token · ':'')+'A · jel szóközt mutat. Más modell másképp darabolhat.')}
  <p>${s.mode?'<b>Token</b> minden kijelölt darab. A darabolást tokenizációnak hívjuk.':''}</p>
- <details><summary>Mire jó az azonosító?</summary><p>Olyan, mint egy könyvtári jelzet. A modell ezzel keresi ki a darabhoz tartozó tanult számsort.</p></details>`)+quiz('split')+
- box('Építs mondatot!',`<p>Válassz egy darabot vagy sorsolj! Próbáld ki mindkét kezdést.</p>
+ <details><summary>Mire jó az azonosító?</summary><p>Olyan, mint egy könyvtári jelzet. A modell ezzel keresi ki a darabhoz tartozó tanult számsort.</p></details>`)+quiz('split')+quiz('splitNew');
+}
+function contextActivity(s){
+ const {chat,reminder,prompt}=festival;
+ const messages=s.chat===0?[chat[0],prompt]:[...chat,...(s.chat===2?[reminder]:[]),prompt];
+ const sent=[...messages];
+ const total=()=>sent.reduce((n,msg)=>n+msg.tokens.length,0);
+ while(total()>20)sent.shift();
+ const gotClue=sent.some(msg=>msg.clue);
+ return box('Nézz bele a szervezői chatbe',`
+ ${tabs(['Rövid chat','Hosszú chat','Emlékeztető a végén'],'chat',s.chat)}
+ <div class="cols"><div class="sheet"><h3>A beszélgetés</h3>${messages.map(msg=>`<p class="${sent.includes(msg)?'':'excluded'}">${msg.text}${sent.includes(msg)?'':' <small>· Kimarad</small>'}</p>`).join('')}</div>
+ <div class="dark"><h3>A modell elé kerül</h3>
+ <p>${total()} / 20 bemeneti token a játékban</p>
+ <div class="context-pieces">${sent.map(msg=>`<p>${msg.tokens.map((token,i)=>`<span${s.attend&&msg.clue?.includes(i)?' class="clue-token"':''}>${token.replace(/^ /,'·')}</span>`).join('')}</p>`).join('')}</div>
+ <blockquote>${gotClue?'A tornateremben.':'A kapott üzenetekből nem derül ki.'}</blockquote>
+ ${button(s.attend?'Támpontok elrejtése':'Támpontok kiemelése','attend','','',`aria-pressed="${!!s.attend}"`)}
+ </div></div>
+ ${caption('Szimuláció: itt 20 token fér a bemenetbe, és a legrégebbi teljes üzenetek maradnak ki. A tokenek és a válaszok szemléltetők.')}
+ ${s.attend?note('A figyelem segítségével a kontextusban lévő részletek eltérő mértékben hatnak a feldolgozásra. A kiemelés megmutatja a keresett helyszínt a játék szövegében.'):''}`)+quiz('window')+quiz('attention')+sentenceBuilder();
+}
+function sentenceBuilder(){
+ const choices=Lab.choices(s.path);
+ return box('Építs mondatot!',`<p>Válaszd a legesélyesebb darabot, majd sorsolj! Figyeld meg, hogyan változnak az esélyek, miután az új darab bekerült az előzménybe.</p>
  <div class="dark"><div class="tag">Eddigi szöveg</div><blockquote>A${s.path.join('')}${choices.length?' ▏':''}</blockquote>
  ${choices.length?`<div class="dots" aria-hidden="true">${Array.from({length:100},(_,i)=>'<i class="'+(i<choices[0][1]?'':'alt')+'"></i>').join('')}</div>
- <div class="row">${choices.map(([t,p],i)=>button(t+' &nbsp; '+p+'%','choose',i,i?'lilac':'lime')).join('')}${button('Sorsolás','draw')}</div>`:''}
+ <div class="row">${choices.map(([t,p],i)=>button(t+' &nbsp; '+p+'%','choose',i,i?'lilac':'lime')).join('')}</div>
+ <div class="row">${button('Legesélyesebb token','topToken','','lime')}${button('Súlyozott sorsolás','draw')}</div>`:''}
  ${s.drawText?'<p>'+s.drawText+'</p>':''}</div>
  <div class="row">${button('Elölről','clearPath')}${s.path.length?button('Egy lépést vissza','backPath'):''}</div>
  ${caption('Szemléltető játék saját tokenekkel és kitalált esélyekkel. A húzás eredményéért nem jár pont.')}
- <p>A százalék a következő darab esélye. Hatvan zöld korong százból 60%-ot jelent. Minden lépésben az addigi szöveghez készül egy új korongkészlet.</p>`)+quiz('prefix')+quiz('chance');
+ <p>A legesélyesebb mód az adott lépésben a legnagyobb esélyű tokent választja. Sorsoláskor hatvan zöld korong százból 60%-os esélyt jelent. Az új darab után mindkét módban új esélyek jönnek.</p>`)+quiz('prefix')+quiz('chance');
 }
 const contexts=['Luca a tortája fölé hajolt, és…','Luca a mikrofonhoz hajolt, és…','A tortán egyetlen gyertya sem volt. Luca a tortája fölé hajolt, és…'];
 const targets=['elfújta','énekelni','tüsszentett'];
@@ -236,7 +349,7 @@ function weights(w,locked){
  return `<table><caption>A kilenc súly · ${locked?'🔒 rögzítve (változatlan)':'tanítható (módosulhat)'}</caption><thead><tr><td></td><th>Torta</th><th>Mikrofon</th><th>Nincs gyertya</th></tr></thead><tbody>
  ${w.map((row,i)=>'<tr><th>'+targets[i]+'</th>'+row.map(x=>`<td>${round(x)}<div class="track"><i style="left:${50+x*23}%"></i></div></td>`).join('')+'</tr>').join('')}</tbody></table>`;
 }
-function four(){
+function trainingActivity(s){
  const w=Lab.train(s.n),[c,y]=Lab.next(s.n);
  return box('Tanítás',`
  <div class="tag">${s.n} / 51 tanítási lépés</div>
@@ -253,23 +366,19 @@ function four(){
  <blockquote>${contexts[s.c]}</blockquote>${bars(w,s.c)}
  <details id="locked-weights"><summary>Rögzített súlyok mutatása</summary>${weights(w,true)}</details>
  ${s.changed?'<p>Az új részlet megváltoztatta a <b>kontextust</b>, vagyis a modell előtt lévő információt. Használat közben a súlyok változatlanok.</p>':''}
- <details><summary>És ha a chatbot később is emlékszik?</summary><p>Egy alkalmazás elmenthet információt, és újra a modell elé teheti. Egy szolgáltató a beállításoktól függően későbbi, külön tanításhoz is használhat beszélgetéseket. Ezek külön folyamatok.</p></details>`)+quiz('use')+quiz('correction'):'');
+ <details><summary>És ha a chatbot később is emlékszik?</summary><p>Egy alkalmazás elmenthet információt, és újra a modell elé teheti. Egy szolgáltató a beállításoktól függően későbbi, külön tanításhoz is használhat beszélgetéseket.</p></details>`)+quiz('use')+quiz('remember'):'');
 }
-function five(){
- return box('Tipp és bizonyíték',`<p>${s.tips[0]==null?'A történet elején Luca a tortája fölé hajolt és nagy levegőt vett.':'A tortás jelenetben ezt tippelted: Luca <b>'+endings[s.tips[0]]+'</b>.'}</p>
+function evidenceActivity(s){
+ return box('Tipp és bizonyíték',`<p>Luca a tortája fölé hajolt, és nagy levegőt vett. A chatbotnak ezzel az egy mondattal adtuk meg a történet kezdetét.</p>
  <div class="dark"><div class="tag">Kitalált chatbotválasz</div>
  <blockquote>„Luca elfújta mind a tizenhat gyertyát, a vendégek pedig megtapsolták.”</blockquote></div>
  <p>Vajon honnan tudhatjuk, hány gyertya volt a tortán?</p>
- ${s.opened?note('<b>Luca üzenete</b><br>„A gyertyákat a konyhában felejtettük. Én azért fújtam egy nagyot, és a porcukor az öcsém pólóján landolt.”')+
- `<div class="cols">
-  <div class="sheet"><b>A tipped az első mondat alapján</b><p>${s.tips[0]==null?'Ehhez még nem adtál tippet.':'Luca '+endings[s.tips[0]]+'.'}</p></div>
-  <div class="good"><b>Luca beszámolója alapján</b><p>Gyertya nélkül fújt, és porcukor került az öccse pólójára.</p></div>
- </div>`:button('Luca üzenetének megnyitása','open','','primary')}`)+
- (s.opened?quiz('fact')+quiz('clap')+quiz('creative')+note('A hihető folytatás is lehet téves. Ha a modell kitalált részletet tényként közöl, azt <b>hallucinációnak</b> nevezzük.'):'');
+ ${s.opened?note('<b>Luca üzenete</b><br>„A gyertyákat a konyhában felejtettük. Én azért fújtam egy nagyot, és a porcukor az öcsém pólóján landolt.”'):button('Luca üzenetének megnyitása','open','','primary')}`)+
+ (s.opened?quiz('fact')+quiz('candles')+quiz('clap')+note('A modell következő darabra adott esélye a folytatás várhatóságát jelzi. Ha a modell kitalált részletet tényként közöl, azt <b>hallucinációnak</b> nevezzük.'):'');
 }
 
 const teams=['Borz','Hiúz','Vidra'];
-function six(){
+function sourcesActivity(s){
  const buses=Lab.buses(s.bus,s.rev);
  const rows=teams.map((name,i)=>name+' → '+buses[i]+'. busz');
  const list=rows.map(row=>'<p>'+row+'</p>').join('');
@@ -287,9 +396,22 @@ function six(){
  (solved('row')||s.attached==='list'?quiz('row'):'')+
  (solved('row')&&!s.rev?button('Buszcsere minden csapatnak →','rev','','primary'):'')+
  (s.rev?quiz('revision')+(solved('revision')&&s.attached==='old'?button('Új beosztás átadása','attach','list','primary'):'')+
- (checkSource?note('A chatbot a beosztásból kapta a buszszámot. Ténykérdésnél ellenőrizd, melyik forrást látta, és mit ír abban a megfelelő sor!'):''):''));
+ (checkSource?note('A chatbot a beosztásból kapta a buszszámot. Ellenőrizd, melyik forrást látta, és mit ír abban a megfelelő sor!'):''):''))+
+ (solved('access')?searchActivity():'');
 }
-const alone=id=>solved(id)&&!s.q[id].help&&!s.q[id].errors;
+function searchActivity(){
+ const found=festival.search[s.searchSource];
+ return box('Kérdezd a keresővel',`
+ <p>A nyitás időpontja megváltozott. A chatbothoz kapcsolt kereső három találatot hoz. Válaszd ki, melyik részlet jusson el a modellhez!</p>
+ <blockquote>Mikor nyit pénteken a fesztivál?</blockquote>
+ ${s.searchOpen?'<div class="sources">'+festival.search.map((item,i)=>`<div class="sheet">
+ <strong>${item.title}</strong><p class="caption">${item.source}</p><p>${item.line}</p>
+ ${button('Részlet átadása','searchSource',i,s.searchSource===i?'selected':'',`aria-label="Részlet átadása · ${item.title}" aria-pressed="${s.searchSource===i}"`)}</div>`).join('')+'</div>'
+ :button('Keresés indítása','search','','primary')}
+ ${found?`<div class="dark"><h3>A modell elé került</h3><p>${found.line}</p><h3>Válasz</h3><p>${found.answer?'A kapott közlemény szerint '+found.answer+'-kor nyit a fesztivál.':'A részletből nem derül ki a nyitás időpontja.'}</p></div>`:''}
+ ${caption('Rögzített keresési találatok és szimulált válaszok. A kereső szövegrészletet ad a modellnek az aktuális kérdéshez.')}
+ `)+(found?quiz('searchLine'):'');
+}
 const traceSteps=[
  ['1. Kontextus','A kérdés és a mellékelt dokumentum együtt alkotja a bemenetet.','Beérkező szöveg: „Melyik buszra szálljon a Borz csapat?” + a csatolt beosztás'],
  ['2. Tokenek','A szöveg tokenekre bomlik. A Qwen szótára minden darabhoz azonosítót rendel. Itt a születésnapi példából látsz egy rövid mondatot.','Luca énekel. → '+TOKENS['Luca énekel.'].map(([part,id])=>part.replace(' ','·')+' ('+id+')').join(' | ')],
@@ -315,63 +437,120 @@ function traceView(){
  <p><strong>${title}.</strong> ${desc}</p>
  <div class="readout">${detail}</div></div>`;
 }
-function seven(){
- const result=ids[7].map((id,j)=>{
-  const i=j+1, retry='r'+i;
-  const status=alone(id)?'Önállóan megoldottad':alone(retry)?'Új példán önállóan megoldottad':solved(id)?'Segítséggel vagy javítással megoldottad':s.q[id]?'Érdemes még gyakorolnod':'Még nincs válasz';
-  return `<div class="result"><div>${nav(i,names[i]+' ↗','link')}<p>${status}</p></div>
-  ${!solved(id)?button('Feladathoz','jump',id):!alone(id)&&!s.q[retry]?button('Új példát kérek','practice',retry):''}</div>
-  ${s.q[retry]?quiz(retry):''}`;
- }).join('');
- return ids[7].map(quiz).join('')+box('Eredményed témánként',result)+
- (done(7)?box(count()===7?'Végigértél!':'Zárópróba kész',`${traceView()}
- <p><b>Szöveg → tokenek → tanult súlyokkal dolgozó háló → következő token.</b> Az új darab az előzményhez kerül, és a folyamat ismétlődik.</p>
- <p>Ha legközelebb chatbottal beszélgetsz, kérdezd meg magadtól: <strong>Mit kapott meg a modell, és mi támasztja alá a válaszát?</strong></p>
- ${count()<7?'<p>Még van befejezetlen fejezeted. A Fejezetek menüben pipa jelzi, amivel már kész vagy.</p>':''}`):'');
+function editorialActivity(s){
+ const source=festival.sources[s.sourceShown];
+ return box('A chatbot ajánlója',`
+ <div class="dark"><blockquote>„A szabadtéri előadás 17:00-kor kezdődik, a belépés ingyenes. A vendégek az udvarban parkolhatnak.”</blockquote>
+ <p>A chatbot az eredeti plakátra hivatkozott. Nézd meg, mit igazol ténylegesen a plakát, és van-e azóta friss közlemény!</p></div>
+ <div class="row">${tabs(festival.sources.map(item=>item.title),'evidence',s.sourceShown)}</div>
+ ${source?`<div class="sheet"><h3>${source.title}</h3><p class="caption">${source.source}</p>
+ <ul>${source.lines.map(line=>'<li>'+line+'</li>').join('')}</ul></div>`:''}`)+
+ (m.ready(s)?quiz('publishTime')+quiz('publishFree')+quiz('publishParking'):'')+
+ (m.canFinish(s)?box('A kérdésből válasz lett',`${traceView()}
+ <p>Megtaláltad az új időpontot, igazoltad az ingyenes belépést és nyitva hagytad a parkolás kérdését. Ezzel az ajánló ellenőrizhetővé vált.</p>`):'');
 }
 function jump(id){
  const target=$('#q-'+id);
  target?.scrollIntoView({block:'start'});
  target?.querySelector('button')?.focus({preventScroll:true});
 }
-function act(a,v){
+function playPrediction(state,a,v){
+ if(a==='tip')state.tips[state.scene]=Number(v);
+ else state.scene=Number(v);
+}
+function playNetwork(state,a,v){
+ switch(a){
+ case 'zoom':state.zoom=true;state.focusNode=Number(v);return {after:'#neuron'};
+ case 'mix':
+  if(Lab.muteMiddle(state.w)){
+   state.mixed=true;
+   state.mixmsg='✓ Sikerült. B jele 0, 2 és 5 mellett is ugyanazt az eredményt adta. A pozitív súlya növeli, C negatív súlya csökkenti a kimenetet, ha a megfelelő jel nő.';
+  }else state.mixmsg=state.w[0]<=0?'A súlya legyen pozitív.':state.w[1]!==0?'Ha B jele éppen nulla, később még nőhet. Mivel szoroznád, hogy sose számítson?':'C súlya legyen negatív.';
+  return {msg:state.mixmsg};
+ case 'block':state.block=Number(v);return {msg:v+'. blokk'};
+ }
+}
+function playTokens(state,a,v){
+ state[a]=Number(v);
+ if(state.mode===1)state.seen[state.sample]=true;
+ if(state.mode===2)state.numbered=true;
+}
+function playContext(state,a,v){
+ switch(a){
+ case 'chat':
+  state.chat=Number(v);
+  state.overflowSeen ||= state.chat===1;
+  state.reminded ||= state.chat===2;
+  return;
+ case 'attend':state.attend=!state.attend;return;
+ case 'choose':case 'topToken':case 'draw':{
+   const opts=Lab.choices(state.path);
+   if(!opts.length)return;
+   const pick=a==='draw'?Number(Math.random()*100>=opts[0][1]):a==='topToken'?0:Number(v);
+   state.path.push(opts[pick][0]);
+   if(a==='draw')state.drew=true;
+   if(a==='topToken')state.topPicked=true;
+   state.drawText=(a==='draw'?'Kisorsolt':'Választott')+' darab · „'+opts[pick][0].trim()+'” ('+opts[pick][1]+'%).';
+   return {msg:state.drawText,after:Lab.choices(state.path).length?undefined:'[data-a=clearPath]'};
+ }
+ case 'clearPath':state.path=[];state.drawText='';return;
+ case 'backPath':state.path.pop();state.drawText='';return;
+ }
+}
+function playTraining(state,a,v){
+ switch(a){
+ case 'flip':state.flip=true;return {after:'[data-a=train]'};
+ case 'train':
+  state.n+=Number(v);
+  state.flip=false;
+  return {msg:state.n+' tanítási lépés',after:state.n===51?'.prob':'[data-a=flip]'};
+ case 'restartTrain':
+  Object.assign(state,{n:0,c:0,changed:false,flip:false});
+  return {after:'[data-a=flip]'};
+ case 'context':state.c=Number(v);if(state.c===2)state.changed=true;return;
+ }
+}
+function playEvidence(state){
+ state.opened=true;
+ return {after:'.box .note'};
+}
+function playSources(state,a,v){
+ switch(a){
+ case 'bus':state.bus=Number(v);state.created=true;return;
+ case 'newBus':Object.assign(state,{bus:0,rev:0,created:false,attached:null,searchOpen:false,searchSource:undefined,q:{}});return;
+ case 'rev':state.rev=1;state.attached='old';return {after:'.cols'};
+ case 'attach':state.attached=v;return {after:'.cols'};
+ case 'search':state.searchOpen=true;return {after:'.sources button'};
+ case 'searchSource':state.searchSource=Number(v);return;
+ }
+}
+function playEditorial(state,a,v){
  const i=Number(v);
+ if(a==='evidence'){
+  state.sourceShown=i;
+  if(!state.evidence.includes(i))state.evidence.push(i);
+ }else if(a==='trace'){
+  state.trace=i;
+  return {msg:traceSteps[i].slice(0,2).join('. ')};
+ }
+}
+function act(a,v){
+ if(!m)return;
  let msg='',after;
  switch(a){
- case 'scene':case 'compareScene':s.scene=i;break;
- case 'tip':s.tips[s.scene]=i;break;
- case 'zoom':s.zoom=true;s.focusNode=i;after='#neuron';break;
- case 'mix':
-   if(Lab.muteMiddle(s.w)){
-    s.mixed=true;
-    msg='✓ Sikerült. B jele 0, 2 és 5 mellett is ugyanazt az eredményt adta. A pozitív súlya növeli, C negatív súlya csökkenti a kimenetet, ha a megfelelő jel nő.';
-   }else msg=s.w[0]<=0?'A súlya legyen pozitív.':s.w[1]!==0?'Ha B jele éppen nulla, később még nőhet. Mivel szoroznád, hogy sose számítson?':'C súlya legyen negatív.';
-   s.mixmsg=msg;break;
- case 'block':s.block=i;msg=i+'. blokk';break;
- case 'sample':case 'mode':
-   s[a]=i;if(s.mode===1)s.seen[s.sample]=true;if(s.mode===2)s.numbered=true;break;
- case 'choose':case 'draw':{
-   const opts=Lab.choices(s.path);
-   const pick=a==='draw'?Number(Math.random()*100>=opts[0][1]):i;
-   s.path.push(opts[pick][0]);if(a==='draw')s.drew=true;
-   s.drawText=msg=(a==='draw'?'Kisorsolt':'Választott')+' darab: „'+opts[pick][0].trim()+'” ('+opts[pick][1]+'%).';
-   if(s.path.length===3)s.built=true;break;
- }
- case 'clearPath':s.path=[];s.drawText='';break;
- case 'backPath':s.path.pop();s.drawText='';break;
- case 'flip':s.flip=true;after='[data-a=train]';break;
- case 'train':s.n+=i;s.flip=false;msg=s.n+' tanítási lépés';after=s.n===51?'.prob':'[data-a=flip]';break;
- case 'restartTrain':s.n=0;s.c=0;s.changed=s.flip=false;after='[data-a=flip]';break;
- case 'context':s.c=i;if(i===2)s.changed=true;break;
- case 'open':s.opened=true;after='.note';break;
- case 'bus':s.bus=i;s.created=true;break;
- case 'newBus':s.created=false;s.rev=0;s.attached=null;ids[6].forEach(k=>delete s.q[k]);break;
- case 'rev':s.rev=1;s.attached='old';after='.cols';break;
- case 'attach':s.attached=v;after='.cols';break;
- case 'practice':s.q[v]={};after='#q-'+v;break;
- case 'trace':s.trace=i;msg=traceSteps[i][0]+': '+traceSteps[i][1];break;
- case 'jump':jump(v);return;
- case 'missing':jump(ids[m||1].find(k=>!solved(k)));return;
+ case 'missing':jump(m.checks.find(k=>!solved(k)));return;
+ case 'finish':
+  if(m.canFinish(s)){
+   const before=modules.findLast(allowed)?.level;
+   m.state(progress).completed=true;
+   const next=modules.findLast(allowed)?.level;
+   completionMessage=count()===modules.length?'✓ Az összes alapmodullal végeztél.':
+    next>before?`✓ Elkészült a modulod. Megnyílt a(z) ${next}. szint.`:'✓ Elkészült a modulod. Válassz új kísérletet!';
+   returnTo=next>before?modules.find(mod=>mod.level===next).id:m.id;
+   save();
+   location.hash='#kezdes';
+  }
+  return;
  case 'answer':{
    const [id,n]=v.split('-'),q=questions(s)[id],attempt=s.q[id]??={};
    if(attempt.ok)return;
@@ -384,8 +563,8 @@ function act(a,v){
    s.q[v]??={};s.q[v].help=true;
    if(a==='reveal')s.q[v].reveal=true;
    msg=questions(s)[v][a==='hint'?3:4];break;
+ default:({msg='',after}=m.handle(s,a,v)||{});
  }
- if(!m&&['scene','tip','compareScene'].includes(a)&&s.last<2)s.last=1;
  render();
  if(after){const target=$(after);if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})}}
  $('#live').textContent=msg;
@@ -400,7 +579,13 @@ $('#main').addEventListener('click',e=>{
   updateHero();
   return;
  }
- if(e.target.closest('a[href="#kezdes"]')){
+ const card=e.target.closest('a.module-card');
+ if(card&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+  e.preventDefault();
+  openCard(card);
+  return;
+ }
+ if(!m&&e.target.closest('a[href="#kezdes"]')){
   e.preventDefault();
   const section=$('#kezdes');
   section.querySelector('h2').focus({preventScroll:true});
@@ -411,6 +596,50 @@ $('#main').addEventListener('click',e=>{
  if(b)act(b.dataset.a,b.dataset.v);
 });
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let cardTransition=null;
+function removeTransition(){
+ cardTransition?.remove();
+ cardTransition=null;
+ $('#main').inert=false;
+}
+async function openCard(card){
+ if(cardTransition)return;
+ if(reduced.matches||!card.animate){location.hash=card.hash;return;}
+ const rect=card.getBoundingClientRect();
+ const layer=document.createElement('div');
+ layer.className='card-transition';
+ layer.setAttribute('aria-hidden','true');
+ layer.dataset.phase='flip';
+ const title=card.querySelector('.card-title').textContent;
+ layer.innerHTML=`<div class="card-traveller"><div class="card-flip">
+  <div class="card-face card-front module-card">${card.innerHTML}</div>
+  <div class="card-face card-reverse"><strong></strong></div>
+ </div></div>`;
+ layer.querySelector('.card-reverse strong').textContent=title;
+ const traveller=layer.querySelector('.card-traveller');
+ const flip=layer.querySelector('.card-flip');
+ const start={top:rect.top+'px',left:rect.left+'px',width:rect.width+'px',height:rect.height+'px',borderRadius:'18px'};
+ const end={top:'0px',left:'0px',width:'100vw',height:'100dvh',borderRadius:'0px'};
+ Object.assign(traveller.style,start);
+ document.body.append(layer);
+ cardTransition=layer;
+ $('#main').inert=true;
+ const options={easing:'cubic-bezier(.22,.74,.24,1)',fill:'forwards'};
+ try{
+  await flip.animate([{transform:'rotateY(0)'},{transform:'rotateY(180deg)'}],{...options,duration:410}).finished;
+  if(!layer.isConnected)return;
+  layer.dataset.phase='zoom';
+  await traveller.animate([start,end],{...options,duration:480}).finished;
+  if(!layer.isConnected)return;
+  history.pushState(null,'',card.hash);
+  route(layer);
+  await layer.animate([{opacity:1},{opacity:0}],{...options,duration:210}).finished;
+ }catch{
+  if(layer.isConnected&&location.hash!==card.hash)location.hash=card.hash;
+ }finally{
+  if(cardTransition===layer)removeTransition();
+ }
+}
 let scrollQueued=false;
 function updateHero(){
  scrollQueued=false;
@@ -447,19 +676,46 @@ $('#main').addEventListener('change',e=>{
  act('block',e.target.value);
  $('#block-range').focus({preventScroll:true});
 });
-function route(){
- m=/^#[0-7]$/.test(location.hash)?Number(location.hash.slice(1)):0;
- if(!m)$('#main').replaceChildren();
- if(m)s.last=m;
+function route(transition=null){
+ if(cardTransition!==transition)removeTransition();
+ const previous=m;
+ const hash=location.hash;
+ const id=hash.startsWith('#modul/')?hash.slice(7):legacyRoute[hash.slice(1)];
+ const destination=modules.find(mod=>mod.id===id);
+ if(destination&&allowed(destination)){
+  m=destination;
+  const record=m.state(progress);
+  record.visited=true;
+  s=record.state;
+  completionMessage='';
+  returnTo=null;
+  if(!hash.startsWith('#modul/'))history.replaceState(null,'',moduleUrl(m));
+ }else{
+  m=s=null;
+  if(destination){
+   completionMessage='Ez a modul később nyílik meg. Válassz az elérhető kártyák közül!';
+   history.replaceState(null,'','#kezdes');
+  }
+ }
  render();
- const heading=$('.lesson-heading');
- if(m&&!reduced.matches)heading.animate([{opacity:.25,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:380,easing:'ease-out'});
- $('#main').focus({preventScroll:true});
- if(location.hash==='#kezdes')$('#kezdes').scrollIntoView();
- else window.scrollTo(0,0);
+ $('#main').inert=false;
+ if(m){
+  window.scrollTo(0,0);
+  $('.lesson h1').focus({preventScroll:true});
+ }else if(location.hash==='#kezdes'){
+  const card=$(`a.module-card[data-module="${returnTo||previous?.id||''}"]`);
+  const focus=card||$('#map-title');
+  (card?.closest('.module-level')||$('#kezdes')).scrollIntoView({block:'start'});
+  focus.focus({preventScroll:true});
+  if(completionMessage)$('#live').textContent=completionMessage;
+  returnTo=null;
+ }else{
+  $('#main').focus({preventScroll:true});
+  window.scrollTo(0,0);
+ }
  queueHero();
 }
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange',()=>route());
 const systemDark=matchMedia('(prefers-color-scheme: dark)');
 let themeChoice;
 try{themeChoice=localStorage.getItem('TeachAI.theme')}catch{}
@@ -480,7 +736,7 @@ const modal=$('dialog');
 function panel(html){
  $('#panel').innerHTML=html;modal.setAttribute('aria-label',$('#panel h2').textContent);modal.showModal();
 }
-$('#menu').onclick=()=>panel('<h2>Fejezetek</h2><nav class="menu">'+chapters()+'</nav><p>✓ Kész a kísérlet és minden ellenőrző kérdés.</p>'+button('Haladás törlése','reset','','link'));
+$('#menu').onclick=()=>panel('<h2>Modulok</h2><nav class="menu"><a class="btn" href="#kezdes">Vissza a modultérképhez</a></nav><p>Haladásodat a kezdőképernyőn látod.</p>'+button('Haladás törlése','reset','','link'));
 $('#info').onclick=()=>panel(`<h2>Források és mentés</h2>
  <p>A kurzus a döntéseidet és eredményeidet ebben a böngészőben menti. Nem küldi el őket. Közös gépen használat után töröld a haladásodat!</p>
  <p>Agyábra és kitalált történetek segítik a megértést. A Qwen felépítése és a tokenpéldák valódiak. A súlykísérlet, a sorsolás és a chatbot szemléltető eszközök.</p>
@@ -490,7 +746,8 @@ $('#info').onclick=()=>panel(`<h2>Források és mentés</h2>
 modal.onclick=e=>{
  if(e.target.closest('a'))modal.close();
  if(e.target.dataset.a==='reset'&&confirm('Törlöd az összes választ és eredményt ebben a böngészőben?')){
-  modal.close();s=start();save();location.hash='#0';route();
+  modal.close();progress={};completionMessage='';returnTo=null;
+  save();history.replaceState(null,'','#kezdes');route();
  }
 };
 route();

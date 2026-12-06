@@ -4,19 +4,23 @@
 
 Önálló, nagyjából 45 perces, magyar nyelvű interaktív webes tanóra gimnazistáknak arról, hogyan működnek a nagy nyelvi modellek (LLM-ek). Nem igényel előzetes matematikai tudást, bejelentkezést, telepítést vagy élő modellhívást.
 
-## Hét fejezet felépítése
+## Nyolc modul négy szinten
 
-1. **A folytatás** (5 perc) — Az előzmény szerepe két ellentétes helyzetben (torta vs. színpad), saját tipp + ellenőrzés.
-2. **A hálózat** (7 perc) — Mesterséges neuron hangkeverő-súlyokkal, több neuron összekapcsolása, majd a `Qwen2.5-0.5B-Instruct` 24 feldolgozóblokkja.
-3. **A tokenek** (7 perc) — Valódi Qwen-tokenizáció (szöveg → tokenek → azonosítók) és lépésenkénti mondatépítés sorsolással.
-4. **A tanítás** (9 perc) — A súlyok alakulása a letakart szöveggel végzett tanítás során, majd a kontextus hatása változatlan súlyok mellett.
-5. **Az igazság** (5 perc) — Valószínűség vs. tényigazság, Luca üzenete és a hallucináció fogalma.
-6. **A forrás** (7 perc) — Saját buszbeosztás készítése, a chatbot kontextusának vizsgálata és a forrássor ellenőrzése (jelölt szimuláció).
-7. **Zárópróba** (5 perc) — Hat új ellenőrző helyzet témánkénti visszajelzéssel, gyakorlópéldákkal és a hálón végigkövethető válaszlánccal.
+| Szint | Modulok | Idő |
+|---|---|---:|
+| 1. Alapok | A jel útja · Tippeld meg a folytatást · Szövegből darabok | 15 perc |
+| 2. A modell működése | A modell tanul · Mit lát a modell? | 11 perc |
+| 3. Valóság és források | Jól hangzik. Igaz is? · Add oda a hiányzó információt! | 10 perc |
+| 4. Ellenőrzés a gyakorlatban | Mehet a plakátra? | 7 perc |
+
+Az eligazodásra és a váltásokra 2 perc jut. A szinten belül tetszőleges a sorrend. Minden modul automatikusan értékelt ellenőrzéssel zárul, majd visszavisz a modultérképre. A következő szintet az előző szint teljesítése nyitja.
+
+A tervezési sablon, modulötletek és hiányosságok a [MODULOK.md](MODULOK.md) fájlban olvashatók.
 
 ## Fájlok
 
-- `index.html`, `style.css`, `app.js`, `model.js`, `questions.js`, `tokens.js` — Statikus kliensoldali alkalmazás (`localStorage` mentéssel).
+- `index.html`, `style.css`, `app.js` — A statikus kliensoldali alkalmazás felülete, navigációja és helyi mentése.
+- `modules.js`, `course-content.js`, `questions.js`, `model.js`, `tokens.js` — Az egységes modulsablon, a fesztiválpéldák, az értékelés és a kísérletek adatai.
 - `brain.webp`, `mark.svg` — Nyitó agy–hálózat illusztráció és ikon.
 - `tools/tokens.py` — A `tokens.js` reprodukálható generálása a `Qwen2.5-0.5B-Instruct` szótárából.
 - `TERV.md` — Oktatási és fejlesztési terv.
@@ -80,3 +84,9 @@ Egy közzétett példány is tesztelhető. Add meg a címét a `TEACHAI_TEST_URL
 ## v1.3.2
 
 - Az agy felszínét visszafogott színű, elvékonyodó érágak rajzolják ki. A szemléltető érrajzolat a 3D-s modell textúrájába van sütve, így forgatáskor és nagyításkor követi a felszínt. A felület megőrzi a matt megjelenését.
+
+## v1.4.0
+
+- Modulkártyák négy szinten. A kártya átfordul, majd teljes képernyőre nyílik. Csökkentett mozgásnál közvetlenül nyílik meg a modul.
+- Önálló kontextusablak-kísérlet, szimulált kereső és forrássorokra épülő záróküldetés.
+- Modulonkénti helyi mentés, visszatérés a modultérképre, automatikus szintnyitás. A kompatibilis válaszok öröklődnek a korábbi mentésből.
