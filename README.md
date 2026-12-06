@@ -56,3 +56,10 @@ Egy közzétett példány is tesztelhető. Add meg a címét a `TEACHAI_TEST_URL
 - Meleg barackszínű, matt agyszobor és a sziluettjéhez igazított neurális háló.
 - A teljes szélességű nyitójelenet középre rendezett rácson tartja a címet és a képet. Mobilon egymás alá kerülnek.
 - Külön nyitóoldal-teszt ultraszéles (3840×1080, 3440×1440) és kis mobil (320×568) nézethez.
+
+## v1.2.0
+
+- Forgatható, matt agymodell. A digitális felület az egér körüli körben látható, görgetésre fokozatosan alulról jelenik meg.
+- Egérrel húzva vagy a nyílgombokkal forgatható. Az alapnézet a Home gombbal is visszaállítható. Érintőkijelzőn az oldalirányú húzás forgat, a függőleges mozdulat görget.
+- WebGL nélkül a képes változat tölti be a nyitójelenetet. A háló gombbal és görgetéssel ott is megmutatható.
+- A `brain-mesh.js` geometriája a [Mint Anatomical Human Brain](https://mint.gg/free-3d-models/anatomical-human-brain) CC0 modelljének átdolgozása. Az eredeti GLB-ből a `node build-brain.cjs anatomical-human-brain.glb` paranccsal építhető újra.

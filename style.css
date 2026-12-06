@@ -55,17 +55,14 @@ h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.05em}
 h2{font-size:clamp(1.65rem,3vw,2.4rem)}
 h3{font-size:clamp(1.08rem,2vw,1.35rem);line-height:1.35;font-weight:600;letter-spacing:-.02em}
 em{font-family:var(--serif);color:var(--accent)}
-@property --inspect-reveal{syntax:"<percentage>";inherits:true;initial-value:0%}
 .opening{min-height:calc(180svh - var(--header))}
 .hero{
  position:sticky;top:var(--header);isolation:isolate;overflow:clip;
  min-height:calc(100svh - var(--header));display:flex;align-items:center;
  color:#f0f3e8;background:radial-gradient(ellipse at calc(50% + min(20vw,360px)) 44%,#274439 0%,#152b24 32%,#0b1713 74%);
  --scroll-reveal:0%;--inspect-reveal:0%;--reveal:max(var(--scroll-reveal),var(--inspect-reveal));
- transition:--inspect-reveal .72s cubic-bezier(.2,.75,.32,1)
 }
 .hero.show-network{--inspect-reveal:100%}
-@media(hover:hover) and (pointer:fine){.hero:has(.hero-subject:hover){--inspect-reveal:100%}}
 .hero::before{
  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
  background:repeating-linear-gradient(90deg,transparent 0 119px,#bfd9ce0b 119px 120px) center;
@@ -79,14 +76,26 @@ em{font-family:var(--serif);color:var(--accent)}
 }
 .hero-subject{
  grid-area:art;position:relative;width:100%;aspect-ratio:3/2;
- max-height:min(65svh,530px);filter:drop-shadow(0 22px 40px #0006)
+ max-height:min(65svh,530px);filter:drop-shadow(0 22px 40px #0006);
+ --spot-x:0px;--spot-y:0px;--spot-radius:0px;
+ --spot:radial-gradient(circle at var(--spot-x) var(--spot-y),#000 calc(var(--spot-radius) - 7px),transparent var(--spot-radius))
 }
 .hero-subject img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.hero-human{mask-image:linear-gradient(to bottom,#000 calc(100% - var(--reveal) - 3%),transparent calc(100% - var(--reveal) + 2%))}
+.hero-human{
+ mask-image:linear-gradient(to bottom,#000 calc(100% - var(--reveal) - 3%),transparent calc(100% - var(--reveal) + 2%)),var(--spot);
+ mask-composite:subtract
+}
 .hero-network{
  opacity:.95;filter:drop-shadow(0 0 8px #61e7b874);
- mask-image:linear-gradient(to bottom,transparent calc(100% - var(--reveal) - 4%),#000 calc(100% - var(--reveal) + 1%))
+ mask-image:linear-gradient(to bottom,transparent calc(100% - var(--reveal) - 4%),#000 calc(100% - var(--reveal) + 1%)),var(--spot)
 }
+#brain-model{display:none;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:pan-y}
+.has-brain-3d #brain-model{display:block}
+.has-brain-3d .hero-subject img{visibility:hidden}
+#brain-model.rotating{cursor:grabbing}
+.hero-controls{grid-area:toggle;justify-self:center;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45rem}
+.brain-hint{display:none;margin:0 .45rem 0 0;color:#ccded2;font-size:.81rem}
+.has-brain-3d .brain-hint{display:block}
 .hero-content{grid-area:content}
 .hero-meta{color:#c3d6c9;display:flex;align-items:center;gap:.65rem;margin:0 0 1.7rem}
 .hero h1{font-size:clamp(2.9rem,5.25vw,5.5rem);line-height:1.04;max-width:15ch;text-wrap:balance}
@@ -94,8 +103,9 @@ em{font-family:var(--serif);color:var(--accent)}
 .hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;margin-top:clamp(20px,3vw,40px);width:fit-content}
 .hero-actions .primary{background:#ddeee4;color:#142c22;border-color:#ddeee4}
 .hero-actions .primary:hover{background:#f6faf3}
-.hero-resume,.hero-resume:hover,.hero-toggle,.hero-toggle:hover{background:#0b171480;color:#e5f4e9;border-color:#94b1a04d}
-.hero-toggle{grid-area:toggle;justify-self:center;font-size:.81rem}
+.hero-resume,.hero-resume:hover,.hero-toggle,.hero-toggle:hover,.hero-reset,.hero-reset:hover{background:#0b171480;color:#e5f4e9;border-color:#94b1a04d}
+.hero-toggle{font-size:.81rem}
+.hero-reset{width:44px;padding:0;font-size:1.04rem}
 #kezdes{scroll-margin-top:0}
 #warning{text-align:center;background:var(--hint);color:var(--hint-ink);padding:.8rem;margin:0}
 .lesson{
@@ -221,6 +231,7 @@ small{font-variant-numeric:tabular-nums}
  .hero-subject{max-height:29svh}
  .hero h1{font-size:clamp(2rem,7.5vw,3.35rem)}.hero-actions{margin-top:.75rem}
 }
+@media(pointer:coarse){.has-brain-3d .brain-hint{display:none}}
 @media(max-width:340px){.hero-actions{gap:.3rem}.block-flow{grid-template-columns:1fr}.tools,.bar{gap:5px}#menu{padding-inline:.6rem}}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}

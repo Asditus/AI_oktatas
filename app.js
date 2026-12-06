@@ -61,10 +61,15 @@ function home(){
    ${s.last>1?nav(s.last,'Folytatom →','hero-resume'):''}</div>
  </div>
  <div class="hero-subject">
-   <img class="hero-human" src="hero-brain.webp?v=1.1.1" width="1440" height="960" alt="Emberi agyat ábrázoló, barackszínű szobor. Görgetésre alulról felfelé egy jelképes neurális háló váltja fel." fetchpriority="high">
+   <img class="hero-human" src="hero-brain.webp?v=1.1.1" width="1440" height="960" alt="Emberi agyat ábrázoló, barackszínű szobor. A modell helyén jelképes neurális háló is megjeleníthető." fetchpriority="high">
    <img class="hero-network" src="hero-network.svg?v=1.1.1" alt="" width="960" height="640">
+   <canvas id="brain-model" aria-label="Forgatható, matt agymodell. A nyílgombok forgatják, a Home gomb visszaállítja." tabindex="-1"></canvas>
  </div>
- <button class="hero-toggle" type="button" aria-pressed="false">Mutasd a hálót</button>
+ <div class="hero-controls">
+   <p class="brain-hint">Húzd a forgatáshoz</p>
+   <button class="hero-reset" type="button" aria-label="Agy alapnézete" hidden>↺</button>
+   <button class="hero-toggle" type="button" aria-pressed="false">Mutasd a hálót</button>
+ </div>
  </div></section></div><div id="kezdes">${lesson(1,2)}</div>`;
 }
 const takeaways=['','Ugyanaz a folytatás az egyik előzmény után várható, a másik után meglepő lehet.',
@@ -100,6 +105,7 @@ function render(){
  else main.innerHTML=home();
  openDetails.forEach(id=>{const el=document.getElementById(id);if(el)el.open=true});
  Architecture.mount($('#qwen-scene'),s.block||0,block=>act('block',String(block)));
+ BrainHero.mount($('.hero-subject'));
  if(a) document.querySelector(`[data-a="${a}"][data-v="${v}"]`)?.focus({preventScroll:true});
  save();
 }
@@ -377,6 +383,7 @@ $('#main').addEventListener('click',e=>{
   toggle.setAttribute('aria-pressed',active);
   toggle.textContent=active?'Mutasd az agyat':'Mutasd a hálót';
   toggle.closest('.hero').classList.toggle('show-network',active);
+  updateHero();
   return;
  }
  if(e.target.closest('a[href="#kezdes"]')){
@@ -400,6 +407,7 @@ function updateHero(){
  const moved=hero.getBoundingClientRect().top-opening.getBoundingClientRect().top;
  const reveal=reduced.matches||distance<1?0:Math.min(100,Math.max(0,100*moved/distance));
  hero.style.setProperty('--scroll-reveal',reveal.toFixed(2)+'%');
+ BrainHero.update(reveal,hero.classList.contains('show-network'));
 }
 function queueHero(){
  if(!scrollQueued){scrollQueued=true;requestAnimationFrame(updateHero)}
@@ -462,6 +470,7 @@ $('#menu').onclick=()=>panel('<h2>Fejezetek</h2><nav class="menu">'+chapters()+'
 $('#info').onclick=()=>panel(`<h2>Források és mentés</h2>
  <p>A kurzus a döntéseidet és eredményeidet ebben a böngészőben menti. Nem küldi el őket. Közös gépen használat után töröld a haladásodat!</p>
  <p>Agyábra és kitalált történetek segítik a megértést. A Qwen felépítése és a tokenpéldák valódiak. A súlykísérlet, a sorsolás és a chatbot szemléltető eszközök.</p>
+ <p>Forgatható agymodell a <a href="https://mint.gg/free-3d-models/anatomical-human-brain">Mint CC0 geometriájából</a>. A digitális felület szemléltető ábra.</p>
  <p><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct">Qwen modellkártya</a> · <a href="https://github.com/Asditus/AI_oktatas">Forráskód és részletek</a></p>
  ${button('Haladás törlése','reset','','link')}`);
 modal.onclick=e=>{

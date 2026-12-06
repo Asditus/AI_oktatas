@@ -36,20 +36,53 @@ async function run(){
   const motion=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'no-preference'});
   await motion.goto(url);
   const hero=motion.locator('.hero');
-  await motion.locator('.hero-subject').hover();
-  await motion.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.hero')).getPropertyValue('--inspect-reveal'))>97);
+  const brain=hero.locator('#brain-model');
+  await brain.waitFor({state:'visible',timeout:4000});
+  const original=await brain.screenshot();
+  const box=await brain.boundingBox();
+  const outside={x:Math.floor(box.x+box.width*.25),y:Math.floor(box.y+box.height*.4),width:16,height:16};
+  const outsideBefore=await motion.screenshot({clip:outside});
+  if(process.env.SHOTS)await motion.screenshot({path:'.work/brain-clay.png'});
+  await brain.hover();
+  await motion.waitForFunction(()=>parseFloat(document.querySelector('.hero-subject').style.getPropertyValue('--spot-radius'))>40);
+  assert.notDeepEqual(await brain.screenshot(),original,'local digital lens did not appear');
+  assert.deepEqual(await motion.screenshot({clip:outside}),outsideBefore,'lens changed material outside the circle');
+  if(process.env.SHOTS)await motion.screenshot({path:'.work/brain-lens.png'});
+  await motion.mouse.down();
+  await motion.mouse.move(box.x+box.width*.7,box.y+box.height*.52,{steps:5});
+  await motion.mouse.up();
   await motion.locator('.brand').hover();
-  await motion.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.hero')).getPropertyValue('--inspect-reveal'))<3);
+  await motion.waitForFunction(()=>document.querySelector('.hero-subject').style.getPropertyValue('--spot-radius')==='0px');
+  assert.notDeepEqual(await brain.screenshot(),original,'drag did not rotate the model');
+  await hero.getByRole('button',{name:'Agy alapnézete'}).click();
+  assert.deepEqual(await brain.screenshot(),original,'reset did not restore the original view');
+  await brain.press('ArrowRight');
+  assert.notDeepEqual(await brain.screenshot(),original,'keyboard did not rotate the model');
+  await brain.press('Home');
+  await motion.locator('.brand').hover();
   await motion.evaluate(()=>scrollTo(0,innerHeight*.32));
   await motion.waitForFunction(()=>{
    const reveal=parseFloat(document.querySelector('.hero').style.getPropertyValue('--scroll-reveal'));
    return reveal>30&&reveal<50;
   });
-  assert.match(await hero.locator('.hero-network').evaluate(el=>getComputedStyle(el).maskImage),/linear-gradient\(rgba\(0, 0, 0, 0\).*rgb\(0, 0, 0\)/);
+  assert.notDeepEqual(await brain.screenshot(),original,'scroll did not reveal the digital surface');
   if(process.env.SHOTS)await motion.screenshot({path:'.work/scroll-hero.png'});
   await motion.locator('#kezdes').scrollIntoViewIfNeeded();
   assert(await motion.getByRole('heading',{name:'Tippeld meg a folytatást'}).isVisible());
   await motion.close();
+  const fallback=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'reduce'});
+  await fallback.addInitScript(()=>{
+   const context=HTMLCanvasElement.prototype.getContext;
+   HTMLCanvasElement.prototype.getContext=function(type,...args){
+    return type==='webgl2'?null:context.call(this,type,...args);
+   };
+  });
+  await fallback.goto(url);
+  assert(await fallback.locator('.hero-human').isVisible());
+  assert(!(await fallback.locator('#brain-model').isVisible()));
+  await fallback.locator('.hero-toggle').click();
+  assert(await fallback.locator('.hero.show-network').isVisible());
+  await fallback.close();
   for(const width of [1280,360,320]){
    const p=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
    p.setDefaultTimeout(3000);
