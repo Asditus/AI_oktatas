@@ -50,3 +50,9 @@ Egy közzétett példány is tesztelhető. Add meg a címét a `TEACHAI_TEST_URL
 - Kísérletekkel induló fejezetek, rövidebb magyarázatok és felnyitható háttéranyag.
 - Három ötpontos réteg mutatja a jel útját. A Qwen 24 blokkjának külön, forgatható nézete van. A modell adatai a [Qwen konfigurációjából](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json) származnak. A `visuals.js` külső függőség nélkül rajzolja ki a térbeli vetületet.
 - A nyitókép az illusztrált agyportré (`hero-brain.webp`) és a hozzá illesztett háló (`hero-network.svg`) rétegeiből áll.
+
+## v1.1.1
+
+- Meleg barackszínű, matt agyszobor és a sziluettjéhez igazított neurális háló.
+- A teljes szélességű nyitójelenet középre rendezett rácson tartja a címet és a képet. Mobilon egymás alá kerülnek.
+- Külön nyitóoldal-teszt ultraszéles (3840×1080, 3440×1440) és kis mobil (320×568) nézethez.

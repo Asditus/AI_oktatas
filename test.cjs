@@ -17,10 +17,26 @@ async function run(){
  const browser=await chromium.launch({channel:process.env.CHANNEL||undefined});
  const url=process.env.TEACHAI_TEST_URL||require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href;
  try{
+  for(const [width,height] of [[3840,1080],[3440,1440],[320,568]]){
+   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+   await page.goto(url);
+   const frame=await page.locator('.hero-frame').boundingBox();
+   const title=await page.locator('.hero h1').boundingBox();
+   const art=await page.locator('.hero-subject').boundingBox();
+   const toggle=await page.locator('.hero-toggle').boundingBox();
+   assert(frame.width<=1441&&Math.abs(frame.x-(width-frame.x-frame.width))<2,'hero frame at '+width);
+   assert(toggle.y+toggle.height<=height,'toggle below the fold at '+width);
+   if(width>960)assert(art.x-(title.x+title.width)>20,'hero overlap at '+width);
+   else assert(art.y+art.height<title.y,'stacked hero overlap at '+width);
+   assert(await page.locator('.hero-human').evaluate(img=>img.complete&&img.naturalWidth>0));
+   assert(await page.locator('.hero-network').evaluate(img=>img.complete&&img.naturalWidth>0));
+   console.log('Hero passed at '+width+'×'+height);
+   await page.close();
+  }
   const motion=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'no-preference'});
   await motion.goto(url);
   const hero=motion.locator('.hero');
-  await motion.locator('.hero-subject').hover({position:{x:500,y:160}});
+  await motion.locator('.hero-subject').hover();
   await motion.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.hero')).getPropertyValue('--inspect-reveal'))>97);
   await motion.locator('.brand').hover();
   await motion.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.hero')).getPropertyValue('--inspect-reveal'))<3);

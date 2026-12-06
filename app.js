@@ -53,19 +53,19 @@ const quiz=id=>{
 };
 const chapters=()=>names.slice(1).map((name,k)=>nav(k+1,`<small>${done(k+1)?'✓':num(k+1)}</small> ${name}`,k+1===m?'current':'')).join('');
 function home(){
- return `<div class="opening"><section class="hero">
- <div class="hero-subject">
-   <img class="hero-human" src="hero-brain.webp" width="1440" height="960" alt="Emberi agy háromdimenziós illusztrációja. Görgetésre alulról felfelé egy jelképes neurális háló váltja fel." fetchpriority="high">
-   <img class="hero-network" src="hero-network.svg" alt="" width="960" height="640">
- </div>
+ return `<div class="opening"><section class="hero"><div class="hero-frame">
  <div class="hero-content">
    <p class="hero-meta">Interaktív tanóra <span></span> 45 perc</p>
    <h1>Bevezetés a<br> Mesterséges intelligencia <em>világába</em></h1>
    <div class="hero-actions"><a class="btn primary" href="#kezdes">Kezdjük el <span aria-hidden="true">↓</span></a>
    ${s.last>1?nav(s.last,'Folytatom →','hero-resume'):''}</div>
  </div>
+ <div class="hero-subject">
+   <img class="hero-human" src="hero-brain.webp?v=1.1.1" width="1440" height="960" alt="Emberi agyat ábrázoló, barackszínű szobor. Görgetésre alulról felfelé egy jelképes neurális háló váltja fel." fetchpriority="high">
+   <img class="hero-network" src="hero-network.svg?v=1.1.1" alt="" width="960" height="640">
+ </div>
  <button class="hero-toggle" type="button" aria-pressed="false">Mutasd a hálót</button>
- </section></div><div id="kezdes">${lesson(1,2)}</div>`;
+ </div></section></div><div id="kezdes">${lesson(1,2)}</div>`;
 }
 const takeaways=['','Ugyanaz a folytatás az egyik előzmény után várható, a másik után meglepő lehet.',
 'A súlyok állítják a jelek hatását. Minden réteg továbbadja az eredményt.',
