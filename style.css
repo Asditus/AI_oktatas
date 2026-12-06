@@ -80,7 +80,11 @@ em{font-family:var(--serif);color:var(--accent)}
 .hero-subject{
  position:absolute;inset:0;z-index:0;filter:drop-shadow(0 18px 34px #0007);
  --spot-x:0px;--spot-y:0px;--spot-radius:0px;
- --spot:radial-gradient(circle at var(--spot-x) var(--spot-y),#000 calc(var(--spot-radius) - 7px),transparent var(--spot-radius))
+ --feather:min(calc(var(--spot-radius) * .48),84px);
+ --spot:radial-gradient(circle at var(--spot-x) var(--spot-y),
+ #000 max(0px,calc(var(--spot-radius) - var(--feather))),
+ #0008 calc(var(--spot-radius) - var(--feather) * .25),
+ transparent calc(var(--spot-radius) + var(--feather) * .5))
 }
 .hero-subject img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .hero-human{

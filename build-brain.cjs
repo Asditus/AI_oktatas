@@ -2,6 +2,7 @@
 // Source asset and CC0 license: https://mint.gg/free-3d-models/anatomical-human-brain
 const fs = require('node:fs');
 const path = require('node:path');
+const buildMaterial = require('./build-brain-material.cjs');
 const glb = fs.readFileSync(process.argv[2]);
 if (glb.readUInt32LE(0)!==0x46546c67 || glb.readUInt32LE(4)!==2) throw Error('Expected glTF 2.0 binary');
 const jsonEnd = 20 + glb.readUInt32LE(12);
@@ -91,9 +92,8 @@ for(const [a,point] of neurons.entries()){
 function extractTexture(index){
  const image=scene.images[scene.textures[index].source];
  const {byteOffset=0,byteLength}=scene.bufferViews[image.bufferView];
- if(image.mimeType!=='image/jpeg')throw Error('Expected JPEG map');
  const start=jsonEnd+8+byteOffset;
- return glb.subarray(start,start+byteLength).toString('base64');
+ return glb.subarray(start,start+byteLength);
 }
 const textures=[
  extractTexture(scene.materials[0].pbrMetallicRoughness.baseColorTexture.index),
@@ -107,7 +107,9 @@ const fields={positions:points,indices:faces,uvs,uvFaces,
  links:Uint16Array.from(links),weights:Int8Array.from(weights)};
 const output = '// Geometry and surface maps adapted from Mint, Anatomical Human Brain (CC0).\n'+
  'const BRAIN_MESH = {\n'+Object.entries(fields).map(([field,data])=>' '+field+':\n'+wrap(encode(data))).join(',\n')+'\n};\n';
-fs.writeFileSync(path.join(__dirname,'brain-mesh.js'),output);
-fs.writeFileSync(path.join(__dirname,'brain-material.js'),
- '// JPEG color and normal maps from the CC0 Mint brain asset.\nconst BRAIN_TEXTURES = [\n'+textures.map(wrap).join(',\n')+'\n];\n');
-console.log(vertices.length+' vertices, '+faces.length/3+' triangles, '+neurons.length+' interior nodes, '+weights.length+' connections');
+buildMaterial(...textures).then(maps=>{
+ fs.writeFileSync(path.join(__dirname,'brain-mesh.js'),output);
+ fs.writeFileSync(path.join(__dirname,'brain-material.js'),
+  '// 4K color and normal maps adapted from the CC0 Mint brain asset.\nconst BRAIN_TEXTURES = [\n'+maps.map(map=>wrap(map.toString('base64'))).join(',\n')+'\n];\n');
+ console.log(vertices.length+' vertices, '+faces.length/3+' triangles, '+neurons.length+' interior nodes, '+weights.length+' connections');
+}).catch(error=>{console.error(error);process.exitCode=1;});

@@ -24,7 +24,8 @@ const BrainRender = (() => {
  uniform bool network;
  float opened(){
    float d=distance(gl_FragCoord.xy,pointer);
-   float lens=hovering?1.-smoothstep(radius-18.*pixels,radius+8.*pixels,d):0.;
+   float feather=min(radius*.48,84.*pixels);
+   float lens=hovering?1.-smoothstep(radius-feather,radius+feather*.5,d):0.;
    float y=gl_FragCoord.y/size.y;
    float sweep=scrollProgress>=1.?1.:scrollProgress<=0.?0.:
     1.-smoothstep(scrollProgress-.05,scrollProgress+.045,y);
@@ -252,16 +253,23 @@ const BrainRender = (() => {
    resources.push(()=>gl.deleteTexture(tex));
    gl.activeTexture(slot);gl.bindTexture(gl.TEXTURE_2D,tex);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array(i?[128,128,255]:[192,160,140]));
-   const entry={loaded:false,tex};
+   const entry={width:0,tex};
    image.onload=()=>{
     if(!active||gl.isContextLost())return;
+    const limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    let source=image;
+    if(image.width>limit){
+     source=document.createElement('canvas');
+     source.width=source.height=limit;
+     source.getContext('2d').drawImage(image,0,0,limit,limit);
+    }
     gl.activeTexture(slot);gl.bindTexture(gl.TEXTURE_2D,tex);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,source);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
-    entry.loaded=true;refresh();
+    entry.width=source.width;refresh();
    };
-   image.src='data:image/jpeg;base64,'+data;
+   image.src='data:image/webp;base64,'+data;
    return entry;
   });
   gl.useProgram(surface.program);gl.uniform1i(surface.u.colorMap,0);gl.uniform1i(surface.u.normalMap,1);
@@ -304,8 +312,11 @@ const BrainRender = (() => {
    }
    if(!view.network&&view.scroll<100&&view.zoom<2.03){
     common(surface);
-    const textured=maps.every(m=>m.loaded);
-    if(textured)canvas.dataset.textures='ready';
+    const textured=maps.every(m=>m.width);
+    if(textured&&canvas.dataset.textures!=='ready'){
+     canvas.dataset.textureSize=String(maps[0].width);
+     canvas.dataset.textures='ready';
+    }
     gl.uniform1i(surface.u.textured,textured);
     gl.bindVertexArray(surface.vao);
     gl.enable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);

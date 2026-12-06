@@ -43,6 +43,7 @@ async function run(){
   const brain=hero.locator('#brain-model');
   await brain.waitFor({state:'visible',timeout:4000});
   await motion.waitForFunction(()=>document.querySelector('#brain-model').dataset.textures==='ready');
+  assert.equal(await brain.getAttribute('data-texture-size'),'4096');
   await motion.waitForFunction(()=>document.querySelector('#brain-model').dataset.motion==='rotating');
   await hero.getByRole('button',{name:'Forgás szüneteltetése'}).click();
   await hero.getByRole('button',{name:'Agy alapnézete'}).click();
@@ -68,10 +69,13 @@ async function run(){
   const original=await modelShot();
   const outside={x:Math.floor(box.x+box.width*.25),y:Math.floor(box.y+box.height*.4),width:16,height:16};
   const outsideBefore=await motion.screenshot({clip:outside});
+  const feather={x:Math.floor(box.x+box.width*.5+193),y:Math.floor(box.y+box.height*.5-8),width:16,height:16};
+  const featherBefore=await motion.screenshot({clip:feather});
   if(process.env.SHOTS)await motion.screenshot({path:'.work/brain-clay.png'});
   await brain.hover();
   await motion.waitForFunction(()=>parseFloat(document.querySelector('.hero-subject').style.getPropertyValue('--spot-radius'))>40);
   assert(!(await modelShot()).equals(original),'local digital lens did not appear');
+  assert(await difference(await motion.screenshot({clip:feather}),featherBefore)>1,'wide lens feather did not appear');
   assert(await difference(await motion.screenshot({clip:outside}),outsideBefore)<.1,'lens changed material outside the circle');
   if(process.env.SHOTS)await motion.screenshot({path:'.work/brain-lens.png'});
   await motion.mouse.down();
