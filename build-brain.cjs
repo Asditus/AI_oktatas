@@ -107,9 +107,9 @@ const fields={positions:points,indices:faces,uvs,uvFaces,
  links:Uint16Array.from(links),weights:Int8Array.from(weights)};
 const output = '// Geometry and surface maps adapted from Mint, Anatomical Human Brain (CC0).\n'+
  'const BRAIN_MESH = {\n'+Object.entries(fields).map(([field,data])=>' '+field+':\n'+wrap(encode(data))).join(',\n')+'\n};\n';
-buildMaterial(...textures).then(maps=>{
+buildMaterial(...textures,{positions,uv:sourceUv,faces:sourceFaces,radius}).then(maps=>{
  fs.writeFileSync(path.join(__dirname,'brain-mesh.js'),output);
  fs.writeFileSync(path.join(__dirname,'brain-material.js'),
-  '// 4K color and normal maps adapted from the CC0 Mint brain asset.\nconst BRAIN_TEXTURES = [\n'+maps.map(map=>wrap(map.toString('base64'))).join(',\n')+'\n];\n');
+  '// 4K color, vessel mask (alpha), and normal maps adapted from the CC0 Mint brain asset.\nconst BRAIN_TEXTURES = [\n'+maps.map(map=>wrap(map.toString('base64'))).join(',\n')+'\n];\n');
  console.log(vertices.length+' vertices, '+faces.length/3+' triangles, '+neurons.length+' interior nodes, '+weights.length+' connections');
 }).catch(error=>{console.error(error);process.exitCode=1;});

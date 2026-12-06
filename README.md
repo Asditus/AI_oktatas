@@ -76,3 +76,7 @@ Egy közzétett példány is tesztelhető. Add meg a címét a `TEACHAI_TEST_URL
 
 - A kurzor körül szélesebb, fokozatos átmenet tárja fel a térfogati hálót.
 - A 4096 × 4096 pixeles szín- és normáltérképek az eredeti barázdákra épülnek. A hozzáadott finom felületi domborzat nagyításnál is látható.
+
+## v1.3.2
+
+- Az agy felszínét visszafogott színű, elvékonyodó érágak rajzolják ki. A szemléltető érrajzolat a 3D-s modell textúrájába van sütve, így forgatáskor és nagyításkor követi a felszínt. A felület megőrzi a matt megjelenését.

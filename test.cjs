@@ -44,6 +44,20 @@ async function run(){
   await brain.waitFor({state:'visible',timeout:4000});
   await motion.waitForFunction(()=>document.querySelector('#brain-model').dataset.textures==='ready');
   assert.equal(await brain.getAttribute('data-texture-size'),'4096');
+  const vesselCoverage=await motion.evaluate(async()=>{
+   const image=new Image();
+   image.src='data:image/webp;base64,'+BRAIN_TEXTURES[0];
+   await image.decode();
+   const canvas=document.createElement('canvas');
+   canvas.width=canvas.height=256;
+   const ctx=canvas.getContext('2d');
+   ctx.drawImage(image,0,0,256,256);
+   const {data}=ctx.getImageData(0,0,256,256);
+   let marked=0;
+   for(let i=3;i<data.length;i+=4)if(data[i]>145)marked++;
+   return marked/(256*256);
+  });
+  assert(vesselCoverage>.005&&vesselCoverage<.12,'missing or invalid vessel mask');
   await motion.waitForFunction(()=>document.querySelector('#brain-model').dataset.motion==='rotating');
   await hero.getByRole('button',{name:'Forgás szüneteltetése'}).click();
   await hero.getByRole('button',{name:'Agy alapnézete'}).click();

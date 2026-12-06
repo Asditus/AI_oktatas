@@ -73,6 +73,7 @@ const BrainRender = (() => {
    vec3 n=normalize(surfaceNormal);
    float pattern=.64;
    vec3 albedo=vec3(.64);
+   float vessels=0.;
    if(textured){
      vec3 dx=dFdx(surfacePoint),dy=dFdy(surfacePoint);
      vec2 u=dFdx(uv),v=dFdy(uv);
@@ -81,7 +82,9 @@ const BrainRender = (() => {
      float inv=inversesqrt(max(max(dot(t,t),dot(b,b)),1e-10));
      vec3 bump=texture(normalMap,uv).rgb*2.-1.;
      n=normalize(n*max(.35,bump.z)+.87*inv*(t*bump.x+b*bump.y));
-     albedo=texture(colorMap,uv).rgb;
+     vec4 painted=texture(colorMap,uv);
+     albedo=painted.rgb;
+     vessels=clamp((painted.a*255.-128.)/127.,0.,1.);
      pattern=dot(albedo,vec3(.299,.587,.114));
    }
    vec3 light=normalize(vec3(-.69,.88,1.04));
@@ -93,6 +96,7 @@ const BrainRender = (() => {
    clay+=vec3(.15,.077,.045)*bounce+vec3(.065,.055,.039)*rim+vec3(.052,.031,.024)*gloss;
    clay*=mix(.60,1.13,smoothstep(.24,.81,pattern));
    clay+=(albedo-vec3(pattern))*.22;
+   clay=mix(clay,clay*vec3(.78,.54,.64)+vec3(.068,.022,.035),vessels);
    float micro=grain(localPoint*225.);
    float detail=1.-smoothstep(.72,1.5,length(fwidth(localPoint*225.)));
    clay*=1.+(micro-.5)*.064*detail;
@@ -250,9 +254,10 @@ const BrainRender = (() => {
   const maps=BRAIN_TEXTURES.map((data,i)=>{
    const tex=gl.createTexture(),image=new Image();
    const slot=gl.TEXTURE0+i;
+   const format=i?gl.RGB:gl.RGBA;
    resources.push(()=>gl.deleteTexture(tex));
    gl.activeTexture(slot);gl.bindTexture(gl.TEXTURE_2D,tex);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array(i?[128,128,255]:[192,160,140]));
+   gl.texImage2D(gl.TEXTURE_2D,0,format,1,1,0,format,gl.UNSIGNED_BYTE,new Uint8Array(i?[128,128,255]:[192,160,140,128]));
    const entry={width:0,tex};
    image.onload=()=>{
     if(!active||gl.isContextLost())return;
@@ -264,7 +269,7 @@ const BrainRender = (() => {
      source.getContext('2d').drawImage(image,0,0,limit,limit);
     }
     gl.activeTexture(slot);gl.bindTexture(gl.TEXTURE_2D,tex);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,source);
+    gl.texImage2D(gl.TEXTURE_2D,0,format,format,gl.UNSIGNED_BYTE,source);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
     entry.width=source.width;refresh();

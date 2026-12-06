@@ -1,4 +1,5 @@
 const sharp = require('sharp');
+const buildVesselMask = require('./build-brain-vessels.cjs');
 
 const size = 4096;
 const dimensions = {width:size,height:size,channels:3};
@@ -30,15 +31,17 @@ function addOctave(height,cellsX,cellsY,amplitude,seed){
  }
 }
 
-module.exports=async function buildMaterial(colorSource,normalSource){
- const [color,normal]=await Promise.all([
+module.exports=async function buildMaterial(colorSource,normalSource,mesh){
+ const [color,normal,vessels]=await Promise.all([
   sharp(colorSource).resize(size,size).sharpen({sigma:1.35,m1:.35,m2:1.6}).removeAlpha().raw().toBuffer(),
-  sharp(normalSource).resize(size,size).removeAlpha().raw().toBuffer()
+  sharp(normalSource).resize(size,size).removeAlpha().raw().toBuffer(),
+  buildVesselMask(size,mesh)
  ]);
  const height=new Float32Array(size*size);
  addOctave(height,110,156,3.8,1947);
  addOctave(height,255,318,1.35,7091);
  addOctave(height,650,780,.42,4517);
+ for(let i=0;i<height.length;i++)height[i]+=vessels[i]*.0045;
  for(let y=0;y<size;y++){
   const row=y*size,previousRow=((y+size-1)%size)*size,nextRow=((y+1)%size)*size;
   for(let x=0;x<size;x++){
@@ -57,6 +60,10 @@ module.exports=async function buildMaterial(colorSource,normalSource){
    normal[offset+2]=byte(127.5*(1+nz/length));
   }
  }
- return Promise.all([color,normal].map(map=>sharp(map,{raw:dimensions})
-  .webp({quality:89,smartSubsample:true,effort:5}).toBuffer()));
+ // Pack the vessel mask into the upper half of the alpha channel so that
+ // decoding the WebP preserves the underlying color even outside the vessels.
+ const alpha=Buffer.from(vessels.map(value=>128+Math.round(value*127/255)));
+ const colorMap=sharp(color,{raw:dimensions}).joinChannel(alpha,{raw:{width:size,height:size,channels:1}});
+ const normalMap=sharp(normal,{raw:dimensions});
+ return Promise.all([colorMap,normalMap].map(map=>map.webp({quality:89,smartSubsample:true,effort:5}).toBuffer()));
 };
