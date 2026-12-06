@@ -3,24 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f6ef">
-<title>Mi jön ezután? · TeachAI</title>
+<meta name="theme-color" content="#f4f4ed">
+<title>Bevezetés a Mesterséges intelligencia világába · TeachAI</title>
 <meta name="description" content="Próbáld ki, hogyan tanul és válaszol egy nyelvi modell. Hét interaktív fejezet, önállóan, magyarul.">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=1.0.2">
-<script defer src="tokens.js?v=1.0.2"></script>
-<script defer src="model.js?v=1.0.2"></script>
-<script defer src="questions.js?v=1.0.2"></script>
-<script defer src="app.js?v=1.0.2"></script>
+<link rel="stylesheet" href="style.css?v=1.1.0">
+<script defer src="tokens.js?v=1.1.0"></script>
+<script defer src="model.js?v=1.1.0"></script>
+<script defer src="questions.js?v=1.1.0"></script>
+<script defer src="visuals.js?v=1.1.0"></script>
+<script defer src="app.js?v=1.1.0"></script>
 </head>
 <body>
 <header><div class="bar">
 <a class="brand" href="#0" aria-label="TeachAI kezdőlap"><img src="mark.svg" alt="">Teach<span>AI</span></a>
-<div class="tools"><span id="meter"></span><button id="menu">☰ &nbsp; Fejezetek</button></div>
+<div class="tools"><span id="meter"></span><button id="theme" type="button" aria-pressed="false" aria-label="Sötét mód"><span aria-hidden="true">◐</span></button><button id="menu">Fejezetek</button></div>
 </div></header>
 <p id="warning" hidden>A böngésző nem tudja menteni a haladásodat. A kurzust ezen a lapon így is végigjárhatod.</p>
 <main id="main" tabindex="-1"><noscript>Kapcsold be a JavaScriptet a böngésződben az interaktív feladatokhoz.</noscript></main>
-<footer>TeachAI &nbsp; / &nbsp; 1.0.2 &nbsp; · &nbsp; <button id="info">Források és mentés</button></footer>
+<footer>TeachAI &nbsp; / &nbsp; 1.1.0 &nbsp; · &nbsp; <button id="info">Források és mentés</button></footer>
 <dialog><form method="dialog"><button aria-label="Bezárás">×</button></form><div id="panel"></div></dialog>
 <div id="live" class="sr" role="status"></div>
 </body></html>

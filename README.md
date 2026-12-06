@@ -1,4 +1,4 @@
-# TeachAI — Mi jön ezután?
+# TeachAI · Bevezetés a Mesterséges intelligencia világába
 
 [A tanóra megnyitása](https://asditus.github.io/AI_oktatas/)
 
@@ -42,3 +42,11 @@ Egy közzétett példány is tesztelhető. Add meg a címét a `TEACHAI_TEST_URL
 - Valós időben frissülő rétegábra, külön felnyitható Qwen-blokkokkal.
 - A diák az új buszbeosztás megfelelő sorára kattintva igazolja a választ.
 - A záróábra valódi tokenazonosítókat mutat. A 45 perc tervezett időkeret, amelyet diákokkal végzett próba pontosíthat.
+
+## v1.1.0
+
+- Teljes szélességű nyitójelenet, amely görgetésre alulról felfelé, rámutatásra pedig a teljes képen hálóvá alakul. Érintőkijelzőn külön gombbal működtethető, csökkentett mozgás esetén is.
+- Megjegyzett világos vagy sötét megjelenés. A nyitójelenet mindkét témában sötét hátterű.
+- Kísérletekkel induló fejezetek, rövidebb magyarázatok és felnyitható háttéranyag.
+- Három ötpontos réteg mutatja a jel útját. A Qwen 24 blokkjának külön, forgatható nézete van. A modell adatai a [Qwen konfigurációjából](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json) származnak. A `visuals.js` külső függőség nélkül rajzolja ki a térbeli vetületet.
+- A nyitókép az illusztrált agyportré (`hero-brain.webp`) és a hozzá illesztett háló (`hero-network.svg`) rétegeiből áll.
