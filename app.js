@@ -12,7 +12,7 @@ const intros=['','Ugyanaz a szereplő, ugyanaz a mozdulat. Figyeld meg, mi tört
 'Hat új helyzet, hat döntés. Az első helyes, segítség nélküli válasz önálló megoldásnak számít. Ha javítasz vagy tippet kérsz, egy új példán is próbára teheted magad.'];
 const ids=[[],['pair','clue'],['signal','layers'],['split','prefix','chance'],['fit','use','correction'],['fact','clap','creative'],['unknown','row','revision','access'],['f1','f2','f3','f4','f5','f6']];
 const key='TeachAI.1';
-const start=()=>({q:{},tips:[],scene:0,w:[1,1,1],x:[3,2,1],sample:0,mode:0,seen:{},path:[],n:0,c:0,bus:0,rev:0,last:0});
+const start=()=>({q:{},tips:[],scene:0,w:[1,1,1],x:[3,2,1],sample:0,mode:0,seen:{},path:[],n:0,c:0,bus:0,rev:0,last:0,trace:0});
 let s=start(), m=0;
 try{
  const data=JSON.parse(localStorage.getItem(key));
@@ -96,10 +96,10 @@ function brain(){
    }
    prev=row;
  });
- return `<figure class="art" style="--split:50%"><div class="orbit"></div><div class="plate">
+ return `<figure class="art" style="--split:72%"><div class="orbit"></div><div class="plate">
  <img src="brain.webp" alt="Emberi agy felülnézetben, jobb oldalán pontokból és kapcsolatokból álló hálóval.">
  <svg viewBox="0 0 300 300" aria-hidden="true"><g stroke="#4644ed" stroke-width=".76">${edges}${nodes}</g></svg></div>
- <figcaption>Emberi agy <input aria-label="Átalakulás hálóvá" type="range" id="morph" min="0" max="100" value="100"> Hálózat</figcaption></figure>`;
+ <figcaption>Emberi agy <input aria-label="Átalakulás hálóvá" type="range" id="morph" min="0" max="100" value="56"> Hálózat</figcaption></figure>`;
 }
 const endings=['elfújta a gyertyákat','énekelni kezdett','eltüsszentette magát'];
 const scenes=['a születésnapi tortája fölé','a színpadon a mikrofonhoz'];
@@ -110,7 +110,7 @@ function icon(stage){
  '<path d="M22 53h84v36H22z M12 90h104 M22 78h84"/><path fill="#9390ff" d="M22 50c0-12 84-12 84 0v13q-7 12-14 0t-14 0t-14 0t-14 0t-14 0t-14 0z"/><path d="M65 43q-2-18 13-24" fill="none"/><circle cx="61" cy="38" r="9" fill="#ff8678"/>'}</g></svg>`;
 }
 function one(){
- return box('Két jelenet, három befejezés',`<p>Válaszd azt, amelyik a legkevésbé lepne meg. A saját tippedért nem jár pont. Válts helyszínt, és tippelj ott is!</p>
+ return box('Két jelenet, három befejezés',`<p><strong>Már sejted, mi következik, pedig még nem is olvastad. Miből találtad ki?</strong> Válaszd azt a befejezést, amelyik a legkevésbé lepne meg. A saját tippedért nem jár pont. Válts helyszínt, és tippelj ott is!</p>
  ${tabs(['Torta','Színpad'],'scene',s.scene)}${icon(s.scene)}
  <blockquote>Luca <em>${scenes[s.scene]}</em> hajolt, nagy levegőt vett, és…</blockquote>
  ${tabs(endings,'tip',s.tips[s.scene])}
@@ -128,7 +128,23 @@ function diagram(){
  <path d="M240 80H355" stroke="white" stroke-width="3"/><circle cx="240" cy="80" r="32" fill="#6462ff"/><text x="240" y="87" text-anchor="middle">+</text><text x="370" y="88" style="font-size:28px">${result}</text></svg>
  <div class="readout">Hozzájárulások &nbsp; ${s.w.map((w,i)=>letters[i]+' '+(w*s.x[i])).join(' &nbsp; / &nbsp; ')} &nbsp; → &nbsp; ${result}</div>`;
 }
+function layerDiagram(result){
+ return `<div class="dark"><div class="tag">Távolodunk · Több neuron együtt</div>
+ <svg class="diagram" viewBox="0 0 460 155" role="img" aria-label="Az előző neuron ${result} kimenete három további neuron bemenete lesz, majd blokkokba rendeződik.">
+ <g stroke="#9691be" stroke-width="2" fill="none">
+ <path d="M52 38L130 78M52 78H130M52 118L130 78"/>
+ <path d="M130 78L255 32M130 78H255M130 78L255 124" stroke="#c9ff68" stroke-width="2.5"/>
+ <path d="M255 32L365 55M255 78L365 55M255 78L365 100M255 124L365 100"/>
+ </g>
+ <circle cx="130" cy="78" r="22" fill="#6462ff"/><text x="130" y="84" text-anchor="middle">${result}</text>
+ <circle cx="255" cy="32" r="15" fill="#4644ed"/><circle cx="255" cy="78" r="15" fill="#4644ed"/><circle cx="255" cy="124" r="15" fill="#4644ed"/>
+ <rect x="352" y="28" width="92" height="98" rx="14" fill="#2f2e66" stroke="#c9ff68" stroke-width="2"/>
+ <text x="398" y="72" text-anchor="middle" style="font-size:15px">24 blokk</text>
+ <text x="398" y="95" text-anchor="middle" style="font-size:12px;fill:#c9ff68">Qwen</text>
+ </svg></div>`;
+}
 function two(){
+ const result=Lab.neuron(s.w,s.x);
  const sliders=letters.map((l,i)=>'<div class="sliders"><b>'+l+'</b>'+['x','w'].map(k=>`<label>${k==='w'?'Súly':'Jel'} <output>${s[k][i]}</output><input aria-label="${l} ${k==='w'?'súly':'jel'}" type="range" data-k="${k}" data-i="${i}" min="${k==='w'?-3:0}" max="${k==='w'?3:5}" value="${s[k][i]}"></label>`).join('')+'</div>').join('');
  return box('Egy pont közelről',`<p>A háló egy pontja egy <strong>mesterséges neuron</strong>. Kattints rá, hogy megnézd, milyen jelekből számol!</p>
  ${button('◉ &nbsp; Neuron megnyitása','zoom','','primary',s.zoom?'hidden':'')}
@@ -137,8 +153,9 @@ function two(){
  <div id="diagram" class="dark">${diagram()}</div>${sliders}
  <h3>Keverőpróba</h3><p>Állítsd be úgy a súlyokat, hogy ha az <b>A</b> jel nő, a kimenet nőjön, ha a <b>B</b> nő, ne változzon, ha a <b>C</b> nő, csökkenjen. A próbában egyszerre egy jelet változtatunk.</p>
  ${button('Beállítás ellenőrzése','mix','','primary')}<div id="mixmsg">${s.mixmsg?note(s.mixmsg):''}</div>`:''}`)+
- (s.zoom?quiz('signal')+box('Egy valódi hálózat',`<p>Egy egység kimenete több másikhoz is eljuthat. Sok egység alkothat egy réteget. A valódi háló a súlyozott eredményeket további szabályokkal is átalakítja.</p>
- <p>A <strong>Qwen2.5-0.5B-Instruct</strong> nyelvi modellben 24 feldolgozóblokk követi egymást. Nyiss ki egyet, aztán hasonlítsd össze egy másikkal!</p>
+ (s.zoom?quiz('signal')+box('Egy valódi hálózat',`<p>Távolodjunk el! Egy egység kimenete több másik egység bemenete lehet. Sok egység alkothat egy réteget, a valódi háló pedig a súlyozott eredményeket további szabályokkal is átalakítja.</p>
+ ${layerDiagram(result)}
+ <p>A <strong>Qwen2.5-0.5B-Instruct</strong> nyelvi modellben 24 egymást követő feldolgozóblokk van. Nyiss ki egyet, aztán hasonlítsd össze egy másikkal!</p>
  <div class="blocks">${Array.from({length:24},(_,i)=>button(num(i+1),'block',i+1,s.block===i+1?'selected':'')).join('')}</div>
  ${s.block?note('<b>'+s.block+'. blokk</b> · A figyelmi művelet összekapcsolhatja az aktuális helyen és a korábbi helyeken található információt. Egy sok neuronból álló rész továbbalakítja az így kapott számokat. '+(s.block<24?'Az eredmény a következő blokkhoz jut.':'Ez az utolsó blokk. További számítások adják meg a folytatások esélyeit.')):''}
  ${caption('Egyszerűsített ábra. A felépítés ismétlődik, de minden blokknak saját tanult súlyai vannak. A keverőben egyetlen műveletet próbáltál ki.')}`)+quiz('layers'):'');
@@ -157,7 +174,7 @@ function three(){
  ${pieces(s.sample,s.mode)}
  ${caption('Qwen-szótár · '+(s.mode?TOKENS[samples[s.sample]].length+' token · ':'')+'A · jel szóközt mutat. Más modell másképp darabolhat.')}
  <p>Az azonosító olyan, mint egy könyvtári jelzet. A modell ezzel keresi ki a darabhoz tartozó tanult számsort. A háló ezeket a számsorokat dolgozza fel. Keress két példát, ahol az <i>orta</i> ugyanazt az azonosítót kapta!</p>`)+quiz('split')+
- box('Építs mondatot!',`<p>Ebben a játékban minden gomb egy token. Válassz egyet, vagy sorsolj a megadott esélyekkel! Fejezz be egy mondatot, aztán indulj el a másik ágon is.</p>
+ box('Építs mondatot!',`<p>Ebben a játékban minden gomb egy token. A kijelzett százalék arra válaszol: <strong>az eddigi szöveg után mekkora esélyt ad a modell annak, hogy éppen ez a darab következik?</strong> Válassz egyet, vagy sorsolj, majd indulj el a másik ágon is!</p>
  <div class="dark"><div class="tag">Eddigi szöveg</div><blockquote>A${s.path.join('')}${choices.length?' ▏':''}</blockquote>
  ${choices.length?`<div class="dots" aria-hidden="true">${Array.from({length:100},(_,i)=>'<i class="'+(i<choices[0][1]?'':'alt')+'"></i>').join('')}</div>
  <div class="row">${choices.map(([t,p],i)=>button(t+' &nbsp; '+p+'%','choose',i,i?'lilac':'lime')).join('')}${button('Sorsolás','draw')}</div>`:''}
@@ -166,19 +183,19 @@ function three(){
  ${caption('Szemléltető játék saját tokenekkel és kitalált esélyekkel. A húzás eredményéért nem jár pont.')}
  <p>Képzelj el száz korongot egy zsákban. Ha hatvan zöld, akkor egy véletlen húzásnál 60% a zöld esélye. Minden új token után új zsákot készítünk a kibővült szöveghez. A chatbot is választhat sorsolással, vagy például mindig a legnagyobb esélyű darabot veheti.</p>`)+quiz('prefix')+quiz('chance');
 }
-const contexts=['Luca a tortája fölé hajolt, és…','Luca a mikrofonhoz hajolt, és…','Nem volt gyertya a tortán. Luca a tortája fölé hajolt, és…'];
+const contexts=['Luca a tortája fölé hajolt, és…','Luca a mikrofonhoz hajolt, és…','A tortán egyetlen gyertya sem volt. Luca a tortája fölé hajolt, és…'];
 const targets=['elfújta','énekelni','tüsszentett'];
 const round=x=>x.toFixed(2).replace('.',',');
 function bars(w,c){
  return Lab.predict(w,c).map((p,i)=>`<div class="prob"><span>${targets[i]}</span><div><i style="width:${p*100}%"></i></div><b>${Math.round(p*100)}%</b></div>`).join('');
 }
-function weights(w){
- return `<table><caption>A kilenc súly · ${s.n>=51?'🔒 rögzítve':'tanítható'}</caption><thead><tr><td></td><th>Torta</th><th>Mikrofon</th><th>Nincs gyertya</th></tr></thead><tbody>
+function weights(w,locked){
+ return `<table><caption>A kilenc súly · ${locked?'🔒 rögzítve (változatlan)':'tanítható (módosulhat)'}</caption><thead><tr><td></td><th>Torta</th><th>Mikrofon</th><th>Nincs gyertya</th></tr></thead><tbody>
  ${w.map((row,i)=>'<tr><th>'+targets[i]+'</th>'+row.map(x=>`<td>${round(x)}<div class="track"><i style="left:${50+x*23}%"></i></div></td>`).join('')+'</tr>').join('')}</tbody></table>`;
 }
 function four(){
  const w=Lab.train(s.n),[c,y]=Lab.next(s.n);
- return box('1 / Tanítás',`<p>A nagy nyelvi modellek előtanításának egyik feladata olyan, mint a letakart szöveg. A program figyeli, mekkora esélyt kapott a tényleges következő darab, és ennek alapján igazít a súlyokon. Egy chatbot képzése további lépésekből is állhat.</p>
+ return box('1. szakasz · Tanítás',`<p>A nagy nyelvi modellek előtanításának egyik feladata olyan, mint a letakart szöveg. A program figyeli, mekkora esélyt kapott a tényleges következő darab, és ennek alapján igazít a súlyokon. Egy chatbot képzése további lépésekből is állhat.</p>
  <p>A mi kis modellünk három jelet figyel és három lehetséges következő szót kezel tokenként. A jeleket mi adtuk meg. A kilenc súlyt a böngésződ számítja ki a példákból.</p>
  <div class="tag">${s.n} / 51 tanítási lépés</div>
  ${s.n<51?`<blockquote>${contexts[c]} <em>${s.flip?targets[y]:'▰▰▰'}</em></blockquote>
@@ -186,13 +203,13 @@ function four(){
  <div class="row">${s.flip?button('Taníts egy példán','train',1,'primary'):button('Felfedem','flip','','primary')}
  ${s.n?button('Még '+(51-s.n)+' lépés','train',51-s.n):''}</div>`:note('✓ A tanítás kész. Lent kipróbálhatod a betanított modellt.')}
  <p><b>Összehasonlítás.</b> Itt végig ugyanarra a tortás mondatra nézzük meg az esélyeket. Kezdetben mindhárom közel 33% volt.</p>
- <blockquote>${contexts[0]}</blockquote>${bars(w,0)}${weights(w)}
+ <blockquote>${contexts[0]}</blockquote>${bars(w,0)}${weights(w,false)}
  ${caption('18 kitalált példát használunk ismétlődő sorrendben. Kerekített értékek. A valódi modell sokkal több jelet tanul meg a szövegből.')}
  ${s.n?button('Kísérlet elölről','restartTrain','','link'):''}`)+
- (s.n>=51?quiz('fit')+box('2 / Használat',`<p>Most lezártuk a súlyokat. Próbáld ki a tortás mondatot gyertyák nélkül is, majd válts vissza. Figyeld, mi történik az <i>elfújta</i> esélyével!</p>
+ (s.n>=51?quiz('fit')+box('2. szakasz · Használat',`<p>Most lezártuk a súlyokat (lakat alatt maradnak). Próbáld ki a tortás mondatot gyertyák nélkül is (<i>„A tortán egyetlen gyertya sem volt.”</i>), majd válts vissza. Figyeld, mi történik az <i>elfújta</i> esélyével!</p>
  ${tabs(['Torta','Mikrofon','Torta gyertya nélkül'],'context',s.c)}
- <blockquote>${contexts[s.c]}</blockquote>${bars(w,s.c)}${weights(w)}
- <p>A <strong>kontextus</strong> az adott válaszhoz elérhető információ. Olyan, mint egy nyitott füzet. Ha másik lapot teszel a modell elé, másból dolgozhat. <b>Hétköznapi beszélgetés közben az üzeneteddel nem tanítod át a modell súlyait.</b></p>
+ <blockquote>${contexts[s.c]}</blockquote>${bars(w,s.c)}${weights(w,true)}
+ <p>A <strong>kontextus</strong> az a szöveg és egyéb információ, amelyet a modell az adott válasz elkészítésekor figyelembe vehet. Más választ kaptál, pedig a súlyokhoz hozzá sem nyúltál. <b>Amikor kijavítod a chatbotot, a javításodat már a következő válaszában felhasználhatja. Ehhez nem kell újratanulnia a súlyait.</b></p>
  <details><summary>És ha a chatbot később is emlékszik?</summary><p>Egy alkalmazás elmenthet információt, és újra a modell elé teheti. Egy szolgáltató a beállításoktól függően későbbi, külön tanításhoz is használhat beszélgetéseket. Ezek külön folyamatok.</p></details>`)+quiz('use')+quiz('correction'):'');
 }
 function five(){
@@ -200,8 +217,12 @@ function five(){
  <div class="dark"><div class="tag">Kitalált chatbotválasz</div>
  <blockquote>„Luca elfújta mind a tizenhat gyertyát, a vendégek pedig megtapsolták.”</blockquote></div>
  <p>Az előző kísérlet betanított modelljében az <i>elfújta</i> kapta a legnagyobb esélyt a tortánál. Gondold végig, honnan tudhatnánk a gyertyák számát vagy azt, hogyan reagáltak a vendégek!</p>
- ${s.opened?note('<b>Luca üzenete</b><br>„A gyertyákat a konyhában felejtettük. Én azért fújtam egy nagyot, és a porcukor az öcsém pólóján landolt.”'):button('Luca üzenetének megnyitása','open','','primary')}`)+
- (s.opened?quiz('fact')+quiz('clap')+quiz('creative')+note('Ha egy modell téves vagy kitalált részletet tényként közöl, azt gyakran <b>hallucinációnak</b> hívjuk. A legnagyobb esélyű folytatás is lehet hamis. A token esélyéből nem olvasható ki az állítás igazságának esélye.'):'');
+ ${s.opened?note('<b>Luca üzenete</b><br>„A gyertyákat a konyhában felejtettük. Én azért fújtam egy nagyot, és a porcukor az öcsém pólóján landolt.”')+
+ `<div class="cols">
+  <div class="sheet"><b>Mire számítottál az első mondat alapján?</b><p>Luca ${s.tips[0]==null?endings[0]:endings[s.tips[0]]}</p></div>
+  <div class="good"><b>Melyik befejezést támasztja alá Luca üzenete?</b><p>Gyertya nélkül fújt; porcukor került az öccse pólójára.</p></div>
+ </div>`:button('Luca üzenetének megnyitása','open','','primary')}`)+
+ (s.opened?quiz('fact')+quiz('clap')+quiz('creative')+note('Ha egy modell téves vagy kitalált részletet tényként közöl, azt gyakran <b>hallucinációnak</b> hívjuk. A legnagyobb esélyű folytatás is lehet hamis. Egy token mellett látható 90% önmagában semmit sem mond arról, hogy a teljes állítás 90%-os eséllyel igaz-e.'):'');
 }
 
 const teams=['Borz','Hiúz','Vidra'];
@@ -224,6 +245,31 @@ function six(){
  (s.attached==='list'?quiz('access')+note('A beosztás értelmezéséhez a modell a tanításkor elsajátított képességeit használhatja. A konkrét buszszámot most kapta meg. Egy valódi chatbot forrás mellett is tévedhet. Ellenőrizd a sorát és a dokumentum dátumát!'):''):''));
 }
 const alone=id=>solved(id)&&!s.q[id].help&&!s.q[id].errors;
+const traceSteps=[
+ ['1. Kontextus','A kérdés és a mellékelt dokumentum együtt alkotja a bemenetet.','Beérkező szöveg: „Melyik buszra szálljon a Borz csapat?” + a csatolt beosztás'],
+ ['2. Tokenek','A szöveg tokenekre és azonosító számokra bomlik, a háló már csak ezekkel dolgozik.','Borz | ·csapat | … → számsor'],
+ ['3. Rögzített súlyok','A számsor végighalad a 24 blokk tanult súlyain. Használat közben lakat van a súlyokon.','🔒 24 feldolgozóblokk (súlyok változatlanok)'],
+ ['4. Következő token','A háló esélyeket számol, választ egy tokent, majd az az előzmény végére kerül.','Válasz építése darabról darabra → mindig ellenőrizd a forrást!']
+];
+function traceView(){
+ const step=s.trace||0, [title,desc,detail]=traceSteps[step];
+ return `<div class="dark tracebox"><div class="tag">A kérdés útja a hálóban</div>
+ <svg class="diagram" viewBox="0 0 460 130" role="img" aria-label="${title}: ${desc}">
+ <g stroke="#5e5ca6" stroke-width="2" fill="none">
+ <path d="M70 65H170" ${step>=1?'stroke="#c9ff68" stroke-width="3"':''}/>
+ <path d="M170 65L275 35M170 65H275M170 65L275 95" ${step>=2?'stroke="#c9ff68" stroke-width="3"':''}/>
+ <path d="M275 35L385 65M275 65H385M275 95L385 65" ${step>=3?'stroke="#c9ff68" stroke-width="3"':''}/>
+ </g>
+ <circle cx="70" cy="65" r="22" fill="${step===0?'#dfff75':'#4644ed'}"/><text x="70" y="70" text-anchor="middle" style="font-size:13px;fill:${step===0?'#1f2046':'white'}">Szöveg</text>
+ <circle cx="170" cy="65" r="22" fill="${step===1?'#dfff75':'#4644ed'}"/><text x="170" y="70" text-anchor="middle" style="font-size:13px;fill:${step===1?'#1f2046':'white'}">Token</text>
+ <circle cx="275" cy="35" r="13" fill="${step===2?'#dfff75':'#6462ff'}"/><circle cx="275" cy="65" r="13" fill="${step===2?'#dfff75':'#6462ff'}"/><circle cx="275" cy="95" r="13" fill="${step===2?'#dfff75':'#6462ff'}"/>
+ <text x="275" y="120" text-anchor="middle" style="font-size:12px;fill:#c9ff68">24 blokk 🔒</text>
+ <circle cx="385" cy="65" r="24" fill="${step===3?'#dfff75':'#4644ed'}"/><text x="385" y="70" text-anchor="middle" style="font-size:13px;fill:${step===3?'#1f2046':'white'}">Válasz</text>
+ </svg>
+ <div class="row">${traceSteps.map(([lbl],i)=>button(lbl,'trace',i,i===step?'lime':'')).join('')}</div>
+ <p><strong>${title}.</strong> ${desc}</p>
+ <div class="readout">${detail}</div></div>`;
+}
 function seven(){
  const result=ids[7].map((id,j)=>{
   const i=j+1, retry='r'+i;
@@ -234,6 +280,7 @@ function seven(){
  }).join('');
  return ids[7].map(quiz).join('')+box('Eredményed témánként',result)+
  (done(7)?box(count()===7?'Végigértél!':'Zárópróba kész',`${brain()}
+ ${traceView()}
  <p><b>Szöveg → tokenek → tanult súlyokkal dolgozó háló → következő token.</b> Az új darab az előzményhez kerül, és a folyamat ismétlődik.</p>
  <p>Ha legközelebb chatbottal beszélgetsz, kérdezd meg magadtól: <strong>Mit kapott meg a modell, és mi támasztja alá a válaszát?</strong></p>
  ${count()<7?'<p>Még van befejezetlen fejezeted. A Fejezetek menüben pipa jelzi, amivel már kész vagy.</p>':''}`):'');
@@ -278,6 +325,7 @@ function act(a,v){
  case 'rev':s.rev=1;s.attached='old';after='.cols';break;
  case 'attach':s.attached=v;after='.cols';break;
  case 'practice':s.q[v]={};after='#q-'+v;break;
+ case 'trace':s.trace=i;msg=traceSteps[i][0]+': '+traceSteps[i][1];break;
  case 'jump':jump(v);return;
  case 'missing':jump(ids[m].find(k=>!solved(k)));return;
  case 'answer':{
@@ -310,7 +358,7 @@ function morph(value){
 let manual=false;
 window.addEventListener('scroll',()=>{
  if(m===0&&!manual&&window.scrollY>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-   morph(Math.min(100,50+window.scrollY*.55));
+   morph(Math.min(100,56+window.scrollY*.35));
 },{passive:true});
 $('#main').addEventListener('input',e=>{
  const el=e.target;
