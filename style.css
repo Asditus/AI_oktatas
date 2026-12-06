@@ -96,6 +96,15 @@ output{font-weight:bold;float:right;color:var(--blue)}
 .prob{display:grid;grid-template-columns:100px 1fr 50px;gap:10px;align-items:center;margin:.6rem 0}
 .prob div,.track{height:10px;border-radius:10px;background:var(--lav);position:relative}
 .prob i,.track i{display:block;height:100%;background:var(--blue);border-radius:10px}
+.prob > span{overflow-wrap:anywhere}
+.blockdetail{background:var(--lav);border-radius:14px;padding:1rem 1.2rem;margin-top:1rem}
+.blockdetail h3{margin-top:0}
+.blockdetail div{border-top:1px solid var(--line);padding:.65rem 0 0}
+.blockdetail p{margin:.25rem 0 .65rem}
+.dark .options button{width:100%;text-align:left}
+.dark .link{color:var(--lime)}
+.dark .note{color:var(--ink)}
+.tracebox .readout{overflow-wrap:anywhere}
 .track{height:5px;width:80%;margin:8px auto}
 .track i{position:absolute;width:11px;height:11px;transform:translate(-50%,-3px)}
 table{width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums;font-size:.93rem}

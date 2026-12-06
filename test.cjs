@@ -15,7 +15,7 @@ if(process.argv.includes('--browser')) run().catch(e=>{console.error(e);process.
 async function run(){
  const {chromium}=require('playwright');
  const browser=await chromium.launch({channel:process.env.CHANNEL||undefined});
- const url=require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href;
+ const url=process.env.TEACHAI_TEST_URL||require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href;
  try{
   for(const width of [1280,360,320]){
    const p=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
@@ -33,8 +33,13 @@ async function run(){
    };
    await p.goto(url);
    if(process.env.SHOTS)await p.screenshot({path:'.work/home'+width+'.png'});
-   await next();await hit('tip',2);await hit('scene',1);await hit('tip',1);await finish(1);
+   await next();await hit('tip',2);await hit('scene',1);await hit('tip',1);
+   assert.match(await p.locator('.prob').nth(1).innerText(),/86%/);
+   await hit('compareScene',0);
+   assert.match(await p.locator('.prob').nth(1).innerText(),/18%/);
+   await finish(1);
    await hit('zoom');await hit('mix');await p.getByLabel('B súly').press('ArrowLeft');
+   assert.equal(await p.locator('#layer text').first().textContent(),'4');
    await p.getByLabel('C súly').press('Home');await hit('mix');await hit('block',24);await finish(2);
    await hit('mode',1);await hit('sample',1);await hit('mode',2);
    await hit('draw');await hit('choose',1);await hit('choose',0);await finish(3);
@@ -42,9 +47,15 @@ async function run(){
    await p.reload();await finish(4);
    await hit('open');await finish(5);
    await hit('bus',2);await answer('unknown');await hit('attach','time');await hit('attach','list');
-   await answer('row');await hit('rev');await answer('revision');await hit('attach','list');await finish(6);
+   await answer('row');assert.equal(await p.locator('#q-access').count(),0);
+   await hit('rev');await answer('revision');await hit('attach','list');
+   await hit('answer','access-1');
+   assert.match(await p.locator('#q-access .hint').innerText(),/Keresd/);
+   await finish(6);
    await hit('answer','f1-0');await hit('reveal','f1');await hit('hint','f2');
-   await finish(7);await hit('trace',1);await hit('trace',3);
+   await finish(7);await hit('trace',1);
+   assert.match(await p.locator('.tracebox .readout').innerText(),/Lu \(49202\)/);
+   await hit('trace',3);
    assert(await p.evaluate(()=>document.querySelector('.tracebox .readout')?.textContent.includes('forrást')));
    await hit('practice','r1');await answer('r1');await check();
    await p.reload();

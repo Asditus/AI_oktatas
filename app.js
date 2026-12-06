@@ -36,12 +36,21 @@ const tabs=(labels,a,v)=>'<div class="row">'+labels.map((l,i)=>button(l,a,i,i===
 const box=(title,body,cls='')=>`<section class="box ${cls}"><h2>${title}</h2>${body}</section>`;
 const note=msg=>`<p class="note">${msg}</p>`;
 const caption=msg=>`<p class="caption">${msg}</p>`;
+function feedback(id){
+ const [,opts,right,hint,why]=questions(s)[id], a=s.q[id]||{};
+ return `${a.ok?'<p class="good">✓ '+why+'</p>':a.help||a.errors?'<p class="hint">'+(a.errors?'Próbáld újra! ':'')+hint+'</p>'+button('Megoldás és magyarázat','reveal',id,'link'):button('Kérek egy tippet','hint',id,'link')}
+ ${a.reveal&&!a.ok?note('Jelöld be ezt a választ: <strong>'+opts[right]+'</strong>. '+why):''}`;
+}
+function answerButton(id,index,label){
+ const a=s.q[id]||{};
+ return button(label,'answer',id+'-'+index,a.pick===index?(a.ok?'right':'wrong'):'',a.ok?'aria-disabled="true"':'');
+}
 const quiz=id=>{
- const [q,opts,right,hint,why]=questions(s)[id], a=s.q[id]||{};
+ const [q,opts]=questions(s)[id], a=s.q[id]||{};
  return `<section class="quiz" id="q-${id}"><div class="tag">${id.startsWith('f')&&m===7?'Próba '+id[1]+' / 6':id[0]==='r'&&m===7?'Új példa':'Ellenőrzés'} ${a.ok?' · ✓':''}</div>
- <h3>${q}</h3><div class="options">${opts.map((o,i)=>button('<b>'+String.fromCharCode(65+i)+'</b>'+o,'answer',id+'-'+i,a.pick===i?(a.ok?'right':'wrong'):'',a.ok?'aria-disabled="true"':'')).join('')}</div>
- ${a.ok?'<p class="good">✓ '+why+'</p>':a.help||a.errors?'<p class="hint">'+(a.errors?'Próbáld újra! ':'')+hint+'</p>'+button('Megoldás és magyarázat','reveal',id,'link'):button('Kérek egy tippet','hint',id,'link')}
- ${a.reveal&&!a.ok?note('Jelöld be ezt a választ: <strong>'+opts[right]+'</strong>. '+why):''}</section>`;
+ <h3>${q}</h3><div class="options">${opts.map((o,i)=>answerButton(id,i,'<b>'+String.fromCharCode(65+i)+'</b>'+o)).join('')}</div>
+ ${feedback(id)}
+ </section>`;
 };
 const chapters=()=>names.slice(1).map((name,k)=>nav(k+1,`<small>${done(k+1)?'✓':num(k+1)}</small> ${name}`,k+1===m?'current':'')).join('');
 function home(){
@@ -103,6 +112,7 @@ function brain(){
 }
 const endings=['elfújta a gyertyákat','énekelni kezdett','eltüsszentette magát'];
 const scenes=['a születésnapi tortája fölé','a színpadon a mikrofonhoz'];
+const sceneChances=[[74,18,8],[3,86,11]];
 function icon(stage){
  return `<svg class="sketch" viewBox="0 0 128 112" aria-hidden="true"><circle cx="64" cy="56" r="49" fill="#deef92"/>
  <g stroke="#25254f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="white">${stage?
@@ -115,7 +125,11 @@ function one(){
  <blockquote>Luca <em>${scenes[s.scene]}</em> hajolt, nagy levegőt vett, és…</blockquote>
  ${tabs(endings,'tip',s.tips[s.scene])}
  ${s.tips[s.scene]!=null&&!ready(1)?button('Másik helyszín →','scene',1-s.scene,'primary'):''}
- ${ready(1)?note('A tortánál Luca '+endings[s.tips[0]]+', a színpadon '+endings[s.tips[1]]+'. '+(s.tips[0]===s.tips[1]?'Ugyanazt választottad. Vajon mindkét helyen egyformán meglepő lenne a másik két lehetőség?':'Más befejezést választottál, pedig Luca mozdulata ugyanaz.')):''}`)+
+ ${ready(1)?note('A tortánál ezt tippelted: Luca '+endings[s.tips[0]]+'. A színpadon: Luca '+endings[s.tips[1]]+'.')+`
+ <h3>Válts újra helyszínt, és figyeld az esélyeket!</h3>
+ ${tabs(['Torta','Színpad'],'compareScene',s.scene)}
+ ${endings.map((ending,i)=>probabilityBar(ending,sceneChances[s.scene][i])).join('')}
+ ${caption('Szemléltető esélyek arra az esetre, ha csak ebből a három teljes befejezésből választunk.')}`:''}`)+
  (ready(1)?quiz('pair')+quiz('clue')+box('És a chatbot?',`<p>Egy <strong>nagy nyelvi modell</strong> (angolul <i>large language model</i>, röviden LLM) sok példából tanult összefüggések alapján különböző esélyeket ad a lehetséges folytatásoknak. Ha más az előzmény, az esélyek is változhatnak.</p>
  <p>A „digitális agy” egy hasonlat. A gép sok összekapcsolt számítással jut el a becslésig. Nézzük meg az egyiket!</p>`):'');
 }
@@ -129,18 +143,15 @@ function diagram(){
  <div class="readout">Hozzájárulások &nbsp; ${s.w.map((w,i)=>letters[i]+' '+(w*s.x[i])).join(' &nbsp; / &nbsp; ')} &nbsp; → &nbsp; ${result}</div>`;
 }
 function layerDiagram(result){
- return `<div class="dark"><div class="tag">Távolodunk · Több neuron együtt</div>
- <svg class="diagram" viewBox="0 0 460 155" role="img" aria-label="Az előző neuron ${result} kimenete három további neuron bemenete lesz, majd blokkokba rendeződik.">
+ return `<div class="dark"><div class="tag">Szemléltető háló · Két réteg</div>
+ <svg class="diagram" viewBox="0 0 460 155" role="img" aria-label="Az előző neuron ${result} kimenete három további neuronhoz jut.">
  <g stroke="#9691be" stroke-width="2" fill="none">
  <path d="M52 38L130 78M52 78H130M52 118L130 78"/>
  <path d="M130 78L255 32M130 78H255M130 78L255 124" stroke="#c9ff68" stroke-width="2.5"/>
- <path d="M255 32L365 55M255 78L365 55M255 78L365 100M255 124L365 100"/>
  </g>
  <circle cx="130" cy="78" r="22" fill="#6462ff"/><text x="130" y="84" text-anchor="middle">${result}</text>
  <circle cx="255" cy="32" r="15" fill="#4644ed"/><circle cx="255" cy="78" r="15" fill="#4644ed"/><circle cx="255" cy="124" r="15" fill="#4644ed"/>
- <rect x="352" y="28" width="92" height="98" rx="14" fill="#2f2e66" stroke="#c9ff68" stroke-width="2"/>
- <text x="398" y="72" text-anchor="middle" style="font-size:15px">24 blokk</text>
- <text x="398" y="95" text-anchor="middle" style="font-size:12px;fill:#c9ff68">Qwen</text>
+ <text x="287" y="85" style="font-size:15px">Következő réteg</text>
  </svg></div>`;
 }
 function two(){
@@ -153,11 +164,14 @@ function two(){
  <div id="diagram" class="dark">${diagram()}</div>${sliders}
  <h3>Keverőpróba</h3><p>Állítsd be úgy a súlyokat, hogy ha az <b>A</b> jel nő, a kimenet nőjön, ha a <b>B</b> nő, ne változzon, ha a <b>C</b> nő, csökkenjen. A próbában egyszerre egy jelet változtatunk.</p>
  ${button('Beállítás ellenőrzése','mix','','primary')}<div id="mixmsg">${s.mixmsg?note(s.mixmsg):''}</div>`:''}`)+
- (s.zoom?quiz('signal')+box('Egy valódi hálózat',`<p>Távolodjunk el! Egy egység kimenete több másik egység bemenete lehet. Sok egység alkothat egy réteget, a valódi háló pedig a súlyozott eredményeket további szabályokkal is átalakítja.</p>
- ${layerDiagram(result)}
+ (s.zoom?quiz('signal')+box('Több neuron együtt',`<p>Egy neuron kimenetét a következő réteg több egysége is megkaphatja. Mozgasd meg az egyik csúszkát fent, és figyeld meg a továbbküldött értéket!</p>
+ <div id="layer">${layerDiagram(result)}</div>`)+box('Egy valódi hálózat',`
  <p>A <strong>Qwen2.5-0.5B-Instruct</strong> nyelvi modellben 24 egymást követő feldolgozóblokk van. Nyiss ki egyet, aztán hasonlítsd össze egy másikkal!</p>
  <div class="blocks">${Array.from({length:24},(_,i)=>button(num(i+1),'block',i+1,s.block===i+1?'selected':'')).join('')}</div>
- ${s.block?note('<b>'+s.block+'. blokk</b> · A figyelmi művelet összekapcsolhatja az aktuális helyen és a korábbi helyeken található információt. Egy sok neuronból álló rész továbbalakítja az így kapott számokat. '+(s.block<24?'Az eredmény a következő blokkhoz jut.':'Ez az utolsó blokk. További számítások adják meg a folytatások esélyeit.')):''}
+ ${s.block?`<div class="blockdetail"><h3>${s.block}. blokk</h3>
+ <div><b>Figyelmi művelet</b><p>Az aktuális szöveghely számításához felhasználhatja a korábbi helyek információit is.</p></div>
+ <div><b>Többrétegű neurális háló</b><p>Sok súlyozott művelettel alakítja tovább a kapott számsorokat.</p></div>
+ <p>${s.block<24?'Az eredmény a következő blokkhoz jut.':'További számítások adják meg a következő tokenek esélyeit.'}</p></div>`:''}
  ${caption('Egyszerűsített ábra. A felépítés ismétlődik, de minden blokknak saját tanult súlyai vannak. A keverőben egyetlen műveletet próbáltál ki.')}`)+quiz('layers'):'');
 }
 
@@ -187,7 +201,10 @@ const contexts=['Luca a tortája fölé hajolt, és…','Luca a mikrofonhoz hajo
 const targets=['elfújta','énekelni','tüsszentett'];
 const round=x=>x.toFixed(2).replace('.',',');
 function bars(w,c){
- return Lab.predict(w,c).map((p,i)=>`<div class="prob"><span>${targets[i]}</span><div><i style="width:${p*100}%"></i></div><b>${Math.round(p*100)}%</b></div>`).join('');
+ return Lab.predict(w,c).map((p,i)=>probabilityBar(targets[i],Math.round(p*100))).join('');
+}
+function probabilityBar(label,percent){
+ return `<div class="prob"><span>${label}</span><div aria-hidden="true"><i style="width:${percent}%"></i></div><b>${percent}%</b></div>`;
 }
 function weights(w,locked){
  return `<table><caption>A kilenc súly · ${locked?'🔒 rögzítve (változatlan)':'tanítható (módosulhat)'}</caption><thead><tr><td></td><th>Torta</th><th>Mikrofon</th><th>Nincs gyertya</th></tr></thead><tbody>
@@ -219,8 +236,8 @@ function five(){
  <p>Az előző kísérlet betanított modelljében az <i>elfújta</i> kapta a legnagyobb esélyt a tortánál. Gondold végig, honnan tudhatnánk a gyertyák számát vagy azt, hogyan reagáltak a vendégek!</p>
  ${s.opened?note('<b>Luca üzenete</b><br>„A gyertyákat a konyhában felejtettük. Én azért fújtam egy nagyot, és a porcukor az öcsém pólóján landolt.”')+
  `<div class="cols">
-  <div class="sheet"><b>Mire számítottál az első mondat alapján?</b><p>Luca ${s.tips[0]==null?endings[0]:endings[s.tips[0]]}</p></div>
-  <div class="good"><b>Melyik befejezést támasztja alá Luca üzenete?</b><p>Gyertya nélkül fújt; porcukor került az öccse pólójára.</p></div>
+  <div class="sheet"><b>A tipped az első mondat alapján</b><p>${s.tips[0]==null?'Ehhez még nem adtál tippet.':'Luca '+endings[s.tips[0]]+'.'}</p></div>
+  <div class="good"><b>Luca beszámolója alapján</b><p>Gyertya nélkül fújt, és porcukor került az öccse pólójára.</p></div>
  </div>`:button('Luca üzenetének megnyitása','open','','primary')}`)+
  (s.opened?quiz('fact')+quiz('clap')+quiz('creative')+note('Ha egy modell téves vagy kitalált részletet tényként közöl, azt gyakran <b>hallucinációnak</b> hívjuk. A legnagyobb esélyű folytatás is lehet hamis. Egy token mellett látható 90% önmagában semmit sem mond arról, hogy a teljes állítás 90%-os eséllyel igaz-e.'):'');
 }
@@ -228,28 +245,30 @@ function five(){
 const teams=['Borz','Hiúz','Vidra'];
 function six(){
  const buses=Lab.buses(s.bus,s.rev);
- const list=teams.map((name,i)=>'<p>'+name+' &nbsp; → &nbsp; '+buses[i]+'. busz</p>').join('');
+ const rows=teams.map((name,i)=>name+' → '+buses[i]+'. busz');
+ const list=rows.map(row=>'<p>'+row+'</p>').join('');
+ const checkSource=s.rev&&s.attached==='list';
  return box('Te osztod be a csapatokat',`<p>Válassz buszt a Borz csapatnak! A másik kettőt a program beosztja a maradék helyekre.</p>
  ${s.created?note('✓ Elkészült a beosztásod. '+button('Új beosztást kezdek','newBus','','link')):tabs(['1. busz','2. busz','3. busz'],'bus',-1)}`)+
  (!s.created?'':box('Mit lát a chatbot?',`<div class="tag">Chatbotszimuláció · előre megírt válaszminták</div>
  <p><b>A kérdésed</b> &nbsp; Melyik buszra szálljon a Borz csapat?</p>
  <div class="cols"><div class="sheet"><b>Nálad · ${s.rev?'Új':'Eredeti'} beosztás</b>${list}<hr>Menetrend · Minden busz 8-kor indul.</div>
  <div class="dark"><b>A chatbotnál · 🔒 Rögzített súlyok</b>
- ${s.attached==='list'?list:s.attached==='old'?`<p>Eredeti beosztás · Borz → ${s.bus+1}. busz</p>`:s.attached==='time'?'<p>Menetrend · Minden busz 8-kor indul.</p>':'<p>Csak a kérdés látszik.</p>'}
+ ${checkSource?`<section id="q-access"><p><b>Új beosztás</b><br>Jelöld meg a választ igazoló sort!</p><div class="options">${rows.map((row,i)=>answerButton('access',i,row)).join('')}</div>${feedback('access')}</section>`:s.attached==='list'?list:s.attached==='old'?`<p>Eredeti beosztás · Borz → ${s.bus+1}. busz</p>`:s.attached==='time'?'<p>Menetrend · Minden busz 8-kor indul.</p>':'<p>Csak a kérdés látszik.</p>'}
  <hr><b>Válasz</b><p>${['list','old'].includes(s.attached)?'A kapott beosztás szerint a Borz csapat a(z) '+(s.attached==='old'?s.bus+1:buses[0])+'. buszon utazik.':'A kapott információból nem tudom megállapítani a busz számát.'}</p></div></div>
  ${solved('unknown')&&!s.rev?`<p>Próbáld ki a menetrendet, majd a beosztást! A chatbot mindig csak a legutóbb csatolt lapot kapja meg.</p><div class="row">${button('Menetrend átadása','attach','time')}${button('Beosztás átadása','attach','list')}</div>`:''}
  ${s.rev?note('Minden csapat másik buszt kapott. '+(s.attached==='old'?'Hasonlítsd össze a két oszlopot!':'A chatbot már az új beosztással válaszol.')):''}`)+quiz('unknown')+
  (solved('row')||s.attached==='list'?quiz('row'):'')+
  (solved('row')&&!s.rev?button('Buszcsere minden csapatnak →','rev','','primary'):'')+
  (s.rev?quiz('revision')+(solved('revision')&&s.attached==='old'?button('Új beosztás átadása','attach','list','primary'):'')+
- (s.attached==='list'?quiz('access')+note('A beosztás értelmezéséhez a modell a tanításkor elsajátított képességeit használhatja. A konkrét buszszámot most kapta meg. Egy valódi chatbot forrás mellett is tévedhet. Ellenőrizd a sorát és a dokumentum dátumát!'):''):''));
+ (checkSource?note('A beosztás értelmezéséhez a modell a tanításkor elsajátított képességeit használhatja. A konkrét buszszámot most kapta meg. Egy valódi chatbot forrás mellett is tévedhet. Ellenőrizd a sort és a dokumentum dátumát!'):''):''));
 }
 const alone=id=>solved(id)&&!s.q[id].help&&!s.q[id].errors;
 const traceSteps=[
  ['1. Kontextus','A kérdés és a mellékelt dokumentum együtt alkotja a bemenetet.','Beérkező szöveg: „Melyik buszra szálljon a Borz csapat?” + a csatolt beosztás'],
- ['2. Tokenek','A szöveg tokenekre és azonosító számokra bomlik, a háló már csak ezekkel dolgozik.','Borz | ·csapat | … → számsor'],
- ['3. Rögzített súlyok','A számsor végighalad a 24 blokk tanult súlyain. Használat közben lakat van a súlyokon.','🔒 24 feldolgozóblokk (súlyok változatlanok)'],
- ['4. Következő token','A háló esélyeket számol, választ egy tokent, majd az az előzmény végére kerül.','Válasz építése darabról darabra → mindig ellenőrizd a forrást!']
+ ['2. Tokenek','A szöveg tokenekre bomlik. A Qwen szótára minden darabhoz azonosítót rendel. Itt a születésnapi példából látsz egy rövid mondatot.','Luca énekel. → '+TOKENS['Luca énekel.'].map(([part,id])=>part.replace(' ','·')+' ('+id+')').join(' | ')],
+ ['3. Rögzített súlyok','Az azonosítókhoz tartozó tanult számsorokat a blokkok sorban feldolgozzák. A kérdésre válaszolva a modell a meglévő súlyaival számol.','🔒 Qwen · 24 feldolgozóblokk'],
+ ['4. Következő token','A modell esélyeket számol. A kiválasztott token az előzményhez kerül. A modell már ennek ismeretében becsüli meg a következő darabot.','Válasz építése darabról darabra → mindig ellenőrizd a forrást!']
 ];
 function traceView(){
  const step=s.trace||0, [title,desc,detail]=traceSteps[step];
@@ -294,7 +313,7 @@ function act(a,v){
  const i=Number(v);
  let msg='',after;
  switch(a){
- case 'scene':s.scene=i;break;
+ case 'scene':case 'compareScene':s.scene=i;break;
  case 'tip':s.tips[s.scene]=i;break;
  case 'zoom':s.zoom=true;after='#diagram';break;
  case 'mix':
@@ -365,7 +384,9 @@ $('#main').addEventListener('input',e=>{
  if(el.id==='morph'){manual=true;morph(+el.value);return}
  const {i,k}=el.dataset;
  s[k][i]=Number(el.value);el.previousElementSibling.value=el.value;
- $('#diagram').innerHTML=diagram();$('#mixmsg').textContent='';s.mixmsg='';save();
+ $('#diagram').innerHTML=diagram();
+ $('#layer').innerHTML=layerDiagram(Lab.neuron(s.w,s.x));
+ $('#mixmsg').textContent='';s.mixmsg='';save();
 });
 function route(){
  m=/^#[0-7]$/.test(location.hash)?Number(location.hash.slice(1)):0;
