@@ -267,23 +267,23 @@ function layerDiagram(){
 }
 function neuronViewer(kind){
  const bio=kind==='bio';
- const labels=cls=>NeuronAnatomy.parts.map(part=>`<button class="${cls}" type="button" data-neuron-part="${part.id}" aria-pressed="false">${part.name}</button>`).join('');
  return `<div class="neuron-viewer">
  <div class="neuron-viewport">
-  <canvas class="neuron-geometry" tabindex="0" aria-label="${bio?'Forgatható emberi idegsejt. Az 1–5 gomb ingerli az A–E bemenetet.':'Forgatható digitális neuron. Az Enter elindítja a jelet.'} A nyilak forgatnak, a plusz és mínusz nagyít és kicsinyít."></canvas>
+  <canvas class="neuron-geometry" tabindex="0" aria-label="${bio?'Forgatható emberi idegsejt. Az 1–5 gomb ingerli az A–E bemenetet. A Page Up és Page Down a sejtrészek között léptet.':'Forgatható digitális neuron. Az Enter elindítja a jelet.'} A nyilak forgatnak, a plusz és mínusz nagyít és kicsinyít."></canvas>
   <canvas class="neuron-effects" aria-hidden="true"></canvas>
-  ${bio?`<div class="bio-annotations" role="group" aria-label="Ingerelhető dendritvégek és sejtrészek">
+  ${bio?`<div class="bio-annotations" role="group" aria-label="Ingerelhető dendritvégek">
    ${letters.map((l,i)=>`<button class="bio-tip" type="button" data-contact="${i}" aria-label="${l} bemenet ingerlése" title="${l} dendritvég"><span>${l}</span></button>`).join('')}
-   ${labels('bio-callout')}
+   <div class="bio-leader" hidden aria-hidden="true"><svg width="100%" height="100%"><path></path><circle r="2.4"></circle></svg></div>
+   <span class="bio-label" hidden></span>
   </div>`:''}
  </div>
- ${bio?`<div class="neuron-mobile-key" role="group" aria-label="Az idegsejt részei">${labels('bio-key-part')}</div>
- <aside class="neuron-part-info" aria-live="polite" hidden>
-  <h3></h3><p></p>
+ ${bio?`<aside class="neuron-part-info" aria-live="polite" hidden>
+  <h3 class="sr"></h3><p></p>
  </aside>`:''}
  <div class="neuron-toolbar">
   <span>Húzás · Forgatás${bio?' &nbsp; / &nbsp; Shift + görgő · Nagyítás':''}</span>
   <div class="neuron-camera">
+   ${bio?'<button class="bio-section-toggle" type="button" data-neuron-section aria-pressed="false">Sejttest metszete</button>':''}
    <button type="button" data-neuron-camera="-1" aria-label="Neuron kicsinyítése">−</button>
    <button type="button" data-neuron-camera="1" aria-label="Neuron nagyítása">+</button>
    <button type="button" data-neuron-camera="home" aria-label="Neuron alapnézete">↺</button>
@@ -310,7 +310,7 @@ function networkActivity(s){
  ${neuronViewer('bio')}
  <div class="neuron-copy">
   <p>Az emberi agyban többek között idegsejtek, más néven neuronok vannak. A neuronok kapcsolatain jelek érkeznek. Ha a beérkező hatások együtt elérik a küszöböt, az idegsejt elektromos jelet indít. Ezt akciós potenciálnak hívjuk. Gondolkodáskor sok idegsejt működik együtt.</p>
-  <p><strong>Kattints egy dendrit végére, például a C pontra!</strong> Több gyors kattintással válthatsz ki tüzelést. A feliratokra vagy a sejtrészekre kattintva megtudhatod, mi a szerepük.</p>
+  <p><strong>Kattints egy dendrit végére, például a C pontra!</strong> Több gyors kattintással válthatsz ki tüzelést. Kattints a sejtrészekre a nevükért és szerepükért. A sejtmaghoz nyisd meg a sejttest metszetét.</p>
   <details><summary>Mi történik az elágazás után?</summary><p>A jel végigfut az axon két ágán. A végződéseknél a szinapszison át kémiai jel jut a következő sejtekhez. A felső sejt a kapott hatástól tüzel, az alsó sejt a küszöb alatt marad. A fény a jel útját mutatja.</p></details>
   <details><summary>A 3D-s idegsejt forrása</summary><p>A sejttest és a dendritek a NeuroMorpho.Org <a href="https://neuromorpho.org/neuron_info.jsp?neuron_name=04a_pyramidal4aACC">NMO_01051</a> emberi piramissejt-rekonstrukciójára épülnek. A dendriteket rövidebbre vettük, hogy az ábrán jól elkülönüljön a hosszú axon. A felvillanás a jel útját láthatóvá tevő szemléltetés.</p></details>
  </div></div></section>`+quiz('bioSignal')+`

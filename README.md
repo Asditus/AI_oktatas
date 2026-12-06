@@ -21,7 +21,7 @@ A tervezési sablon, modulötletek és hiányosságok a [MODULOK.md](MODULOK.md)
 
 - `index.html`, `style.css`, `app.js` — A statikus kliensoldali alkalmazás felülete, navigációja és helyi mentése.
 - `modules.js`, `course-content.js`, `questions.js`, `model.js`, `tokens.js` — Az egységes modulsablon, a fesztiválpéldák, az értékelés és a kísérletek adatai.
-- `neuron-morphology.js`, `neuron-anatomy.js`, `neuron-scenes.js` - Az emberi piramissejt rekonstruált térbeli pontjai, az anatómiai feliratok és a két forgatható neuronkísérlet.
+- `neuron-morphology.js`, `neuron-anatomy.js`, `neuron-volume.js`, `neuron-scenes.js` — Az emberi piramissejt rekonstruált térbeli pontjai, a térbeli felületek, az anatómiai feliratok és a két forgatható neuronkísérlet.
 - `brain.webp`, `mark.svg` — Nyitó agy–hálózat illusztráció és ikon.
 - `tools/tokens.py` — A `tokens.js` reprodukálható generálása a `Qwen2.5-0.5B-Instruct` szótárából.
 - `TERV.md` — Oktatási és fejlesztési terv.
@@ -111,3 +111,9 @@ A 3D-s neuronkísérlet a NeuroMorpho.Org (RRID:SCR_002145) Allman archívumána
 - Az emberi idegsejt keret nélküli, képeskönyvszerű ábrát kapott. A rekonstrukció dendritágait megjelenítéskor rövidítjük. A sejttest és a dendritek jelútja megmarad, az axon és a két halvány fogadó sejt szemléltető elem.
 - A dendritvégek közvetlenül ingerelhetők. Az akciós potenciált rövid sejtszintű felvillanás, majd mindkét axonágon továbbfutó fényhullám jelzi.
 - Shift + görgővel a kurzor helyére lehet nagyítani. Az anatómiai feliratok megnyitják a részek nevét és rövid funkcióleírását. [A mielinhüvely és a Ranvier-befűződések szerepe](https://www.ncbi.nlm.nih.gov/books/NBK537273/)
+
+## v1.4.3
+
+- Az emberi idegsejt és a két halvány fogadó sejt térbeli felületeket és lágy, matt megvilágítást kapott. A sejtmag a sejttest belsejében található. A **Sejttest metszete** gombbal fordítható és nagyítható metszetben vizsgálható.
+- Kattintásra a kiválasztott rész neve az illusztráción jelenik meg. A mutatóvonal forgatáskor és nagyításkor is követi a kiválasztott pontot. A feliratozott részek között a Page Up és Page Down billentyűvel is lehet lépkedni.
+- A térbeli nézet WebGL nélkül is használható. Az ingerlés, az axonágakon végigfutó jel és a modul ellenőrző kérdései a kísérlet részei maradtak.

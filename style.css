@@ -185,11 +185,11 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 .lesson[data-current-module="jel-utja"]{width:min(calc(100% - var(--margin)*2),1200px)}
 .neuron-intro{margin:0 0 1.1rem}
 .bio-section{
- margin:3rem 0 2.4rem;--neuron-line:#735a6880;--neuron-pin:#854b58;
- --neuron-glow:#e8cdb46e;--neuron-glow-secondary:#eee0d37a
+ margin:3rem 0 2.4rem;--neuron-line:#8e665c;--neuron-pin:#855142;
+ --neuron-glow:#edceb774;--neuron-glow-secondary:#ebdfb74e
 }
 :root[data-theme=dark] .bio-section{
- --neuron-line:#b99ca185;--neuron-pin:#f1cebd;
+ --neuron-line:#dfb7a4;--neuron-pin:#f1cebd;
  --neuron-glow:#9c746c2e;--neuron-glow-secondary:#c5896f25
 }
 .neuron-experiment{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(205px,1fr);gap:clamp(14px,2.7vw,34px);align-items:start}
@@ -218,35 +218,29 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
  radial-gradient(ellipse at 75% 48%,var(--neuron-glow-secondary),transparent 58%)
 }
 .bio-annotations{position:absolute;inset:0;pointer-events:none}
-#biological-neuron .bio-tip,#biological-neuron .bio-callout{
+#biological-neuron .bio-tip{
  position:absolute;translate:-50% -50%;pointer-events:auto;
  background:none;min-height:0;border:0;color:var(--ink)
 }
-#biological-neuron .bio-tip{padding:0;width:29px;height:29px;border-radius:50%;z-index:2}
+#biological-neuron .bio-tip{padding:0;width:27px;height:27px;border-radius:50%;z-index:2}
 .bio-tip span{
- display:grid;place-items:center;width:16px;height:16px;border:1px solid var(--neuron-pin);
- border-radius:50%;background:var(--surface);color:var(--neuron-pin);font-size:.64rem;
- box-shadow:0 0 0 2px color-mix(in srgb,var(--neuron-pin) 12%,transparent)
+ display:grid;place-items:center;width:14px;height:14px;border:1px solid var(--neuron-pin);
+ border-radius:50%;background:var(--surface);color:var(--neuron-pin);font-size:.61rem;
 }
 #biological-neuron .bio-tip:hover span{background:var(--neuron-pin);color:var(--surface)}
-#biological-neuron .bio-callout{
- background:var(--surface);white-space:nowrap;min-height:30px;padding:.18rem .55rem;
- border:1px solid var(--line);border-radius:4px;font-size:.73rem;font-weight:650
+.bio-leader{position:absolute;inset:0;pointer-events:none}
+.bio-leader svg{display:block;overflow:visible}
+.bio-leader path{stroke:var(--neuron-line);stroke-width:1.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.bio-leader circle{fill:var(--neuron-pin)}
+.bio-label{
+ position:absolute;translate:-50% -50%;white-space:nowrap;color:var(--ink);
+ font:italic 600 clamp(.91rem,1.5vw,1.23rem)/1.12 Georgia,serif;
+ text-shadow:0 0 6px var(--surface),0 0 3px var(--surface)
 }
-#biological-neuron [data-neuron-part]:hover,#biological-neuron [data-neuron-part][aria-pressed=true]{
- border-color:var(--neuron-pin);color:var(--neuron-pin)
-}
-.neuron-mobile-key{display:none;flex-wrap:wrap;gap:.32rem;margin:0 0 .65rem}
-#biological-neuron .bio-key-part{padding:.32rem .55rem;min-height:34px;font-size:.74rem}
 .neuron-part-info{
- margin:0 0 1rem;padding:.7rem 0 .7rem .75rem;border-left:2px solid var(--neuron-pin);
- background:linear-gradient(to right,var(--neuron-glow),transparent)
+ margin:.25rem 0 1rem;color:var(--muted)
 }
 .neuron-part-info p{margin:.3rem 0 0;font-size:.89rem}
-@container (max-width:554px){
- #biological-neuron .bio-callout{display:none}
- .neuron-mobile-key{display:flex}
-}
 .neuron-toolbar,.neuron-controls{
  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
  gap:.55rem;padding:.55rem .85rem;border-top:1px solid #86b69b38
@@ -266,9 +260,11 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 }
 #biological-neuron .neuron-toolbar span,#biological-neuron .neuron-charge,#biological-neuron .neuron-status{color:var(--muted)}
 #biological-neuron .neuron-status{min-height:2.55em;padding-inline:0}
-#biological-neuron .neuron-camera button,#biological-neuron .bio-key-part{
+#biological-neuron .neuron-camera button{
  background:var(--surface);color:var(--ink);border-color:var(--line)
 }
+#biological-neuron .neuron-camera .bio-section-toggle{width:auto;padding-inline:.65rem}
+#biological-neuron .bio-section-toggle[aria-pressed=true]{border-color:var(--neuron-pin);color:var(--neuron-pin)}
 #biological-neuron .neuron-charge{width:min(100%,290px)}
 #biological-neuron .neuron-charge progress,#biological-neuron .neuron-charge progress::-webkit-progress-bar{background:var(--line)}
 #biological-neuron .neuron-charge progress::-webkit-progress-value{background:var(--neuron-pin)}
