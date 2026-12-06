@@ -9,7 +9,7 @@ A v1.4.0 mind a nyolc modult tartalmazza. A modultérkép, a szintzár, a kárty
 | Meglévő kísérlet | Új helye |
 |---|---|
 | Torta és mikrofon, változó folytatási esélyek | Tippeld meg a folytatást |
-| Három ötpontos réteg, súlykeverő, forgatható Qwen | A jel útja |
+| Három ötpontos réteg, forgatható Qwen | A digitális neuron modul lenyitható folytatása |
 | A Qwen szövegdarabjai és azonosítói | Szövegből darabok |
 | Mondatépítés és súlyozott sorsolás | Mit lát a modell? |
 | Kismodellel végzett tanítás és használat rögzített súlyokkal | A modell tanul |
@@ -27,7 +27,7 @@ Az alábbi, jóváhagyott kiadási terv megvalósult a v1.4.0-ban. A modulokra 4
 
 | Szint, perc | Modul és cél | Kísérlet | Automatikus ellenőrzés |
 |---|---|---|---|
-| 1 · 7 | **A jel útja**. Súly, réteg, valódi modellarchitektúra. | Hangkeverő, jelút a három ötpontos rétegben, a Qwen egyik blokkjának megnyitása. | Nulla jel és nulla súly, eltérés az azonos szerkezetű blokkok között. |
+| 1 · 7 | **A digitális neuron**. Ingerlés és tüzelés, majd súlyozott összeg. | Forgatható emberi idegsejt-rekonstrukció öt szemléltető bemenettel és két axonággal. Ezután öt állítható súly és egy animált kimenet a digitális neuronon. | A fogadó idegsejt tüzelési küszöbe, valamint a nulla bemenet és nulla súly különbsége. |
 | 1 · 4 | **Tippeld meg a folytatást**. Az előzmény befolyásolja az esélyeket. | Tipp két helyzetben, majd az esélyek összevetése. | A helyzethez illő folytatás és a döntő részlet kiválasztása. |
 | 1 · 4 | **Szövegből darabok**. A token és azonosító szerepe. | Két szó Qwen-tokenjeinek és azonosítóinak felfedése. | Hasonló magyar szónál a darabolás felkutatása. |
 | 2 · 6 | **A modell tanul**. Tanításkor súlyok alakulnak, válaszadáskor a meglévő súlyokkal számolunk. | Letakart példák, azonos kérdés változó súlyokkal, majd új előzmény rögzített súlyokkal. | Mi változott az adott kísérletben? Miért használható a megadott név? |

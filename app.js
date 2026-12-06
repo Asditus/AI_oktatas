@@ -2,12 +2,12 @@
 const $=s=>document.querySelector(s);
 const modules=[
  new CourseModule({
-  id:'jel-utja',level:1,minutes:7,title:'A jel útja',
-  summary:'Keverd a jeleket, majd nézz bele a Qwen hálójába.',
-  intro:'A fesztivál színpadán egy keverőpult dönti el, milyen erősen szólalnak meg a mikrofonok. Nézd meg, hogyan működik egy hasonló ötlet a digitális neuronban!',
-  activity:networkActivity,handle:playNetwork,initial:()=>({w:[1,1,1],x:[3,2,1]}),checks:['signal','layers'],ready:s=>s.mixed&&s.block,
-  missing:'Állítsd be a három hatást a keverőn, és nyiss meg egy Qwen-blokkot.',
-  takeaway:'A súlyok szabályozzák a jelek hatását. A rétegek átadják egymásnak a számítás eredményét.'
+  id:'jel-utja',level:1,minutes:7,title:'A digitális neuron',
+  summary:'Indíts jelet egy idegsejtben, majd állítsd be a digitális párját.',
+  intro:'Válts ki egy idegi jelet, majd próbáld ki, hogyan számol egy egyszerű digitális neuron!',
+  activity:networkActivity,handle:playNetwork,initial:()=>({w:[1,1,1,1,1]}),checks:['bioSignal','signal'],ready:s=>s.bioFired&&s.mixed,
+  missing:'Válts ki egy akciós potenciált, majd állítsd be az A, B és C súly hatását.',
+  takeaway:'Az idegsejt a küszöb elérésekor jelet indít az axonján. Az egyszerű digitális neuron a súlyozott bemeneteket adja össze.'
  }),
  new CourseModule({
   id:'folytatas',level:1,minutes:4,title:'Tippeld meg a folytatást',
@@ -82,7 +82,7 @@ try{
 function importLegacy(old){
  if(!old?.q)return;
  const fields={
-  folytatas:['tips','scene'], 'jel-utja':['w','x','zoom','focusNode','mixed','block'],
+  folytatas:['tips','scene'], 'jel-utja':['w','zoom','focusNode','mixed','block'],
   tokenek:['sample','mode','seen','numbered'], tanitas:['n','c','flip','changed'], igazsag:['opened'],
   forras:['bus','created','rev','attached'], kontextus:['path','drew','drawText']
  };
@@ -184,9 +184,16 @@ function home(){
  </aside>
  </div></section></div>${moduleMap()}`;
 }
-function lesson(mod){
+function lessonEnding(mod){
  const complete=mod.canFinish(s);
  const hint=mod.ready(s)?'Válaszolj az ellenőrző kérdésekre. '+button('Mutasd','missing','','link'):mod.missing;
+ return `${complete?box('Amit kipróbáltál',`<p>${mod.takeaway}</p>`):caption(hint)}
+ <nav class="footnav" aria-label="Modul lezárása">
+ <a class="btn" href="#kezdes">${done(mod)?'Vissza a modulokhoz':'Vissza a modulokhoz, később folytatom'}</a>
+ ${complete?button('Befejezem a modult','finish','','primary'):''}
+ </nav>`;
+}
+function lesson(mod){
  return `<article class="lesson" data-current-module="${mod.id}">
  <div class="lesson-heading">
  <a class="map-back" href="#kezdes">← Modulok</a>
@@ -194,20 +201,25 @@ function lesson(mod){
  <h1 tabindex="-1">${mod.title}</h1>
  <p class="lead">${mod.intro}</p></div>
  ${mod.activity(s)}
- <section class="module-ending">${complete?box('Amit kipróbáltál',`<p>${mod.takeaway}</p>`):caption(hint)}
- <nav class="footnav" aria-label="Modul lezárása">
- <a class="btn" href="#kezdes">${done(mod)?'Vissza a modulokhoz':'Vissza a modulokhoz, később folytatom'}</a>
- ${complete?button('Befejezem a modult','finish','','primary'):''}
- </nav></section></article>`;
+ <section class="module-ending">${lessonEnding(mod)}</section></article>`;
 }
 function render(){
  const el=document.activeElement, a=el?.dataset?.a,v=el?.dataset?.v;
  const main=$('#main');
  const openDetails=[...main.querySelectorAll('details[id][open]')].map(el=>el.id);
+ const savedViews=[...main.querySelectorAll('.neuron-experiment')];
  $('#meter').innerHTML=`<span>${count()} / ${modules.length}</span><progress value="${count()}" max="${modules.length}" aria-label="Teljesített modulok"></progress>`;
  if(m)main.innerHTML=lesson(m);
  else main.innerHTML=home();
+ savedViews.forEach(el=>document.getElementById(el.id)?.replaceWith(el));
  openDetails.forEach(id=>{const el=document.getElementById(id);if(el)el.open=true});
+ const state=s;
+ NeuronScenes.mount($('#biological-neuron'),'bio',{onFire(){
+  state.bioFired=true;
+  $('.module-ending').innerHTML=lessonEnding(m);
+  save();
+ }});
+ NeuronScenes.mount($('#digital-neuron'),'digital',{weights:()=>state.w});
  Architecture.mount($('#qwen-scene'),s?.block||0,block=>act('block',String(block)));
  BrainHero.mount($('.hero-subject'));
  if(a) document.querySelector(`[data-a="${a}"][data-v="${v}"]`)?.focus({preventScroll:true});
@@ -231,15 +243,8 @@ function predictionActivity(s){
  <p>A <strong>nyelvi modell</strong> is a szöveg előzménye alapján becsüli meg, melyik folytatás mennyire valószínű.</p>`)
  +quiz('pair')+quiz('clue'):'');
 }
-const letters=['A','B','C'];
-function diagram(){
- const result=Lab.neuron(s.w,s.x);
- return `<svg class="diagram" viewBox="0 0 460 160" role="img" aria-label="Három jel egy neuronba érkezik. Kimenet: ${result}.">
- ${s.w.map((w,i)=>`<path d="M60 ${25+i*55} L240 80" stroke="${w<0?'#f0ab94':w?'#abebcd':'#7b9589'}" stroke-width="${1+2*Math.abs(w)}" stroke-dasharray="${w?'none':'4'}"/>
- <text x="13" y="${31+i*55}">${letters[i]} ${s.x[i]}</text>`).join('')}
- <path d="M240 80H355" stroke="#abebcd" stroke-width="3"/><circle cx="240" cy="80" r="32" fill="#316b5b"/><text x="240" y="87" text-anchor="middle">+</text><text x="370" y="88" style="font-size:28px">${result}</text></svg>
- <div class="readout">Hozzájárulások &nbsp; ${s.w.map((w,i)=>letters[i]+' '+(w*s.x[i])).join(' &nbsp; / &nbsp; ')} &nbsp; → &nbsp; ${result}</div>`;
-}
+const letters=['A','B','C','D','E'];
+const neuronResult=()=>Lab.neuron(s.w,NeuronScenes.signals);
 function layerDiagram(){
  const rows=[10,30,50,70,90], cols=[12,50,88];
  const focus=s.focusNode??2;
@@ -257,20 +262,65 @@ function layerDiagram(){
  <div class="network-grid" role="group" aria-label="Három réteg, rétegenként öt pont">
  <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${lines.join('')}</svg>
  ${nodes.join('')}</div>
- <p id="layer-result" class="readout">${s.zoom?'A kijelölt neuron továbbküldött értéke · '+Lab.neuron(s.w,s.x):'Válassz egy pontot a középső rétegben!'}</p>
+ <p id="layer-result" class="readout">${s.zoom?'Az öt bemenet példaszámítása · '+neuronResult():'Válassz egy pontot a középső rétegben!'}</p>
+ </div>`;
+}
+function neuronViewer(kind){
+ const bio=kind==='bio';
+ return `<div class="neuron-viewer">
+ <div class="neuron-viewport">
+  <canvas class="neuron-geometry" tabindex="0" aria-label="${bio?'Forgatható emberi idegsejt. Az 1–5 gomb ingerli az A–E bemenetet.':'Forgatható digitális neuron. Az Enter elindítja a jelet.'} A nyilak forgatnak, a plusz és mínusz nagyít és kicsinyít."></canvas>
+  <canvas class="neuron-effects" aria-hidden="true"></canvas>
+ </div>
+ <div class="neuron-toolbar">
+  <span>Húzás · Forgatás</span>
+  <div class="neuron-camera">
+   <button type="button" data-neuron-camera="-1" aria-label="Neuron kicsinyítése">−</button>
+   <button type="button" data-neuron-camera="1" aria-label="Neuron nagyítása">+</button>
+   <button type="button" data-neuron-camera="home" aria-label="Neuron alapnézete">↺</button>
+  </div>
+ </div>
+ <div class="neuron-controls">
+  ${bio?`<div class="synapse-buttons" role="group" aria-label="Ingerlés">${letters.map((l,i)=>`<button type="button" data-contact="${i}" aria-label="${l} bemenet ingerlése">${l}</button>`).join('')}</div>
+  <label class="neuron-charge">Ingerlés a küszöbhöz képest <progress max="1" value="0"></progress></label>`
+  :'<button type="button" data-send-neuron>Jel indítása <span aria-hidden="true">→</span></button>'}
+ </div>
+ <p class="neuron-status" role="status">${bio?'Adj egymás után több jelet egy bemeneten!':'Küldj jelet, vagy állíts egy súlyon!'}</p>
  </div>`;
 }
 function networkActivity(s){
- const sliders=letters.map((l,i)=>'<div class="sliders"><b>'+l+'</b>'+['x','w'].map(k=>`<label>${k==='w'?'Súly':'Jel'} <output>${s[k][i]}</output><input aria-label="${l} ${k==='w'?'súly':'jel'}" type="range" data-k="${k}" data-i="${i}" min="${k==='w'?-3:0}" max="${k==='w'?3:5}" value="${s[k][i]}"></label>`).join('')+'</div>').join('');
- return layerDiagram()+caption('A középső a rejtett réteg. Értékei a háló belsejében maradnak. Kívülről a bemenetet adod meg, és a kimenetet látod.')
- +(s.zoom?box('Nézz bele a kiválasztott neuronba!',`<div id="neuron"></div>
- <p>Mozgasd meg az egyik súlyt! Úgy változtatja a jel hatását, mint a hangerő egy keverőpulton.</p>
- <div id="diagram" class="dark">${diagram()}</div>${sliders}
- <h3>Állítsd be a három hatást</h3><div class="goal-strip"><span>A növeli ↑</span><span>B változatlan →</span><span>C csökkenti ↓</span></div>
+ if(s.w.length!==5)s.w=letters.map((_,i)=>s.w[i]??1);
+ const signals=NeuronScenes.signals;
+ const sliders=letters.map((l,i)=>`<label class="neuron-weight">
+ <span><b>${l}</b> <span>Jel ${signals[i]}</span></span>
+ <span>Súly <output>${s.w[i]}</output></span>
+ <input aria-label="${l} súly" type="range" data-neuron-weight="${i}" min="-3" max="3" value="${s.w[i]}">
+ <span>Hozzájárulás <strong data-contribution="${i}">${signals[i]*s.w[i]}</strong></span></label>`).join('');
+ return `<section class="box neuron-section" aria-labelledby="bio-title">
+ <div class="neuron-intro"><h2 id="bio-title">Az emberi idegsejt</h2></div>
+ <div class="neuron-experiment" id="biological-neuron" data-phase="idle">
+ ${neuronViewer('bio')}
+ <div class="neuron-copy">
+  <p>Az emberi agyban többek között idegsejtek, más néven neuronok vannak. A neuronok kapcsolatain jelek érkeznek. Ha a beérkező hatások együtt elérik a küszöböt, az idegsejt elektromos jelet indít. Ezt akciós potenciálnak hívjuk. Gondolkodáskor sok idegsejt működik együtt.</p>
+  <p><strong>Kattints az A–E pontokra!</strong> Próbáld ki, melyik ponton gyűlik gyorsabban az inger. A sejttestre kattintva az előző bemenetre adsz még egy jelet.</p>
+  <details><summary>Mi történik az elágazás után?</summary><p>A jel végigfut az axon két ágán. A végződéseknél a szinapszison át kémiai jel jut a következő sejtekhez. A felső sejt a kapott hatástól tüzel, az alsó sejt a küszöb alatt marad. A fény a jel útját mutatja.</p></details>
+  <details><summary>A 3D-s idegsejt forrása</summary><p>A sejttest és a dendritek a NeuroMorpho.Org <a href="https://neuromorpho.org/neuron_info.jsp?neuron_name=04a_pyramidal4aACC">NMO_01051</a> emberi piramissejt-rekonstrukciójára épülnek. Az öt bemenet, az axon és a két következő sejt a kísérlethez készült.</p></details>
+ </div></div></section>`+quiz('bioSignal')+`
+ <section class="box neuron-section" aria-labelledby="digital-title">
+ <div class="neuron-intro"><h2 id="digital-title">A digitális neuron</h2></div>
+ <div class="neuron-experiment" id="digital-neuron">
+ ${neuronViewer('digital')}
+ <div class="neuron-copy"><p>Az agysejt működése ihlette a digitális neuront. Bemenetei és egy kimenete van. Minden bemenethez tartozik egy állítható súly. Ebben az egyszerű modellben a kimenet a súlyozott bemenetek összege.</p>
+ <p>Állíts egy súlyon, és kövesd a fényt a bemenetektől a kimenetig!</p>
+ <div class="neuron-sum"><span>Kimenet</span><strong id="neuron-output">${neuronResult()}</strong></div></div>
+ <div class="neuron-weights">${sliders}</div>
+ </div>
+ <h3>Állítsd be a három hatást</h3><div class="goal-strip"><span>A növeli ↑</span><span>B hatása nulla →</span><span>C csökkenti ↓</span></div>
  ${button('Ellenőrzés','mix','','primary')}<div id="mixmsg">${s.mixmsg?note(s.mixmsg):''}</div>
- <details><summary>Hogyan számol a neuron?</summary><p>Az agysejt jelátadásából merít az ötlet. A digitális változatban a bejövő számokat megszorozzuk a súlyukkal, majd összeadjuk az eredményeket. Három bemenetet emeltünk ki.</p></details>
- <details><summary>Hová kerülnek a súlyok a nagyobb hálóban?</summary><p>A játékban öt bemeneti pont kapcsolódik öt középső ponthoz. Öt sorba rendezhetjük a súlyokat, soronként öt számmal. Egy sor megadja, milyen súllyal kap jelet az adott középső pont az öt bemenettől. A számtáblát mátrixnak hívjuk.</p></details>`)+quiz('signal'):'')
- +box('Egy valódi nyelvi modell',qwen())+quiz('layers');
+ </section>`+quiz('signal')+`
+ <details id="neuron-network-details" class="box"><summary>Merülj mélyebbre · A hálózat és a Qwen modell</summary>
+ ${layerDiagram()}${caption('A középső réteg a rejtett réteg. Két ötpontos réteg között az 5 × 5 súly egy táblázatba rendezhető. Ezt mátrixnak hívjuk.')}
+ ${qwen()}${quiz('layers')}</details>`;
 }
 function qwen(){
  return `<p class="lead">Forgasd el a Qwen hálóját, vagy nyiss meg egy blokkot!</p>
@@ -460,7 +510,7 @@ function playPrediction(state,a,v){
 }
 function playNetwork(state,a,v){
  switch(a){
- case 'zoom':state.zoom=true;state.focusNode=Number(v);return {after:'#neuron'};
+ case 'zoom':state.zoom=true;state.focusNode=Number(v);return;
  case 'mix':
   if(Lab.muteMiddle(state.w)){
    state.mixed=true;
@@ -664,11 +714,14 @@ $('#main').addEventListener('input',e=>{
   el.previousElementSibling.value=el.value+' / 24';
   return;
  }
- const {i,k}=el.dataset;
- if(!k)return;
- s[k][i]=Number(el.value);el.previousElementSibling.value=el.value;
- $('#diagram').innerHTML=diagram();
- $('#layer-result').textContent='A kijelölt neuron továbbküldött értéke · '+Lab.neuron(s.w,s.x);
+ const i=el.dataset.neuronWeight;
+ if(i===undefined)return;
+ s.w[i]=Number(el.value);
+ el.previousElementSibling.querySelector('output').value=el.value;
+ $('#neuron-output').textContent=neuronResult();
+ $(`[data-contribution="${i}"]`).textContent=s.w[i]*NeuronScenes.signals[i];
+ if(s.zoom)$('#layer-result').textContent='Az öt bemenet példaszámítása · '+neuronResult();
+ NeuronScenes.refreshDigital();
  $('#mixmsg').textContent='';s.mixmsg='';save();
 });
 $('#main').addEventListener('change',e=>{

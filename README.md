@@ -8,7 +8,7 @@
 
 | Szint | Modulok | Idő |
 |---|---|---:|
-| 1. Alapok | A jel útja · Tippeld meg a folytatást · Szövegből darabok | 15 perc |
+| 1. Alapok | A digitális neuron · Tippeld meg a folytatást · Szövegből darabok | 15 perc |
 | 2. A modell működése | A modell tanul · Mit lát a modell? | 11 perc |
 | 3. Valóság és források | Jól hangzik. Igaz is? · Add oda a hiányzó információt! | 10 perc |
 | 4. Ellenőrzés a gyakorlatban | Mehet a plakátra? | 7 perc |
@@ -21,6 +21,7 @@ A tervezési sablon, modulötletek és hiányosságok a [MODULOK.md](MODULOK.md)
 
 - `index.html`, `style.css`, `app.js` — A statikus kliensoldali alkalmazás felülete, navigációja és helyi mentése.
 - `modules.js`, `course-content.js`, `questions.js`, `model.js`, `tokens.js` — Az egységes modulsablon, a fesztiválpéldák, az értékelés és a kísérletek adatai.
+- `neuron-morphology.js`, `neuron-scenes.js` — Az emberi piramissejt rekonstruált térbeli pontjai és a két forgatható neuronkísérlet.
 - `brain.webp`, `mark.svg` — Nyitó agy–hálózat illusztráció és ikon.
 - `tools/tokens.py` — A `tokens.js` reprodukálható generálása a `Qwen2.5-0.5B-Instruct` szótárából.
 - `TERV.md` — Oktatási és fejlesztési terv.
@@ -90,3 +91,17 @@ Egy közzétett példány is tesztelhető. Add meg a címét a `TEACHAI_TEST_URL
 - Modulkártyák négy szinten. A kártya átfordul, majd teljes képernyőre nyílik. Csökkentett mozgásnál közvetlenül nyílik meg a modul.
 - Önálló kontextusablak-kísérlet, szimulált kereső és forrássorokra épülő záróküldetés.
 - Modulonkénti helyi mentés, visszatérés a modultérképre, automatikus szintnyitás. A kompatibilis válaszok öröklődnek a korábbi mentésből.
+
+## v1.4.1
+
+- **A digitális neuron** öt ingerelhető bemenettel mutatja be az emberi idegsejt tüzelését. Az akciós potenciál két axonágra fut szét, és az egyik következő sejt is jelet indít.
+- Az egyszerű digitális neuron öt állítható súllyal és egy kimenettel dolgozik. Az animáció megmutatja a jel útját és a súlyok hatását.
+- A háromrétegű háló és a Qwen forgatható ábrája a modul lenyitható folytatásában található. A modul hivatkozása `#modul/jel-utja`.
+
+### Idegsejt-rekonstrukció és források
+
+A 3D-s neuronkísérlet a NeuroMorpho.Org (RRID:SCR_002145) Allman archívumának [NMO_01051](https://neuromorpho.org/neuron_info.jsp?neuron_name=04a_pyramidal4aACC) emberi piramissejtjéből készült. A [SWC-adatot](https://github.com/OpenSourceBrain/NeuroMorpho/blob/8ea5151d4d68a98b9c39a10f7c9085feef7d18b0/SWC/04a_pyramidal4aACC.CNG.swc) átméreteztük és JavaScript-adattá alakítottuk. A megjelenítés kiemeli a sejttest és a nyúlványok vastagságát. Az öt szinapszis, az elágazó axon, a fogadó sejtek és az ingerlés időzítése szemléltető elemek. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [NeuroMorpho.Org felhasználási feltételek](https://www.neuromorpho.org/useterm.jsp)
+
+- Watson KK, Jones TK, Allman JM (2006). Dendritic architecture of the von Economo neurons. [PubMed](https://pubmed.ncbi.nlm.nih.gov/16797136/)
+- Tecuatl C, Ljungquist B, Ascoli GA (2024). Accelerating the continuous community sharing of digital neuromorphology data. [DOI](https://doi.org/10.1096/fba.2024-00048)
+- Purves és mtsai. (2001). Az ingerlés térbeli és időbeli összegződése, valamint a szinaptikus jelátadás. [Összegződés](https://www.ncbi.nlm.nih.gov/books/NBK11104/) · [Szinaptikus jelátadás](https://www.ncbi.nlm.nih.gov/books/NBK11089/)

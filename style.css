@@ -182,6 +182,57 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 .context-pieces .clue-token{background:var(--mint);color:#15281d}
 .sources{display:grid;gap:.65rem;margin:1rem 0}
 .sources p{margin:.35rem 0}
+.lesson[data-current-module="jel-utja"]{width:min(calc(100% - var(--margin)*2),1200px)}
+.neuron-intro{margin:0 0 1.1rem}
+.neuron-experiment{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(205px,1fr);gap:clamp(14px,2.7vw,34px);align-items:start}
+.neuron-viewer{
+ overflow:hidden;border:1px solid #47705e;border-radius:16px;
+ color:#e7f2e9;background:radial-gradient(ellipse at 42% 45%,#294038,#141f1b 65%,#0d1915 100%);
+ box-shadow:0 10px 24px #10272022
+}
+#digital-neuron .neuron-viewer{background:radial-gradient(ellipse at 50% 45%,#16372e,#111f1c 66%,#0c1915 100%)}
+.neuron-viewport{
+ position:relative;height:clamp(245px,37vw,435px);
+ background:radial-gradient(circle,#9eb5a51b 1px,transparent 1.4px) center/21px 21px
+}
+.neuron-geometry,.neuron-effects{position:absolute;inset:0;width:100%;height:100%;display:block}
+.neuron-geometry{cursor:grab;touch-action:pan-y;outline-offset:-4px}
+.neuron-geometry.has-target{cursor:pointer}
+.neuron-geometry:active{cursor:grabbing}
+.neuron-effects{pointer-events:none}
+.neuron-toolbar,.neuron-controls{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+ gap:.55rem;padding:.55rem .85rem;border-top:1px solid #86b69b38
+}
+.neuron-toolbar span,.neuron-charge{color:#c3d9ce;font-size:.79rem}
+.neuron-camera,.synapse-buttons{display:flex;gap:.3rem;flex-wrap:wrap}
+.neuron-viewer button{color:#eaf4eb;background:#22382f;border-color:#6294807d}
+.neuron-viewer button:hover{background:#355f4f;border-color:#b1d5bb}
+.neuron-camera button,.synapse-buttons button{width:44px;min-height:44px;padding:0}
+.neuron-charge{display:grid;gap:.3rem;width:min(100%,205px)}
+.neuron-charge progress{display:block;width:100%;height:7px;background:#486458;border-radius:6px;appearance:none}
+.neuron-charge progress::-webkit-progress-bar{background:#486458}
+.neuron-charge progress::-webkit-progress-value{background:#f1ce92}
+.neuron-status{margin:0;min-height:3.9em;padding:.35rem .85rem .75rem;color:#c3d9ce;font-size:.83rem}
+.neuron-copy p{margin:0 0 1rem}
+.neuron-sum{display:grid;grid-template-columns:1fr auto;align-items:center;border:1px solid var(--line);border-radius:8px;padding:.5rem .76rem;background:var(--soft)}
+.neuron-sum strong{font:400 2.45rem/1.1 var(--serif);color:var(--accent)}
+.neuron-weights{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem}
+.neuron-weight{display:grid;gap:.25rem;padding:.55rem .65rem;background:var(--soft);border:1px solid var(--line);border-radius:8px;font-size:.79rem}
+.neuron-weight span{display:flex;gap:.3rem;justify-content:space-between}
+.neuron-weight b{color:var(--accent)}
+.neuron-weight output{float:none}
+.neuron-section .goal-strip{margin-bottom:.65rem}
+.neuron-section>h3{margin-top:1.15rem}
+@media(max-width:790px){
+ .neuron-experiment{grid-template-columns:1fr}
+ .neuron-weights{grid-template-columns:repeat(auto-fit,minmax(min(100%,117px),1fr))}
+}
+@media(max-width:440px){
+ .neuron-viewport{height:245px}
+ .neuron-toolbar,.neuron-controls{padding-inline:.5rem}
+ .synapse-buttons button{width:40px}
+}
 @media(max-width:700px){
  .module-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
  .module-card{min-height:185px}
