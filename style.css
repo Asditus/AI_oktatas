@@ -33,7 +33,7 @@ button:active,.btn:active{transform:translateY(1px)}
 .primary:hover,.selected:hover,.current:hover{background:var(--accent);color:var(--accent-ink);filter:brightness(.91)}
 .primary{padding:.8rem 1.15rem;gap:1.2rem}
 header{height:var(--header);position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper),transparent 8%);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
-.bar,.hero-frame{width:min(calc(100% - var(--margin)*2),var(--site-width));margin-inline:auto}
+.bar{width:min(calc(100% - var(--margin)*2),var(--site-width));margin-inline:auto}
 .bar{height:100%;display:flex;align-items:center;justify-content:space-between}
 .brand,.tools,#meter{display:flex;align-items:center}
 .brand{font:600 1.22rem/1 "Segoe UI",sans-serif;letter-spacing:-.05em;text-decoration:none;color:var(--ink)}
@@ -59,7 +59,7 @@ em{font-family:var(--serif);color:var(--accent)}
 .hero{
  position:sticky;top:var(--header);isolation:isolate;overflow:clip;
  min-height:calc(100svh - var(--header));display:flex;align-items:center;
- color:#f0f3e8;background:radial-gradient(ellipse at calc(50% + min(20vw,360px)) 44%,#274439 0%,#152b24 32%,#0b1713 74%);
+ color:#f0f3e8;background:radial-gradient(ellipse at 50% 49%,#25433a 0%,#132820 51%,#0b1713 86%);
  --scroll-reveal:0%;--inspect-reveal:0%;--reveal:max(var(--scroll-reveal),var(--inspect-reveal));
 }
 .hero.show-network{--inspect-reveal:100%}
@@ -69,14 +69,16 @@ em{font-family:var(--serif);color:var(--accent)}
  mask-image:radial-gradient(ellipse at center,#000,transparent 75%)
 }
 .hero-frame{
- display:grid;grid-template-areas:"content art" "content toggle";
- grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);
- grid-template-rows:auto auto;align-items:center;
- gap:clamp(12px,2svh,24px) clamp(28px,5vw,92px);padding-block:clamp(20px,4svh,56px)
+ position:relative;isolation:isolate;width:100%;min-height:calc(100svh - var(--header));
+ display:grid;grid-template-rows:auto 1fr auto;justify-items:center
+}
+.hero-frame::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+ background:linear-gradient(to bottom,#0b1713da 0%,#0b171370 17%,transparent 42%,
+ transparent 70%,#0b171385 87%,#0b1713ee 100%)
 }
 .hero-subject{
- grid-area:art;position:relative;width:100%;aspect-ratio:3/2;
- max-height:min(65svh,530px);filter:drop-shadow(0 22px 40px #0006);
+ position:absolute;inset:0;z-index:0;filter:drop-shadow(0 18px 34px #0007);
  --spot-x:0px;--spot-y:0px;--spot-radius:0px;
  --spot:radial-gradient(circle at var(--spot-x) var(--spot-y),#000 calc(var(--spot-radius) - 7px),transparent var(--spot-radius))
 }
@@ -90,22 +92,41 @@ em{font-family:var(--serif);color:var(--accent)}
  mask-image:linear-gradient(to bottom,transparent calc(100% - var(--reveal) - 4%),#000 calc(100% - var(--reveal) + 1%)),var(--spot)
 }
 #brain-model{display:none;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:pan-y}
+.hero-subject img{padding:clamp(12px,6svh,65px) 2vw}
 .has-brain-3d #brain-model{display:block}
 .has-brain-3d .hero-subject img{visibility:hidden}
 #brain-model.rotating{cursor:grabbing}
-.hero-controls{grid-area:toggle;justify-self:center;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45rem}
-.brain-hint{display:none;margin:0 .45rem 0 0;color:#ccded2;font-size:.81rem}
+#brain-model.pointing:not(.rotating){cursor:pointer}
+.hero-bottom{grid-row:3;z-index:2;display:grid;justify-items:center;gap:.65rem;margin:0 12px clamp(14px,3.8svh,42px);pointer-events:none}
+.hero-controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.42rem}
+.hero-controls button,.hero-actions a{pointer-events:auto}
+.brain-hint{display:none;margin:0 .48rem 0 0;color:#d4ede0;font-size:.82rem;text-shadow:0 1px 5px #0a1612}
+.brain-hint span{display:inline-block;width:10px}
 .has-brain-3d .brain-hint{display:block}
-.hero-content{grid-area:content}
-.hero-meta{color:#c3d6c9;display:flex;align-items:center;gap:.65rem;margin:0 0 1.7rem}
-.hero h1{font-size:clamp(2.9rem,5.25vw,5.5rem);line-height:1.04;max-width:15ch;text-wrap:balance}
+.hero-content{grid-row:1;z-index:2;text-align:center;padding:clamp(20px,5.5svh,82px) 16px 0;pointer-events:none}
+.hero-meta{color:#e0ede4;display:flex;justify-content:center;align-items:center;gap:.65rem;margin:0 0 .6rem}
+.hero h1{font-size:clamp(2.2rem,4.7vw,5.6rem);line-height:.99;max-width:25ch;text-wrap:balance;text-shadow:0 3px 22px #091813e6,0 1px 5px #10281d}
 .hero h1 em{color:#badbca}
-.hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;margin-top:clamp(20px,3vw,40px);width:fit-content}
+.hero-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.65rem;width:fit-content}
 .hero-actions .primary{background:#ddeee4;color:#142c22;border-color:#ddeee4}
 .hero-actions .primary:hover{background:#f6faf3}
-.hero-resume,.hero-resume:hover,.hero-toggle,.hero-toggle:hover,.hero-reset,.hero-reset:hover{background:#0b171480;color:#e5f4e9;border-color:#94b1a04d}
+.hero-resume,.hero-toggle,.hero-reset,.hero-zoom,.hero-pause{background:#0b1714ce;color:#e5f4e9;border-color:#94b1a082}
+.hero-resume:hover,.hero-toggle:hover,.hero-reset:hover,.hero-zoom:hover,.hero-pause:hover{background:#2b493e;color:#eef8ec;border-color:#b4d2c2}
 .hero-toggle{font-size:.81rem}
-.hero-reset{width:44px;padding:0;font-size:1.04rem}
+.hero-reset,.hero-zoom,.hero-pause{width:44px;padding:0;font-size:1.04rem}
+.neuron-panel{
+ position:absolute;right:clamp(12px,4vw,86px);top:45%;translate:0 -28%;z-index:4;
+ max-height:56%;overflow:auto;width:min(315px,calc(100% - 24px));padding:1rem;
+ background:#11251eee;border:1px solid #87ab9a84;border-radius:10px;color:#effbf0;
+ box-shadow:0 14px 36px #07100b84;backdrop-filter:blur(16px)
+}
+.neuron-panel h2{color:#e7f6ec;font-size:1.65rem;letter-spacing:-.03em}
+.neuron-close{float:right;min-height:36px;width:36px;padding:0}
+.neuron-eyebrow,.neuron-note,.neuron-count{font-size:.77rem;color:#c5ddce;margin:0 0 .4rem}
+.neuron-eyebrow{text-transform:uppercase;letter-spacing:.11em}
+.neuron-count{margin:.5rem 0}
+.neuron-panel th,.neuron-panel td{border-color:#6a8c7c75;padding:.26rem .1rem}
+.neuron-focus{margin:.6rem 0}
 #kezdes{scroll-margin-top:0}
 #warning{text-align:center;background:var(--hint);color:var(--hint-ink);padding:.8rem;margin:0}
 .lesson{
@@ -208,28 +229,23 @@ dialog form{float:right}dialog::backdrop{background:#0b1715a1;backdrop-filter:bl
 .menu{display:grid;gap:6px;margin-top:1.2rem}.menu .btn{justify-content:flex-start;gap:.55rem}
 small{font-variant-numeric:tabular-nums}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-@media(max-width:960px){
- .hero-frame{grid-template-areas:"art" "content" "toggle";grid-template-columns:1fr;grid-template-rows:auto;justify-items:center;gap:clamp(8px,2svh,22px)}
- .hero-subject{width:min(100%,520px);max-height:34svh}
- .hero-content{text-align:center}
- .hero-meta{justify-content:center;margin-bottom:.75rem}
- .hero h1{font-size:clamp(2.3rem,7.35vw,4.35rem);max-width:16ch;margin-inline:auto}
- .hero-actions{margin:clamp(14px,2.7svh,27px) auto 0;justify-content:center}
-}
 @media(max-width:740px){
  :root{font-size:16px;--header:58px}
  .brand img{width:28px;margin-right:6px}
  #meter progress{display:none}
+ .hero-content{padding-top:clamp(54px,20svh,170px)}
+ .hero-frame::after{background:linear-gradient(to bottom,#0b1713c2,transparent 15%,#0b171385 32%,#0b171399 42%,transparent 60%,#0b1713ea)}
  .hero-meta{font-size:.68rem}
+ .hero h1{font-size:clamp(2rem,8vw,3.6rem);max-width:18ch}
+ .has-brain-3d .brain-hint{width:100%;margin:0;text-align:center}
+ .neuron-panel{right:12px;top:auto;bottom:108px;translate:0 0;max-height:51%}
  .cols{grid-template-columns:1fr}
  .prob{grid-template-columns:minmax(95px,1.25fr) minmax(0,1.4fr) 36px}
  .qwen-title{font-size:.68rem}
  .dark.compact{padding:16px}
 }
 @media(max-width:740px) and (max-height:680px){
- .hero-frame{padding-block:14px;gap:10px}
- .hero-subject{max-height:29svh}
- .hero h1{font-size:clamp(2rem,7.5vw,3.35rem)}.hero-actions{margin-top:.75rem}
+ .brain-hint{font-size:.73rem}
 }
 @media(pointer:coarse){.has-brain-3d .brain-hint{display:none}}
 @media(max-width:340px){.hero-actions{gap:.3rem}.block-flow{grid-template-columns:1fr}.tools,.bar{gap:5px}#menu{padding-inline:.6rem}}

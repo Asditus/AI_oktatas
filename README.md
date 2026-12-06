@@ -63,3 +63,11 @@ Egy közzétett példány is tesztelhető. Add meg a címét a `TEACHAI_TEST_URL
 - Egérrel húzva vagy a nyílgombokkal forgatható. Az alapnézet a Home gombbal is visszaállítható. Érintőkijelzőn az oldalirányú húzás forgat, a függőleges mozdulat görget.
 - WebGL nélkül a képes változat tölti be a nyitójelenetet. A háló gombbal és görgetéssel ott is megmutatható.
 - A `brain-mesh.js` geometriája a [Mint Anatomical Human Brain](https://mint.gg/free-3d-models/anatomical-human-brain) CC0 modelljének átdolgozása. Az eredeti GLB-ből a `node build-brain.cjs anatomical-human-brain.glb` paranccsal építhető újra.
+
+## v1.3.0
+
+- Teljes szélességű nyitójelenet, középre helyezett címmel. Az agy meleg, matt felületén az eredeti modell szín- és normáltérképe adja a részleteket.
+- A digitális ábrában 2104 pont és 5838 súlyozott összeköttetés található az agy belsejében. A pontok és a súlyok a tanórához készített szemléltető adatok.
+- Az egér körüli puha átmenet feltárja a hálót. Sima görgetésre az átmenet alulról felfelé halad, majd folytatódik a tanóra.
+- Húzás forgat, Shift + húzás elmozdít, Shift + egérgörgő a kurzorhoz nagyít. A kézi művelet után a nézet 40 másodpercig áll. A forgás külön megállítható és a csökkentett mozgás beállításakor alapból áll.
+- A kiválasztott pont adatlapján a kapcsolatok száma, a szomszédok azonosítói és a súlyok láthatók. Billentyűzettel az Enter választ, a nyilak forgatnak, a plusz és mínusz nagyít és kicsinyít.
