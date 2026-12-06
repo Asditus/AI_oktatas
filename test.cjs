@@ -1,6 +1,12 @@
 const assert=require('node:assert/strict');
 const lab=require('./model.js');
 const CourseModule=require('./modules.js');
+const fs=require('node:fs');
+const anatomy=require('node:vm').runInNewContext(['neuron-morphology.js','neuron-anatomy.js']
+ .map(file=>fs.readFileSync(require('node:path').join(__dirname,file),'utf8')).join('\n')+'\nNeuronAnatomy');
+assert.equal(anatomy.tips.filter(tip=>tip.pin>=0).length,5);
+assert(anatomy.tips.every(({path})=>path.slice(1).reduce((sum,p,i)=>
+ sum+Math.hypot(...p.map((v,j)=>v-path[i][j])),0)<2.36));
 const w=lab.train(51);
 assert(lab.predict(w,0)[0]>lab.predict(w,2)[0]);
 assert(lab.predict(w,1)[1]>.5);
@@ -199,9 +205,26 @@ async function run(){
   await visual.press('ArrowRight');
   assert.notEqual(await visual.evaluate(el=>el.toDataURL()),surface);
   await visual.press('Home');
-  await visual.click({position:await visual.evaluate(el=>({x:el.clientWidth/2,y:el.clientHeight/2}))});
-  assert.equal(await biological.getAttribute('data-last-input'),'A');
-  for(let i=0;i<3;i++)await visual.press('3');
+  await visual.hover();
+  await animation.mouse.wheel(0,100);
+  assert.equal(await biological.getAttribute('data-zoom'),'1.00');
+  await visual.hover();
+  await animation.keyboard.down('Shift');
+  await animation.mouse.wheel(0,-150);
+  await animation.keyboard.up('Shift');
+  await animation.waitForFunction(()=>Number(document.querySelector('#biological-neuron').dataset.zoom)>1);
+  await visual.press('Home');
+  for(const name of ['Dendrit','Sejttest','Sejtmag','Axon','Mielinhüvely','Ranvier-befűződés','Szinapszis']){
+   await biological.getByRole('button',{name,exact:true}).click();
+   const info=biological.locator('.neuron-part-info');
+   assert.equal(await info.locator('h3').innerText(),name);
+   assert((await info.locator('p').innerText()).length>40);
+  }
+  const tip=biological.getByRole('button',{name:'C bemenet ingerlése'});
+  const tipRect=await tip.boundingBox();
+  for(let i=0;i<3;i++)await animation.mouse.click(tipRect.x+tipRect.width/2,tipRect.y+tipRect.height/2);
+  assert.equal(await biological.getAttribute('data-last-input'),'C');
+  await biological.and(animation.locator('[data-phase=flash]')).waitFor({state:'visible'});
   await biological.and(animation.locator('[data-phase=axon]')).waitFor({state:'visible'});
   await biological.and(animation.locator('[data-phase=synapses]')).waitFor({state:'visible'});
   await biological.and(animation.locator('[data-fired]')).waitFor({state:'visible'});

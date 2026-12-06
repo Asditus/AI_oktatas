@@ -21,7 +21,7 @@ A tervezési sablon, modulötletek és hiányosságok a [MODULOK.md](MODULOK.md)
 
 - `index.html`, `style.css`, `app.js` — A statikus kliensoldali alkalmazás felülete, navigációja és helyi mentése.
 - `modules.js`, `course-content.js`, `questions.js`, `model.js`, `tokens.js` — Az egységes modulsablon, a fesztiválpéldák, az értékelés és a kísérletek adatai.
-- `neuron-morphology.js`, `neuron-scenes.js` — Az emberi piramissejt rekonstruált térbeli pontjai és a két forgatható neuronkísérlet.
+- `neuron-morphology.js`, `neuron-anatomy.js`, `neuron-scenes.js` - Az emberi piramissejt rekonstruált térbeli pontjai, az anatómiai feliratok és a két forgatható neuronkísérlet.
 - `brain.webp`, `mark.svg` — Nyitó agy–hálózat illusztráció és ikon.
 - `tools/tokens.py` — A `tokens.js` reprodukálható generálása a `Qwen2.5-0.5B-Instruct` szótárából.
 - `TERV.md` — Oktatási és fejlesztési terv.
@@ -105,3 +105,9 @@ A 3D-s neuronkísérlet a NeuroMorpho.Org (RRID:SCR_002145) Allman archívumána
 - Watson KK, Jones TK, Allman JM (2006). Dendritic architecture of the von Economo neurons. [PubMed](https://pubmed.ncbi.nlm.nih.gov/16797136/)
 - Tecuatl C, Ljungquist B, Ascoli GA (2024). Accelerating the continuous community sharing of digital neuromorphology data. [DOI](https://doi.org/10.1096/fba.2024-00048)
 - Purves és mtsai. (2001). Az ingerlés térbeli és időbeli összegződése, valamint a szinaptikus jelátadás. [Összegződés](https://www.ncbi.nlm.nih.gov/books/NBK11104/) · [Szinaptikus jelátadás](https://www.ncbi.nlm.nih.gov/books/NBK11089/)
+
+## v1.4.2
+
+- Az emberi idegsejt keret nélküli, képeskönyvszerű ábrát kapott. A rekonstrukció dendritágait megjelenítéskor rövidítjük. A sejttest és a dendritek jelútja megmarad, az axon és a két halvány fogadó sejt szemléltető elem.
+- A dendritvégek közvetlenül ingerelhetők. Az akciós potenciált rövid sejtszintű felvillanás, majd mindkét axonágon továbbfutó fényhullám jelzi.
+- Shift + görgővel a kurzor helyére lehet nagyítani. Az anatómiai feliratok megnyitják a részek nevét és rövid funkcióleírását. [A mielinhüvely és a Ranvier-befűződések szerepe](https://www.ncbi.nlm.nih.gov/books/NBK537273/)
