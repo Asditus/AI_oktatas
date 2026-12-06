@@ -122,3 +122,9 @@ A 3D-s neuronkísérlet a NeuroMorpho.Org (RRID:SCR_002145) Allman archívumána
 
 - A mikroszkópos festés hangulatát idéző, kékes ábrán az áttetsző sejttestben közvetlenül kiválasztható a térbeli sejtmag.
 - A rekonstruált dendritfa szélesebben terül el, végei fokozatosan elvékonyodnak. A sejttest térbeli felülete követi a fő nyúlványok tövét. Az ívelt axon öt mielinhüvellyel és finomabb végelágazásokkal jelenik meg.
+
+## v1.5.0
+
+- A neuronmodell a teljes szélességű jelenetben marad, miközben a magyarázat és a feladatok gördülnek. Az ingerlés és a kérdés teljesítése nyitja meg a digitális kísérletet.
+- Továbbgörgetéskor a nézet visszaáll alaphelyzetbe, majd balról jobbra válik láthatóvá a digitális neuron. Csökkentett mozgás beállításakor a két nézet közvetlenül váltja egymást.
+- Az öt súlyozó elem, a Σ összegző és a φ blokk térben forgatható és nagyítható. A φ ebben a kísérletben változatlanul továbbadja az összeget az egyetlen kimenetre.

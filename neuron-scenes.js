@@ -78,9 +78,14 @@ const NeuronScenes=(()=>{
   node:{point:at(trunk,(gaps[2][0]+gaps[2][1])/2),offset:[48,97]},
   synapse:{point:mix(receivers[0].branch.points.at(-1),receivers[0].contact,.5),offset:[-19,-50]}
  };
- const digitalInputs=letters.map((_,i)=>route([[-3.9,1.68-i*.84,.48-i*.18],[-2.65,1.68-i*.84,.28-i*.14],
-  [-1.25,1.35-i*.675,.08-i*.08],[-.47,1.1-i*.55,0],[0,0,.03]]));
- const digitalOutput=route([[.49,0,.07],[1.31,0,.07],[2.4,.08,.19],[3.91,.08,.19]]);
+ const weightsAt=letters.map((_,i)=>[-2.86,(2-i)*1.02,(2-i)*.08]);
+ const sum=[-.34,0,0],activation=[1.93,0,0],outPoint=[4.08,0,0];
+ const digitalInputs=weightsAt.map(([x,y,z])=>route([
+  [-4.47,y,z],[x-.38,y,z],[x+.34,y,z],[-1.77,y*.91,z*.42],[-.75,y*.28,0],sum
+ ]));
+ const transfer=route([sum,[.66,0,0],activation]);
+ const digitalOutput=route([activation,[3.13,0,0],outPoint]);
+ const digitalGeometry={inputs:digitalInputs,weightsAt,sum,activation,transfer,output:digitalOutput,outPoint};
 
  function mount(root,kind,config){
   const old=active.get(kind);
@@ -91,13 +96,14 @@ const NeuronScenes=(()=>{
   const bio=kind==='bio';
   const face=root.querySelector('.neuron-geometry');
   const overlay=root.querySelector('.neuron-effects');
-  const volume=bio?NeuronVolume.attach(face,{soma,nucleus,edges,pivot,trunk,sheaths,receivers,nodes}):null;
-  const draw=bio?null:face.getContext('2d'),fx=overlay.getContext('2d');
-  if(!(volume||draw)||!fx)return;
-  if(volume)root.dataset.renderer=volume.kind;
+  const volume=NeuronVolume.attach(face,bio?{soma,nucleus,edges,pivot,trunk,sheaths,receivers,nodes}:{digital:digitalGeometry});
+  const fx=overlay.getContext('2d');
+  if(!volume||!fx)return;
+  root.dataset.renderer=volume.kind;
   const listeners=new AbortController();
   const options={signal:listeners.signal};
   const viewport=root.querySelector('.neuron-viewport');
+  const frameBounds=root.querySelector('.neuron-frame');
   const status=root.querySelector('.neuron-status');
   const meter=root.querySelector('progress');
   const view={...orbit};
@@ -109,7 +115,7 @@ const NeuronScenes=(()=>{
   const partInfo=root.querySelector('.neuron-part-info');
   let frame=0,project,targets=[],drag=null,selected=0,lastInput=0,level=0,begin=-Infinity;
   let selectedPart='',selectedAnchor=null;
-  let bioCamera=null,flashReady=false;
+  let bioCamera=null,center=null,flashReady=false;
   let pulses=[],spike=-Infinity,reported=false,spikeCount=0;
   const flashDuration=250;
   const branchStart=570;
@@ -134,32 +140,20 @@ const NeuronScenes=(()=>{
    ctx.fillStyle=g;
    ctx.fillRect(p.x-size,p.y-size,size*2,size*2);
   }
-  function wire(path,color,width){
-   line(draw,path.points.map(project),color,width);
-  }
-  function terminal(point,label,color){
-   const p=project(point);
-   halo(draw,p,20,color+'29');
-   draw.beginPath();draw.arc(p.x,p.y,10.5,0,2*Math.PI);
-   draw.fillStyle='#122520';draw.fill();
-   draw.strokeStyle=color;draw.lineWidth=1.2;draw.stroke();
-   draw.fillStyle='#f6f7ed';draw.font='600 10px system-ui';draw.textAlign='center';draw.textBaseline='middle';
-   draw.fillText(label,p.x,p.y+.5);
-   return p;
-  }
-  function geometry(){
+  function geometry(startSignal=false){
    const w=viewport.clientWidth,h=viewport.clientHeight;
    if(!w||!h)return;
+   const vw=frameBounds.clientWidth,vh=frameBounds.clientHeight;
+   if(!vw||!vh)return;
+   center={x:frameBounds.offsetLeft+vw/2,y:frameBounds.offsetTop+vh/2};
    const dpr=Math.min(devicePixelRatio,1.75);
    for(const canvas of [face,overlay]){
     const width=Math.round(w*dpr),height=Math.round(h*dpr);
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
    }
-   for(const ctx of [draw,fx].filter(Boolean)){
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineCap='round';ctx.lineJoin='round';
-   }
+   fx.setTransform(dpr,0,0,dpr,0,0);fx.lineCap='round';fx.lineJoin='round';
    const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),cx=Math.cos(view.pitch),sx=Math.sin(view.pitch);
-   const scale=Math.min(w/(bio?10.35:10.1),h/(bio?5.25:4.7))*view.zoom;
+   const scale=Math.min(vw/(bio?10.35:10.1),vh/(bio?4.7:5.52))*view.zoom;
    root.dataset.zoom=view.zoom.toFixed(2);
    project=([x,y,z])=>{
     if(bio)x-=pivot;
@@ -168,19 +162,21 @@ const NeuronScenes=(()=>{
     const vertical=y*cx-back*sx;
     const depth=y*sx+back*cx;
     const p=17/(17-depth);
-    return {x:w/2+view.panX+horizontal*scale*p,y:h/2+view.panY-vertical*scale*p,z:depth,scale:scale*p};
+    return {x:center.x+view.panX+horizontal*scale*p,y:center.y+view.panY-vertical*scale*p,z:depth,scale:scale*p};
    };
    if(bio){
-    bioCamera={w,h,view,scale,dpr,project};
+    bioCamera={w,h,view,center,scale,dpr,project};
     flashReady=false;
     volume.render(bioCamera,false);
     targets=contacts.map(tip=>({tip,...project(tip.point)}));
     placeAnnotations(w,h);
    }else{
-    draw.clearRect(0,0,w,h);
-    digital(scale);
+    volume.render({w,h,view,center,scale,dpr,project,weights:config.weights()},false);
+    targets=digitalInputs.map(path=>project(path.points[0]));
    }
-   animate(performance.now());
+   const now=performance.now();
+   if(startSignal===true)begin=now;
+   animate(now);
   }
   function cacheFlash(){
    if(!flashPaint)return;
@@ -222,33 +218,26 @@ const NeuronScenes=(()=>{
   function color(weight){
    return weight===0?'#687a72':weight<0?'#e49573':'#a9efcf';
   }
-  function digital(scale){
+  function digitalLabels(){
    const weights=config.weights();
-   digitalInputs.forEach((path,i)=>{
-    const weight=weights[i];
-    wire(path,'#294a3e',Math.max(2.2,scale*.095));
-    wire(path,color(weight),Math.max(1,Math.abs(weight)*1.25));
-   });
-   wire(digitalOutput,'#3b7260',Math.max(3,scale*.11));
-   wire(digitalOutput,'#a8e9c9',Math.max(1,scale*.03));
-   const center=project([0,0,0]);
-   halo(draw,center,70,'#61c4a528');
-   function ring(r,z,color,width){
-    const pts=Array.from({length:45},(_,i)=>{
-     const a=i/44*Math.PI*2;
-     return project([Math.cos(a)*r,Math.sin(a)*r,z]);
-    });
-    line(draw,pts,color,width);
+   const facing=Math.cos(view.yaw)*Math.cos(view.pitch);
+   const visible=Math.min(1,Math.abs(facing)*2.5);
+   function glyph([x,y,z],offset,label,size,serif=false){
+    const p=project([x,y,z+Math.sign(facing)*offset]);
+    fx.font=(serif?'400 ':'600 ')+clamp(p.scale*size,9,90)+'px '+(serif?'Georgia':'system-ui');
+    fx.fillText(label,p.x,p.y+.5);
    }
-   for(const z of [-.26,0,.26])ring(.69,z,'#518676',1.8);
-   ring(.54,.24,'#c7fae3',1.5);
-   ring(.38,.28,'#5baf92',1.2);
-   const label=project([0,0,.32]);
-   draw.font='400 '+Math.max(17,scale*.48)+'px Georgia';
-   draw.textAlign='center';draw.textBaseline='middle';draw.fillStyle='#e3f5e9';
-   draw.fillText('Σ',label.x,label.y);
-   targets=digitalInputs.map((path,i)=>terminal(path.points[0],letters[i],color(weights[i])));
-   terminal(digitalOutput.points.at(-1),String(Lab.neuron(weights,signals)),'#afe8d0');
+   fx.save();
+   fx.globalAlpha=visible;
+   fx.textAlign='center';fx.textBaseline='middle';fx.fillStyle='#f7f9ff';
+   weightsAt.forEach((point,i)=>{
+    glyph(digitalInputs[i].points[0],.075,letters[i],.22);
+    glyph(point,.14,'×'+weights[i],.29);
+   });
+   glyph(sum,.19,'Σ',.72,true);
+   glyph(activation,.23,'φ',.73,true);
+   glyph(outPoint,.15,String(Lab.neuron(weights,signals)),.34);
+   fx.restore();
   }
   function pulse(path,t,light){
    if(t<0||t>1)return;
@@ -319,6 +308,7 @@ const NeuronScenes=(()=>{
    frame=0;
    if(!project)return;
    fx.clearRect(0,0,viewport.clientWidth,viewport.clientHeight);
+   if(!bio)digitalLabels();
    if(motion.matches){
     if(bio&&Number.isFinite(spike)){
      for(const {body,contact} of receivers){
@@ -346,14 +336,17 @@ const NeuronScenes=(()=>{
     }
     if(Number.isFinite(spike))keep=release(now)||now<spike;
     keep=keep||pulses.length>0||charge>.004;
-   }else if(now-begin<1120){
+   }else if(now-begin<1260){
     const t=now-begin, weights=config.weights();
-    root.dataset.flow=t>=575?'output':t>=450?'sum':'inputs';
+    const phase=t>=820?'output':t>=580?'activation':t>=450?'sum':'inputs';
+    if(root.dataset.flow!==phase)root.dataset.flow=phase;
     digitalInputs.forEach((path,i)=>{
      if(weights[i]!==0)pulse(path,(t-i*35)/415,color(weights[i]));
     });
-    if(t>=450&&t<=730)halo(fx,project([0,0,.31]),32,'#d1ffeca2');
-    pulse(digitalOutput,(t-575)/500,'#c1ffde');
+    if(t>=450&&t<=680)halo(fx,project(sum),34,'#dbc3ffaa');
+    pulse(transfer,(t-565)/255,'#e1ccff');
+    if(t>=765&&t<=980)halo(fx,project(activation),32,'#dbc3ffaa');
+    pulse(digitalOutput,(t-820)/410,'#c1ffde');
     keep=true;
    }else if(Number.isFinite(begin)){
     root.dataset.flow='complete';
@@ -381,9 +374,8 @@ const NeuronScenes=(()=>{
    animate(now);
   }
   function send(){
-   begin=performance.now();
    status.textContent='Kimenet · '+Lab.neuron(config.weights(),signals);
-   geometry();
+   geometry(true);
   }
   function pointer(event){
    const rect=face.getBoundingClientRect();
@@ -407,12 +399,12 @@ const NeuronScenes=(()=>{
    partInfo.querySelector('p').textContent=part.description;
    placeAnnotations(viewport.clientWidth,viewport.clientHeight);
   }
-  function zoomBy(factor,x=viewport.clientWidth/2,y=viewport.clientHeight/2){
-   const next=clamp(view.zoom*factor,.72,bio?4:2.25);
+  function zoomBy(factor,x=center.x,y=center.y){
+   const next=clamp(view.zoom*factor,.72,4);
    const ratio=next/view.zoom;
    if(next<=1)view.panX=view.panY=0;
    else{
-    const dx=x-viewport.clientWidth/2,dy=y-viewport.clientHeight/2;
+    const dx=x-center.x,dy=y-center.y;
     view.panX=dx+(view.panX-dx)*ratio;
     view.panY=dy+(view.panY-dy)*ratio;
    }
@@ -436,7 +428,7 @@ const NeuronScenes=(()=>{
    if(Math.hypot(dx,dy)>5)drag.move=true;
    if(!drag.move)return;
    const yaw=drag.yaw+dx*.009;
-   view.yaw=bio?yaw%(2*Math.PI):clamp(yaw,-2,2);
+   view.yaw=yaw%(2*Math.PI);
    view.pitch=clamp(drag.pitch+dy*.009,-1.05,1.05);
    geometry();
   },options);
@@ -454,7 +446,7 @@ const NeuronScenes=(()=>{
    }else if(hit)send();
   },options);
   face.addEventListener('pointercancel',()=>{drag=null},options);
-  if(bio)viewport.addEventListener('wheel',e=>{
+  viewport.addEventListener('wheel',e=>{
    if(!e.shiftKey)return;
    e.preventDefault();
    const {x,y}=pointer(e);
@@ -468,7 +460,7 @@ const NeuronScenes=(()=>{
    if(yaw||pitch||zoom||e.key==='Home'){
     e.preventDefault();
     if(e.key==='Home')Object.assign(view,orbit);
-    view.yaw=bio?(view.yaw+yaw)%(2*Math.PI):clamp(view.yaw+yaw,-2,2);
+    view.yaw=(view.yaw+yaw)%(2*Math.PI);
     view.pitch=clamp(view.pitch+pitch,-1.05,1.05);
     if(zoom)zoomBy((view.zoom+zoom)/view.zoom);
     else geometry();
@@ -498,9 +490,28 @@ const NeuronScenes=(()=>{
   motion.addEventListener('change',geometry,options);
   const resize=new ResizeObserver(geometry);
   resize.observe(viewport);
-  active.set(kind,{root,send,dispose(){resize.disconnect();listeners.abort();cancelAnimationFrame(frame);volume?.dispose();}});
+  const pose=()=>({...view});
+  function restore(from,progress){
+   if(!from)return;
+   const yawDelta=Math.atan2(Math.sin(orbit.yaw-from.yaw),Math.cos(orbit.yaw-from.yaw));
+   const next=progress===1?orbit:{
+    yaw:from.yaw+yawDelta*progress,
+    pitch:from.pitch+(orbit.pitch-from.pitch)*progress,
+    zoom:from.zoom**(1-progress),
+    panX:from.panX*(1-progress),panY:from.panY*(1-progress)
+   };
+   if(Object.keys(next).every(key=>Math.abs(view[key]-next[key])<.00001))return;
+   Object.assign(view,next);
+   geometry();
+  }
+  active.set(kind,{root,send,pose,restore,dispose(){resize.disconnect();listeners.abort();cancelAnimationFrame(frame);volume.dispose();}});
   geometry();
  }
 
- return {mount,signals,refreshDigital(){active.get('digital')?.send();}};
+ return {
+  mount,signals,
+  bioPose(){return active.get('bio')?.pose();},
+  restoreBio(from,progress){active.get('bio')?.restore(from,progress);},
+  refreshDigital(){active.get('digital')?.send();}
+ };
 })();
