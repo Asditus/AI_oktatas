@@ -39,35 +39,43 @@ const NeuronScenes=(()=>{
  const {soma,edges,parts}=NeuronAnatomy;
  const contacts=NeuronAnatomy.tips.map(tip=>({...tip,path:measure(tip.path)}));
  const featured=letters.map((_,pin)=>contacts.find(tip=>tip.pin===pin));
- const nucleus=[soma[0]-.09,.038,.033];
- const split=[3.05,.05,-.13];
- const trunk=route([[.21,-.08,.04],[.76,-.22,.06],[1.37,-.3,-.08],[2.25,.04,.05],split]);
+ const nucleus=[soma[0]-.105,.042,.024];
+ const pivot=1.94;
+ const split=[3.26,.14,-.11];
+ const trunk=route([[.29,-.06,.02],[.66,-.16,.035],[1.19,-.37,.095],[1.86,-.42,.045],
+  [2.54,-.09,-.07],split]);
  const receivers=[1,-1].map((side,i)=>{
-  const body=[5.55,side*1.41,i*.3-.16];
+  const body=[5.55,side*1.45,i*.3-.16];
   const contact=[body[0]-.61,body[1]-.14,body[2]+.09];
+  const branch=route([split,[3.64,side*.37,-.16],[4.12,side*1.02,body[2]],[contact[0]-.14,contact[1]-.03,contact[2]]]);
+  const fork=at(branch,.78);
+  const terminal=route([fork,[fork[0]+.16,fork[1]-side*.27,fork[2]+.12],
+   [fork[0]+.48,fork[1]-side*.29,fork[2]+.29]]);
   const dendrites=[[.72,-.44],[.50,.5],[-.60,.31],[-.52,-.30]].flatMap(([dy,dz])=>{
    const root=[body[0]-.1,body[1]+dy*.25,body[2]+dz*.25];
-   const tip=[body[0]-.48,body[1]+dy,body[2]+dz];
-   return [route([body,root,tip]),route([root,[tip[0]-.3,tip[1]-dy*.28,tip[2]-.15]])];
+   const bend=[body[0]-.33,body[1]+dy*.67,body[2]+dz*.57];
+   const tip=[body[0]-.54,body[1]+dy,body[2]+dz];
+   return [route([body,root,bend,tip]),route([bend,[tip[0]-.22,tip[1]-dy*.28,tip[2]-.15]])];
   });
   return {body,contact,
    dendrites:[route([contact,[body[0]-.25,body[1]-.08,body[2]],body]),...dendrites],
-   branch:route([split,[3.57,side*.4,-.17],[4.12,side*.97,body[2]],[contact[0]-.14,contact[1]-.03,contact[2]]]),
+   branch,terminal,
    output:route([body,[5.86,body[1]-.1,body[2]],[6.23,body[1]+.18,body[2]-.08],[6.5,body[1]+.1,body[2]-.15]])};
  });
- const sheaths=[[.17,.30],[.34,.47],[.51,.64],[.68,.81]].map(([start,end])=>({
-  points:Array.from({length:13},(_,i)=>at(trunk,start+(end-start)*i/12))
- }));
- const nodes=[[.307,.333],[.477,.503],[.647,.673]].map(([start,end])=>({
-  points:Array.from({length:5},(_,i)=>at(trunk,start+(end-start)*i/4))
- }));
+ const segments=[[.16,.273],[.30,.424],[.452,.563],[.589,.70],[.73,.819]];
+ const stretch=([start,end],steps)=>({
+  points:Array.from({length:steps+1},(_,i)=>at(trunk,start+(end-start)*i/steps))
+ });
+ const sheaths=segments.map(segment=>stretch(segment,18));
+ const gaps=segments.slice(1).map(([start],i)=>[segments[i][1],start]);
+ const nodes=gaps.map(gap=>stretch(gap,5));
  const anatomyLabels={
   dendrite:{point:at(featured[1].path,.5),offset:[-70,-36]},
-  soma:{point:[soma[0]+.13,-.25,.25],offset:[-48,65]},
-  nucleus:{point:nucleus,offset:[40,-106]},
+  soma:{point:[soma[0]+.24,-.26,.23],offset:[-48,65]},
+  nucleus:{point:nucleus,offset:[50,-74]},
   axon:{point:at(trunk,.92),offset:[17,-54]},
-  myelin:{point:at(trunk,.57),offset:[-22,53]},
-  node:{point:at(trunk,.66),offset:[48,97]},
+  myelin:{point:at(trunk,.50),offset:[-22,53]},
+  node:{point:at(trunk,(gaps[2][0]+gaps[2][1])/2),offset:[48,97]},
   synapse:{point:mix(receivers[0].branch.points.at(-1),receivers[0].contact,.5),offset:[-19,-50]}
  };
  const digitalInputs=letters.map((_,i)=>route([[-3.9,1.68-i*.84,.48-i*.18],[-2.65,1.68-i*.84,.28-i*.14],
@@ -83,7 +91,7 @@ const NeuronScenes=(()=>{
   const bio=kind==='bio';
   const face=root.querySelector('.neuron-geometry');
   const overlay=root.querySelector('.neuron-effects');
-  const volume=bio?NeuronVolume.attach(face,{soma,nucleus,edges,trunk,sheaths,receivers,nodes}):null;
+  const volume=bio?NeuronVolume.attach(face,{soma,nucleus,edges,pivot,trunk,sheaths,receivers,nodes}):null;
   const draw=bio?null:face.getContext('2d'),fx=overlay.getContext('2d');
   if(!(volume||draw)||!fx)return;
   if(volume)root.dataset.renderer=volume.kind;
@@ -99,9 +107,9 @@ const NeuronScenes=(()=>{
   const label=root.querySelector('.bio-label');
   const leader=root.querySelector('.bio-leader');
   const partInfo=root.querySelector('.neuron-part-info');
-  const sectionButton=root.querySelector('[data-neuron-section]');
   let frame=0,project,targets=[],drag=null,selected=0,lastInput=0,level=0,begin=-Infinity;
-  let selectedPart='',selectedAnchor=null,sliced=false;
+  let selectedPart='',selectedAnchor=null;
+  let bioCamera=null,flashReady=false;
   let pulses=[],spike=-Infinity,reported=false,spikeCount=0;
   const flashDuration=250;
   const branchStart=570;
@@ -154,7 +162,7 @@ const NeuronScenes=(()=>{
    const scale=Math.min(w/(bio?10.35:10.1),h/(bio?5.25:4.7))*view.zoom;
    root.dataset.zoom=view.zoom.toFixed(2);
    project=([x,y,z])=>{
-    if(bio)x-=2.2;
+    if(bio)x-=pivot;
     const horizontal=x*cy+z*sy;
     const back=z*cy-x*sy;
     const vertical=y*cx-back*sx;
@@ -163,10 +171,9 @@ const NeuronScenes=(()=>{
     return {x:w/2+view.panX+horizontal*scale*p,y:h/2+view.panY-vertical*scale*p,z:depth,scale:scale*p};
    };
    if(bio){
-    const camera={w,h,view,scale,dpr,project,sliced};
-    volume.render(camera,true);
-    cacheFlash();
-    volume.render(camera,false);
+    bioCamera={w,h,view,scale,dpr,project};
+    flashReady=false;
+    volume.render(bioCamera,false);
     targets=contacts.map(tip=>({tip,...project(tip.point)}));
     placeAnnotations(w,h);
    }else{
@@ -192,8 +199,7 @@ const NeuronScenes=(()=>{
     const hit=project(featured[i].point);
     position(pin,hit.x,hit.y,w,h);
    }
-   const hiddenNucleus=selectedPart==='nucleus'&&Math.cos(view.yaw)<=0;
-   label.hidden=leader.hidden=!selectedPart||hiddenNucleus;
+   label.hidden=leader.hidden=!selectedPart;
    if(label.hidden)return;
    const hit=project(selectedAnchor||anatomyLabels[selectedPart].point);
    const [dx,dy]=anatomyLabels[selectedPart].offset;
@@ -261,6 +267,12 @@ const NeuronScenes=(()=>{
   }
   function wholeCellFlash(intensity){
    if(!flashPaint||intensity<=0)return;
+   if(!flashReady){
+    volume.render(bioCamera,true);
+    cacheFlash();
+    volume.render(bioCamera,false);
+    flashReady=true;
+   }
    fx.save();
    fx.globalAlpha=intensity;
    fx.shadowColor='#e1a66e';
@@ -292,8 +304,10 @@ const NeuronScenes=(()=>{
     }
    }
    axonWave(trunk,t/branchStart);
-   receivers.forEach(({branch,body,contact},i)=>{
-    axonWave(branch,(t-branchStart)/(synapseStart-branchStart));
+   receivers.forEach(({branch,terminal,body,contact},i)=>{
+    const progress=(t-branchStart)/(synapseStart-branchStart);
+    axonWave(branch,progress);
+    axonWave(terminal,(progress-.78)*branch.total/terminal.total);
     if(t>=synapseStart&&t<receiverStart)halo(fx,project(contact),14,'#f2c58389');
     if(t>=receiverStart-95&&t<receiverStart+195)halo(fx,project(body),25,i?'#f0ab6b39':'#fbda9eb6');
    });
@@ -393,14 +407,6 @@ const NeuronScenes=(()=>{
    partInfo.querySelector('p').textContent=part.description;
    placeAnnotations(viewport.clientWidth,viewport.clientHeight);
   }
-  function cutaway(){
-   sliced=!sliced;
-   sectionButton.setAttribute('aria-pressed',String(sliced));
-   sectionButton.textContent=sliced?'Teljes sejttest':'Sejttest metszete';
-   if(sliced)showPart('nucleus');
-   else if(selectedPart==='nucleus')showPart('soma');
-   geometry();
-  }
   function zoomBy(factor,x=viewport.clientWidth/2,y=viewport.clientHeight/2){
    const next=clamp(view.zoom*factor,.72,bio?4:2.25);
    const ratio=next/view.zoom;
@@ -440,7 +446,7 @@ const NeuronScenes=(()=>{
    if(moved||!project)return;
    const point=pointer(e),hit=nearest(point,targets,bio?13:24);
    if(bio){
-    const body=volume.pick(point,project,sliced);
+    const body=volume.pick(point,project);
     const tipVisible=hit&&body?.part!=='nucleus'&&
      (!body||body.part==='dendrite'||hit.z>project(body.anchor).z-.04);
     if(tipVisible)stimulate(hit.tip);
@@ -471,19 +477,17 @@ const NeuronScenes=(()=>{
     if(bio)stimulate(featured[e.key==='Enter'?selected:Number(e.key)-1]);else send();
    }else if(bio&&(e.key==='PageUp'||e.key==='PageDown')){
     e.preventDefault();
-    const visibleParts=parts.filter(part=>sliced||part.id!=='nucleus');
-    const current=visibleParts.findIndex(part=>part.id===selectedPart);
+    const current=parts.findIndex(part=>part.id===selectedPart);
     const forward=e.key==='PageDown';
-    const next=current<0?(forward?0:visibleParts.length-1):
-     (current+(forward?1:-1)+visibleParts.length)%visibleParts.length;
-    showPart(visibleParts[next].id);
+    const next=current<0?(forward?0:parts.length-1):
+     (current+(forward?1:-1)+parts.length)%parts.length;
+    showPart(parts[next].id);
    }
   },options);
   root.addEventListener('click',e=>{
    const control=e.target.closest('button');
    if(!control)return;
    if(control.hasAttribute('data-contact'))stimulate(featured[Number(control.dataset.contact)]);
-   if(control.hasAttribute('data-neuron-section'))cutaway();
    if(control.hasAttribute('data-send-neuron'))send();
    if(control.hasAttribute('data-neuron-camera')){
     const action=control.dataset.neuronCamera;

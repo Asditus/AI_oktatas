@@ -34,10 +34,16 @@ const NeuronAnatomy=(()=>{
   const distance=j=>Math.hypot(points[j][0]-x,points[j][1]-y)+Math.abs(points[j][2])*.1;
   return distance(i)<distance(best)?i:best;
  },leaves[0]));
+ // Open the compressed arbor so thinner branches remain legible at the overview scale.
+ const displayed=new Map(points.map(point=>{
+  const [x,y,z]=point.map((v,k)=>v-soma[k]);
+  const spread=1+.13*Math.min(2,Math.hypot(x,y,z));
+  return [point,[soma[0]+(1.17*x+.13*y)*spread,(1.48*y-.10*x)*spread,1.12*z*spread]];
+ }));
  const tips=leaves.map((i)=>{
-  const point=points[i],pin=featured.indexOf(i);
+  const point=displayed.get(points[i]),pin=featured.indexOf(i);
   const path=[];
-  for(let j=i;j>=0;j=raw[j][4])path.push(points[j]);
+  for(let j=i;j>=0;j=raw[j][4])path.push(displayed.get(points[j]));
   const gain=pin<0?i%5:pin;
   return {point,pin,path,gain};
  });
@@ -50,5 +56,6 @@ const NeuronAnatomy=(()=>{
   {id:'node',name:'Ranvier-befűződés',description:'A mielinhüvely szakaszai közötti rövid rés. Az akciós potenciál ezeknél a részeknél újra kialakul.'},
   {id:'synapse',name:'Szinapszis',description:'Az idegsejtek közötti jelátadás helye. A bemutatott kémiai szinapszisban az axonvégződés jelátvivő anyagot bocsát ki a következő sejt felé.'}
  ];
- return {soma,edges,tips,parts};
+ const arbor=edges.map(edge=>({...edge,from:displayed.get(edge.from),to:displayed.get(edge.to)}));
+ return {soma,edges:arbor,tips,parts};
 })();

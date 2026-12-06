@@ -10,9 +10,9 @@ const NeuronVolume=(()=>{
  const unit=a=>mul(a,1/(Math.hypot(...a)||1));
  const phi=2*Math.PI;
  const pigment={
-  soma:[.86,.51,.37],dendrite:[.83,.48,.34],nucleus:[.71,.56,.67],
-  axon:[.8,.46,.32],myelin:[.79,.65,.55],node:[.73,.46,.36],
-  synapse:[.85,.56,.42],section:[.92,.66,.54],receiver:[.78,.53,.42]
+  soma:[.23,.56,.71],dendrite:[.23,.54,.72],nucleus:[.29,.35,.64],
+  axon:[.24,.51,.66],myelin:[.88,.70,.41],node:[.21,.46,.63],
+  synapse:[.27,.53,.68],receiver:[.46,.63,.70]
  };
 
  function surface(rings,closed){
@@ -60,33 +60,124 @@ const NeuronVolume=(()=>{
   });
   return surface(rings,true);
  }
- function cell(center,radii,deformed=false,section=false){
+ function cell(center,radii,contour=()=>1){
   const rings=[];
-  const latitude=24, longitude=36;
-  const step=p=>{
-   const [x,y,z]=p;
-   const lobes=deformed?1+.075*Math.cos(3*Math.atan2(y,x)+.4)*(1-z*z)+.045*Math.sin(x*5+y*3+z*2):1;
-   return add(center,p.map((v,i)=>v*radii[i]*lobes));
-  };
-  for(let i=0;i<=(section?latitude/2:latitude);i++){
+  const latitude=28,longitude=44;
+  function step(direction){
+   const size=contour(direction);
+   return add(center,direction.map((v,i)=>v*radii[i]*size));
+  }
+  for(let i=0;i<=latitude;i++){
    const h=Math.PI*(i/latitude-.5);
    rings.push(Array.from({length:longitude},(_,j)=>{
     const yaw=phi*j/longitude;
-    const p=[Math.cos(yaw)*Math.cos(h),Math.sin(yaw)*Math.cos(h),Math.sin(h)];
-    return {p:step(p),n:unit(p.map((v,k)=>v/radii[k]))};
+    const direction=[Math.cos(yaw)*Math.cos(h),Math.sin(yaw)*Math.cos(h),Math.sin(h)];
+    const tangent=[-Math.sin(yaw),Math.cos(yaw),0];
+    const up=cross(direction,tangent);
+    const p=step(direction);
+    const n=unit(cross(sub(step(unit(add(direction,mul(tangent,.005)))),p),
+     sub(step(unit(add(direction,mul(up,.005)))),p)));
+    return {p,n};
    }));
   }
-  return rings;
- }
- function sectionDisk(rim,soma){
-  const rings=[1,.82,.59,.28,0].map(t=>rim.map(({p})=>({
-   p:[soma[0]+(p[0]-soma[0])*t,soma[1]+(p[1]-soma[1])*t,soma[2]-.10*(1-t*t)],
-   n:unit([-(p[0]-soma[0])*t,-(p[1]-soma[1])*t,.9])
-  })));
   return surface(rings,false);
  }
 
- function dendrites(edges){
+ const somaRadii=[.54,.455,.37];
+ function somaDistance(x,y,z){
+  const magnitude=Math.hypot(x,y,z);
+  if(magnitude<.00001)return -.37;
+  const u=x/magnitude,v=y/magnitude,w=z/magnitude;
+  const contour=1+.086*Math.sin(u*4.8-w*2.7)*Math.sin(v*4+w)+.07*v-.09*u*v;
+  return (magnitude-contour)*somaRadii[2];
+ }
+
+ // Trace the joined boundary of the soma and the widening bases of its processes.
+ function membraneMesh(center,clearance,stems){
+  const capsules=stems.flatMap(({points,radii})=>points.slice(1).flatMap((b,i)=>{
+   const a=points[i],delta=sub(b,a),square=dot(delta,delta);
+   if(square<.0000001)return [];
+   return [{a,delta,denominator:1/square,start:radii[i],change:radii[i+1]-radii[i]}];
+  }));
+  function field(x,y,z){
+   const body=clearance(x,y,z);
+   if(body<-.13)return body;
+   let closest=.24;
+   for(const {a,delta,denominator,start,change} of capsules){
+    const dx=x-a[0],dy=y-a[1],dz=z-a[2];
+    const t=Math.max(0,Math.min(1,(dx*delta[0]+dy*delta[1]+dz*delta[2])*denominator));
+    const radius=start+change*t;
+    const reach=closest+radius;
+    if(reach<=0)continue;
+    const ux=dx-delta[0]*t,uy=dy-delta[1]*t,uz=dz-delta[2]*t;
+    const squared=ux*ux+uy*uy+uz*uz;
+    if(squared<reach*reach)closest=Math.sqrt(squared)-radius;
+   }
+   const blend=Math.max(0,1-Math.abs(body-closest)/.14);
+   return Math.min(body,closest)-.035*blend*blend;
+  }
+  const dimensions=[54,46,38];
+  const step=.042;
+  const [nx,ny,nz]=dimensions;
+  const origin=center.map((v,i)=>v-dimensions[i]*step/2);
+  const stride=nx+1,plane=stride*(ny+1);
+  const values=new Float32Array(plane*(nz+1));
+  for(let k=0;k<=nz;k++)for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+   values[k*plane+j*stride+i]=field(origin[0]+i*step,origin[1]+j*step,origin[2]+k*step);
+  }
+  const corners=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+  const offsets=corners.map(([x,y,z])=>x+y*stride+z*plane);
+  const tetrahedra=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
+  const vertices=[];
+  const crossings=new Map();
+  function crossing(a,b,base,samples){
+   const ai=base+offsets[a],bi=base+offsets[b];
+   const key=Math.min(ai,bi)*values.length+Math.max(ai,bi);
+   if(crossings.has(key))return crossings.get(key);
+   const p=lerp(samples[a],samples[b],values[ai]/(values[ai]-values[bi]));
+   const [x,y,z]=p,d=.004;
+   const n=unit([field(x+d,y,z)-field(x-d,y,z),field(x,y+d,z)-field(x,y-d,z),field(x,y,z+d)-field(x,y,z-d)]);
+   const vertex={p,n};
+   crossings.set(key,vertex);
+   return vertex;
+  }
+  function triangle(a,b,c,outward){
+   if(dot(cross(sub(b.p,a.p),sub(c.p,a.p)),outward)<0)[b,c]=[c,b];
+   for(const {p,n} of [a,b,c])vertices.push(...p,...n);
+  }
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const base=k*plane+j*stride+i;
+   const inside=offsets.map(offset=>values[base+offset]<0);
+   if(inside.every(v=>v===inside[0]))continue;
+   const samples=corners.map(([x,y,z])=>[origin[0]+(i+x)*step,origin[1]+(j+y)*step,origin[2]+(k+z)*step]);
+   const edge=(a,b)=>crossing(a,b,base,samples);
+   for(const tetrahedron of tetrahedra){
+    const inner=tetrahedron.filter(v=>inside[v]),outer=tetrahedron.filter(v=>!inside[v]);
+    if(!inner.length||!outer.length)continue;
+    const centroid=indices=>mul(indices.reduce((p,i)=>add(p,samples[i]),[0,0,0]),1/indices.length);
+    const outward=sub(centroid(outer),centroid(inner));
+    if(inner.length===1)triangle(...outer.map(v=>edge(inner[0],v)),outward);
+    else if(outer.length===1)triangle(...inner.map(v=>edge(v,outer[0])),outward);
+    else{
+     const [a,b]=outer.map(v=>edge(inner[0],v));
+     const [c,d]=outer.map(v=>edge(inner[1],v));
+     triangle(a,b,c,outward);triangle(b,d,c,outward);
+    }
+   }
+  }
+  return vertices;
+ }
+
+ function splitProcess(points,radii,distance,stems){
+  const start=points.findIndex(point=>distance(point)>.075);
+  if(start!==0){
+   const join=points.findIndex(point=>distance(point)>.18);
+   const end=join<0?points.length:join+1;
+   stems.push({points:points.slice(0,end),radii:radii.slice(0,end)});
+  }
+  return start<0?[]:tube(points.slice(start),(_,j)=>radii[start+j],10);
+ }
+ function dendrites(edges,distance,stems){
   const children=new Map();
   const parents=new Map();
   for(const edge of edges){
@@ -102,53 +193,55 @@ const NeuronVolume=(()=>{
    const path=[edge.from,...series.map(part=>part.to)];
    const retained=[0];
    for(let i=1;i<path.length-1;i++){
-    if(Math.hypot(...sub(path[i],path[retained.at(-1)]))>.036)retained.push(i);
+    if(Math.hypot(...sub(path[i],path[retained.at(-1)]))>.028)retained.push(i);
    }
    retained.push(path.length-1);
    const points=retained.map((i,j)=>{
     if(!j||j===retained.length-1)return path[i];
-    return lerp(path[i],lerp(path[retained[j-1]],path[retained[j+1]],.5),.30);
+    return lerp(path[i],lerp(path[retained[j-1]],path[retained[j+1]],.5),.26);
    });
+   const terminal=!children.has(series.at(-1).to);
    const radii=retained.map((i,j)=>{
-    const junction=j===0?parents.get(edge.from):series[i-1];
-    if(!junction)return Math.max(.105,edge.r);
-    const step=series[Math.min(i,series.length-1)];
-    return Math.max(.012,(junction.r+step.r)*.42);
+    const previous=series[Math.max(0,i-1)],next=series[Math.min(i,series.length-1)];
+    const width=.43*(.5*(previous.r+next.r))**.81;
+    const flare=.047*Math.exp(-Math.max(0,distance(points[j]))*12);
+    const t=j/(points.length-1);
+    return terminal?(width+flare)*(.32+.68*Math.min(1,(1-t)*6)) : width+flare;
    });
-   for(const n of tube(points,(t)=>radii[Math.round(t*(radii.length-1))],8))geo.push(n);
+   for(const n of splitProcess(points,radii,distance,stems))geo.push(n);
   }
   return geo;
  }
 
  function build({soma,nucleus,edges,trunk,sheaths,receivers,nodes}){
   const scene=[];
-  function mesh(part,vertices,which='always',material=part,alpha=1){
-   if(vertices.length)scene.push({part,vertices,which,color:pigment[material],alpha});
+  function mesh(part,vertices,{alpha=1,secondary=false}={}){
+   if(vertices.length)scene.push({part,vertices,color:pigment[secondary?'receiver':part],alpha,secondary});
   }
-  const radii=[.57,.428,.431];
-  const sliced=cell(soma,radii,true,true);
-  mesh('dendrite',dendrites(edges));
-  mesh('soma',surface(cell(soma,radii,true),false),'whole');
-  mesh('soma',surface(sliced,false),'slice');
-  mesh('soma',sectionDisk(sliced.at(-1),soma),'slice','section');
-  mesh('nucleus',surface(cell(nucleus,[.193,.148,.156],true),false),'slice');
-  mesh('axon',tube(trunk.points,t=>.065+.066*(1-t)**5,12));
+  const clearance=(x,y,z)=>somaDistance((x-soma[0])/somaRadii[0],(y-soma[1])/somaRadii[1],(z-soma[2])/somaRadii[2]);
+  const distance=point=>clearance(...point);
+  const stems=[];
+  mesh('dendrite',dendrites(edges,distance,stems));
+  mesh('nucleus',cell(nucleus,[.214,.172,.165],([x,y,z])=>1+.035*Math.sin(x*4+y*3-z*3)));
+  mesh('axon',splitProcess(trunk.points,trunk.points.map(p=>.048+.094*Math.exp(-Math.max(0,distance(p))*15)),distance,stems));
   for(const sheath of sheaths){
-   mesh('myelin',tube(sheath.points,t=>.073+.064*Math.sin(Math.PI*t)**.40,16));
+   mesh('myelin',tube(sheath.points,t=>.052+.073*Math.sin(Math.PI*t)**.21,18));
   }
-  for(const node of nodes)mesh('node',tube(node.points,t=>.068+.006*Math.sin(Math.PI*t),12));
+  for(const node of nodes)mesh('node',tube(node.points,t=>.053+.003*Math.sin(Math.PI*t),14));
   for(const receiver of receivers){
-   const {branch,body,contact,output,dendrites}=receiver;
-   mesh('axon',tube(branch.points,t=>.065-.035*t,12));
-   mesh('synapse',surface(cell(branch.points.at(-1),[.068,.060,.062]),false));
-   mesh('synapse',surface(cell(contact,[.043,.044,.043]),false),'always','receiver',.42);
-   mesh('soma',surface(cell(body,[.31,.24,.22],true),false),'always','receiver',.37);
-   mesh('dendrite',dendrites.flatMap(path=>tube(path.points,t=>.064*(1-t)+.014,8)),'always','receiver',.30);
-   mesh('axon',tube(output.points,t=>.051-.03*t,8),'always','receiver',.30);
+   const {branch,terminal,body,contact,output,dendrites}=receiver;
+   mesh('axon',tube(branch.points,t=>.046-.026*t,12));
+   mesh('axon',tube(terminal.points,t=>.026-.014*t,10));
+   mesh('synapse',cell(branch.points.at(-1),[.065,.044,.049]));
+   mesh('synapse',cell(terminal.points.at(-1),[.044,.034,.033]));
+   mesh('synapse',cell(contact,[.043,.040,.043]),{secondary:true,alpha:.40});
+   mesh('soma',cell(body,[.29,.235,.20],([x,y,z])=>1+.12*Math.sin(x*4+y*3+z*2)),{secondary:true,alpha:.46});
+   mesh('dendrite',dendrites.flatMap(path=>tube(path.points,t=>.054*(1-t)**.8+.008,8)),{secondary:true,alpha:.38});
+   mesh('axon',tube(output.points,t=>.043-.024*t,8),{secondary:true,alpha:.37});
   }
+  mesh('soma',membraneMesh(soma,clearance,stems),{alpha:.31});
   return scene;
  }
- const visibility=(entry,sliced,primary)=>!(primary&&entry.alpha<1)&&(entry.which==='always'||entry.which===(sliced?'slice':'whole'));
 
  const vert=`#version 300 es
  in vec3 aPoint;
@@ -156,6 +249,7 @@ const NeuronVolume=(()=>{
  uniform vec2 angle;
  uniform vec2 screenScale;
  uniform vec2 shift;
+ uniform float pivot;
  out vec3 normalView;
  out vec3 point;
  vec3 turn(vec3 p){
@@ -166,27 +260,46 @@ const NeuronVolume=(()=>{
  void main(){
   point=aPoint;
   normalView=turn(aNormal);
-  vec3 q=turn(aPoint-vec3(2.2,0.,0.));
+  vec3 q=turn(aPoint-vec3(pivot,0.,0.));
   float w=1.-q.z/17.;
   gl_Position=vec4(q.xy*screenScale+shift*w,-q.z*.05,w);
  }`;
  const frag=`#version 300 es
- precision mediump float;
+ precision highp float;
  in vec3 normalView;
  in vec3 point;
  uniform vec4 tone;
+ uniform bool membrane;
+ uniform vec3 somaCenter;
  out vec4 outColor;
+ float hash(vec3 p){
+  p=fract(p*.3183099+vec3(.11,.27,.39));
+  p*=17.;
+  return fract(p.x*p.y*p.z*(p.x+p.y+p.z));
+ }
+ float stain(vec3 p){
+  vec3 base=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(
+   mix(mix(hash(base),hash(base+vec3(1,0,0)),f.x),
+       mix(hash(base+vec3(0,1,0)),hash(base+vec3(1,1,0)),f.x),f.y),
+   mix(mix(hash(base+vec3(0,0,1)),hash(base+vec3(1,0,1)),f.x),
+       mix(hash(base+vec3(0,1,1)),hash(base+vec3(1,1,1)),f.x),f.y),f.z);
+ }
  void main(){
   vec3 n=normalize(normalView);
-  vec3 sun=normalize(vec3(-.44,.68,.59));
+  vec3 sun=normalize(vec3(-.42,.65,.63));
   float light=max(0.,dot(n,sun));
-  float rim=.11*pow(1.-clamp(n.z,0.,1.),2.);
-  float grain=sin(dot(point,vec3(44.,31.,15.)))*sin(dot(point,vec3(29.,-57.,35.)))*.014;
-  vec3 tint=tone.rgb*(.70+.30*light+grain)+(.09+.09*light)*vec3(1.,.79,.62);
-  tint=mix(tint,vec3(.99,.88,.75),rim+.08*pow(light,4.));
-  outColor=vec4(clamp(tint,0.,1.),tone.a);
+  float rim=pow(1.-clamp(n.z,0.,1.),2.3);
+  float grain=(stain(point*21.)-.5)*.11+(stain(point*74.)-.5)*.08;
+  vec3 tint=tone.rgb*(.74+.28*light+grain)+(.046+.075*light)*vec3(.83,.94,1.);
+  tint=mix(tint,vec3(.88,.95,.97),.17*pow(light,7.));
+  tint-=.12*rim;
+  float radius=length((point-somaCenter)/vec3(.54,.455,.37));
+  float opacity=membrane?mix(tone.a+.41*rim+max(0.,grain)*.4,1.,smoothstep(1.09,1.42,radius)):tone.a;
+  outColor=vec4(clamp(tint,0.,1.),opacity);
  }`;
- function gpu(gl,scene){
+ function gpu(gl,scene,{pivot,soma}){
   function shader(type,source){
    const s=gl.createShader(type);
    gl.shaderSource(s,source);gl.compileShader(s);
@@ -202,7 +315,8 @@ const NeuronVolume=(()=>{
    const info=gl.getProgramInfoLog(program);gl.deleteProgram(program);throw Error(info);
   }
   const xyz=gl.getAttribLocation(program,'aPoint'),normal=gl.getAttribLocation(program,'aNormal');
-  const locations=Object.fromEntries(['angle','screenScale','shift','tone'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const uniforms=['angle','screenScale','shift','pivot','tone','membrane','somaCenter'];
+  const locations=Object.fromEntries(uniforms.map(name=>[name,gl.getUniformLocation(program,name)]));
   const objects=scene.map(entry=>{
    const buffer=gl.createBuffer(),vao=gl.createVertexArray();
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -211,12 +325,14 @@ const NeuronVolume=(()=>{
    gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(normal);
    return {...entry,buffer,vao};
   });
-  function render({w,h,scale,view,sliced},primary){
+  function render({w,h,scale,view},primary){
    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
    gl.clearColor(0,0,0,0);gl.depthMask(true);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
    gl.disable(gl.CULL_FACE);
    gl.useProgram(program);
+   gl.uniform1f(locations.pivot,pivot);
+   gl.uniform3f(locations.somaCenter,...soma);
    gl.uniform2f(locations.angle,view.yaw,view.pitch);
    gl.uniform2f(locations.screenScale,2*scale/w,2*scale/h);
    gl.uniform2f(locations.shift,2*view.panX/w,-2*view.panY/h);
@@ -229,8 +345,12 @@ const NeuronVolume=(()=>{
     }
     else gl.disable(gl.BLEND);
     for(const entry of objects){
-     if((entry.alpha<1)!==translucent||!visibility(entry,sliced,primary))continue;
-     gl.bindVertexArray(entry.vao);gl.uniform4f(locations.tone,...entry.color,entry.alpha);
+     if(primary&&entry.secondary)continue;
+     const alpha=primary?1:entry.alpha;
+     if((alpha<1)!==translucent)continue;
+     gl.bindVertexArray(entry.vao);
+     gl.uniform4f(locations.tone,...entry.color,alpha);
+     gl.uniform1i(locations.membrane,Number(!primary&&!entry.secondary&&entry.part==='soma'));
      gl.drawArrays(gl.TRIANGLES,0,entry.vertices.length/6);
     }
    }
@@ -244,20 +364,30 @@ const NeuronVolume=(()=>{
   }};
  }
 
- function software(canvas,scene){
+ function software(canvas,scene,soma){
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
-  function render({w,h,project,sliced,dpr},primary){
+  function render({w,h,project,dpr},primary){
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
    const faces=[];
    for(const entry of scene){
-    if(!visibility(entry,sliced,primary))continue;
+    if(primary&&entry.secondary)continue;
     for(let i=0;i<entry.vertices.length;i+=18){
      const a=project(entry.vertices.slice(i,i+3)),b=project(entry.vertices.slice(i+6,i+9)),c=project(entry.vertices.slice(i+12,i+15));
      if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>=0)continue;
      const n=unit(cross([b.x-a.x,a.y-b.y,(b.z-a.z)*65],[c.x-a.x,a.y-c.y,(c.z-a.z)*65]));
      const light=Math.max(0,dot(n,[-.44,.68,.59]));
-     faces.push({a,b,c,depth:(a.z+b.z+c.z)/3,tone:entry.color.map(v=>Math.round(255*Math.min(1,v*(.72+.29*light)+.08))),alpha:entry.alpha});
+     const rim=(1-Math.max(0,n[2]))**2.3;
+     const membrane=!entry.secondary&&entry.part==='soma';
+     let alpha=primary?1:entry.alpha;
+     if(!primary&&membrane){
+      const radius=Math.hypot(...soma.map((value,j)=>(entry.vertices[i+j]-value)/somaRadii[j]));
+      const transition=Math.max(0,Math.min(1,(radius-1.09)/.33));
+      const rimAlpha=alpha+.41*rim;
+      alpha=rimAlpha+(1-rimAlpha)*transition;
+     }
+     const tone=entry.color.map(v=>Math.round(255*Math.max(0,Math.min(1,v*(.74+.28*light)+.07-.12*rim))));
+     faces.push({a,b,c,depth:(a.z+b.z+c.z)/3,tone,alpha});
     }
    }
    faces.sort((a,b)=>a.depth-b.depth);
@@ -272,12 +402,13 @@ const NeuronVolume=(()=>{
  function attach(canvas,spec){
   const scene=build(spec);
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true});
-  const painter=gl?gpu(gl,scene):software(canvas,scene);
+  const painter=gl?gpu(gl,scene,spec):software(canvas,scene,spec.soma);
   if(!painter)return null;
-  function pick(point,project,sliced){
-   let hit=null,depth=-Infinity;
+  function pick(point,project){
+   let hit=null,depth=-Infinity,membrane=null,membraneDepth=-Infinity;
    for(const entry of scene){
-    if(!visibility(entry,sliced,true))continue;
+    if(entry.secondary)continue;
+    const shell=entry.part==='soma';
     const v=entry.vertices;
     for(let i=0;i<v.length;i+=18){
      const a=project(v.slice(i,i+3)),b=project(v.slice(i+6,i+9)),c=project(v.slice(i+12,i+15));
@@ -290,14 +421,15 @@ const NeuronVolume=(()=>{
      const weights=[u*a.scale,t*b.scale,(1-u-t)*c.scale];
      const weight=weights[0]+weights[1]+weights[2];
      const z=(weights[0]*a.z+weights[1]*b.z+weights[2]*c.z)/weight;
-     if(z>depth){
-      depth=z;
-      hit={part:entry.part,anchor:[0,1,2].map(j=>
-       (weights[0]*v[i+j]+weights[1]*v[i+6+j]+weights[2]*v[i+12+j])/weight)};
-     }
+     if(z<=(shell?membraneDepth:depth))continue;
+     const selected={part:entry.part,anchor:[0,1,2].map(j=>
+      (weights[0]*v[i+j]+weights[1]*v[i+6+j]+weights[2]*v[i+12+j])/weight)};
+     if(shell){membrane=selected;membraneDepth=z;}
+     else{hit=selected;depth=z;}
     }
    }
-   return hit;
+   // The translucent membrane may cover the nucleus visually without blocking access to it.
+   return hit?.part==='nucleus'||depth>membraneDepth?hit:membrane;
   }
   return {...painter,pick,kind:gl?'webgl':'software'};
  }

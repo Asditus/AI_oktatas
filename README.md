@@ -117,3 +117,8 @@ A 3D-s neuronkísérlet a NeuroMorpho.Org (RRID:SCR_002145) Allman archívumána
 - Az emberi idegsejt és a két halvány fogadó sejt térbeli felületeket és lágy, matt megvilágítást kapott. A sejtmag a sejttest belsejében található. A **Sejttest metszete** gombbal fordítható és nagyítható metszetben vizsgálható.
 - Kattintásra a kiválasztott rész neve az illusztráción jelenik meg. A mutatóvonal forgatáskor és nagyításkor is követi a kiválasztott pontot. A feliratozott részek között a Page Up és Page Down billentyűvel is lehet lépkedni.
 - A térbeli nézet WebGL nélkül is használható. Az ingerlés, az axonágakon végigfutó jel és a modul ellenőrző kérdései a kísérlet részei maradtak.
+
+## v1.4.4
+
+- A mikroszkópos festés hangulatát idéző, kékes ábrán az áttetsző sejttestben közvetlenül kiválasztható a térbeli sejtmag.
+- A rekonstruált dendritfa szélesebben terül el, végei fokozatosan elvékonyodnak. A sejttest térbeli felülete követi a fő nyúlványok tövét. Az ívelt axon öt mielinhüvellyel és finomabb végelágazásokkal jelenik meg.

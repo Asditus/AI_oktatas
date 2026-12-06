@@ -283,7 +283,6 @@ function neuronViewer(kind){
  <div class="neuron-toolbar">
   <span>Húzás · Forgatás${bio?' &nbsp; / &nbsp; Shift + görgő · Nagyítás':''}</span>
   <div class="neuron-camera">
-   ${bio?'<button class="bio-section-toggle" type="button" data-neuron-section aria-pressed="false">Sejttest metszete</button>':''}
    <button type="button" data-neuron-camera="-1" aria-label="Neuron kicsinyítése">−</button>
    <button type="button" data-neuron-camera="1" aria-label="Neuron nagyítása">+</button>
    <button type="button" data-neuron-camera="home" aria-label="Neuron alapnézete">↺</button>
@@ -310,9 +309,9 @@ function networkActivity(s){
  ${neuronViewer('bio')}
  <div class="neuron-copy">
   <p>Az emberi agyban többek között idegsejtek, más néven neuronok vannak. A neuronok kapcsolatain jelek érkeznek. Ha a beérkező hatások együtt elérik a küszöböt, az idegsejt elektromos jelet indít. Ezt akciós potenciálnak hívjuk. Gondolkodáskor sok idegsejt működik együtt.</p>
-  <p><strong>Kattints egy dendrit végére, például a C pontra!</strong> Több gyors kattintással válthatsz ki tüzelést. Kattints a sejtrészekre a nevükért és szerepükért. A sejtmaghoz nyisd meg a sejttest metszetét.</p>
+  <p><strong>Kattints egy dendrit végére, például a C pontra!</strong> Több gyors kattintással válthatsz ki tüzelést. Kattints az ábra részeire, hogy megtudd a nevüket és a szerepüket. Az áttetsző sejttesten át a sejtmagot is kiválaszthatod.</p>
   <details><summary>Mi történik az elágazás után?</summary><p>A jel végigfut az axon két ágán. A végződéseknél a szinapszison át kémiai jel jut a következő sejtekhez. A felső sejt a kapott hatástól tüzel, az alsó sejt a küszöb alatt marad. A fény a jel útját mutatja.</p></details>
-  <details><summary>A 3D-s idegsejt forrása</summary><p>A sejttest és a dendritek a NeuroMorpho.Org <a href="https://neuromorpho.org/neuron_info.jsp?neuron_name=04a_pyramidal4aACC">NMO_01051</a> emberi piramissejt-rekonstrukciójára épülnek. A dendriteket rövidebbre vettük, hogy az ábrán jól elkülönüljön a hosszú axon. A felvillanás a jel útját láthatóvá tevő szemléltetés.</p></details>
+  <details><summary>A 3D-s idegsejt forrása</summary><p>A dendritfa a NeuroMorpho.Org <a href="https://neuromorpho.org/neuron_info.jsp?neuron_name=04a_pyramidal4aACC">NMO_01051</a> emberi piramissejt-rekonstrukciójára épül. Az ábrán a dendritágak arányait a láthatósághoz igazítottuk. A sejttest áttetszősége, a színek, az axon és a felvillanás az oktatást szolgáló szemléltető elemek.</p></details>
  </div></div></section>`+quiz('bioSignal')+`
  <section class="box neuron-section" aria-labelledby="digital-title">
  <div class="neuron-intro"><h2 id="digital-title">A digitális neuron</h2></div>
