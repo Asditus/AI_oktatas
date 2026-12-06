@@ -243,53 +243,6 @@ const NeuronVolume=(()=>{
   return scene;
  }
 
- function brick(center,radii){
-  const vertices=[];
-  for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
-   const normal=[0,0,0];
-   normal[axis]=side;
-   const positions=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
-    const point=[...center];
-    point[axis]+=side*radii[axis];
-    point[(axis+1)%3]+=u*radii[(axis+1)%3];
-    point[(axis+2)%3]+=v*radii[(axis+2)%3];
-    return point;
-   });
-   for(const i of side===1?[0,1,2,0,2,3]:[0,2,1,0,3,2])vertices.push(...positions[i],...normal);
-  }
-  return vertices;
- }
- function digitalModel({inputs,weightsAt,sum,activation,transfer,output,outPoint}){
-  const scene=[];
-  const brass=[.89,.71,.37],blue=[.12,.46,.64],plum=[.52,.23,.49],ice=[.37,.79,.78];
-  const mesh=(vertices,color,channel)=>scene.push({vertices,color,channel,alpha:1,digital:true});
-  function disc([x,y,z],r,length,color){
-   mesh(tube([[x,y,z-length/2],[x,y,z+length/2]],()=>r,42),color);
-  }
-  function medallion(point,r,depth,color){
-   disc(point,r,depth,brass);
-   disc(point,r*.89,depth+.025,color);
-  }
-  for(const [i,input] of inputs.entries()){
-   mesh(tube(input.points,()=>.020,8),ice,i);
-   disc(input.points[0],.22,.13,blue);
-   medallion(weightsAt[i],.41,.24,blue);
-  }
-  mesh(tube(transfer.points,()=>.035,10),ice);
-  mesh(tube(output.points,()=>.036,10),ice);
-  medallion(sum,.70,.34,plum);
-  mesh(brick(activation,[.64,.64,.20]),brass);
-  mesh(brick(activation,[.56,.56,.218]),plum);
-  medallion(outPoint,.36,.25,blue);
-  return scene;
- }
- function meshColor(entry,weights){
-  const weight=weights?.[entry.channel];
-  if(weight===undefined)return entry.color;
-  if(weight===0)return [.36,.44,.55];
-  return weight<0?[.88,.43,.34]:entry.color;
- }
-
  const vert=`#version 300 es
  in vec3 aPoint;
  in vec3 aNormal;
@@ -317,7 +270,6 @@ const NeuronVolume=(()=>{
  in vec3 point;
  uniform vec4 tone;
  uniform bool membrane;
- uniform bool digital;
  uniform vec3 somaCenter;
  out vec4 outColor;
  float hash(vec3 p){
@@ -340,7 +292,6 @@ const NeuronVolume=(()=>{
   float light=max(0.,dot(n,sun));
   float rim=pow(1.-clamp(n.z,0.,1.),2.3);
   float grain=(stain(point*21.)-.5)*.11+(stain(point*74.)-.5)*.08;
-  if(digital)grain=0.;
   vec3 tint=tone.rgb*(.74+.28*light+grain)+(.046+.075*light)*vec3(.83,.94,1.);
   tint=mix(tint,vec3(.88,.95,.97),.17*pow(light,7.));
   tint-=.12*rim;
@@ -364,7 +315,7 @@ const NeuronVolume=(()=>{
    const info=gl.getProgramInfoLog(program);gl.deleteProgram(program);throw Error(info);
   }
   const xyz=gl.getAttribLocation(program,'aPoint'),normal=gl.getAttribLocation(program,'aNormal');
-  const uniforms=['angle','screenScale','shift','pivot','tone','membrane','digital','somaCenter'];
+  const uniforms=['angle','screenScale','shift','pivot','tone','membrane','somaCenter'];
   const locations=Object.fromEntries(uniforms.map(name=>[name,gl.getUniformLocation(program,name)]));
   const objects=scene.map(entry=>{
    const buffer=gl.createBuffer(),vao=gl.createVertexArray();
@@ -374,7 +325,7 @@ const NeuronVolume=(()=>{
    gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(normal);
    return {...entry,buffer,vao};
   });
-  function render({w,h,scale,view,center,weights},primary){
+  function render({w,h,scale,view,center},primary){
    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
    gl.clearColor(0,0,0,0);gl.depthMask(true);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
@@ -398,9 +349,8 @@ const NeuronVolume=(()=>{
      const alpha=primary?1:entry.alpha;
      if((alpha<1)!==translucent)continue;
      gl.bindVertexArray(entry.vao);
-     gl.uniform4f(locations.tone,...meshColor(entry,weights),alpha);
+     gl.uniform4f(locations.tone,...entry.color,alpha);
      gl.uniform1i(locations.membrane,Number(!primary&&!entry.secondary&&entry.part==='soma'));
-     gl.uniform1i(locations.digital,Number(Boolean(entry.digital)));
      gl.drawArrays(gl.TRIANGLES,0,entry.vertices.length/6);
     }
    }
@@ -417,12 +367,12 @@ const NeuronVolume=(()=>{
  function software(canvas,scene,soma){
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
-  function render({w,h,project,dpr,weights},primary){
+  function render({w,h,project,dpr},primary){
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
    const faces=[];
    for(const entry of scene){
     if(primary&&entry.secondary)continue;
-    const color=meshColor(entry,weights);
+    const color=entry.color;
     for(let i=0;i<entry.vertices.length;i+=18){
      const a=project(entry.vertices.slice(i,i+3)),b=project(entry.vertices.slice(i+6,i+9)),c=project(entry.vertices.slice(i+12,i+15));
      if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>=0)continue;
@@ -451,10 +401,9 @@ const NeuronVolume=(()=>{
  }
 
  function attach(canvas,spec){
-  const scene=spec.digital?digitalModel(spec.digital):build(spec);
-  const camera=spec.digital?{pivot:0,soma:[0,0,0]}:spec;
+  const scene=build(spec);
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true});
-  const painter=gl?gpu(gl,scene,camera):software(canvas,scene,camera.soma);
+  const painter=gl?gpu(gl,scene,spec):software(canvas,scene,spec.soma);
   if(!painter)return null;
   function pick(point,project){
    let hit=null,depth=-Infinity,membrane=null,membraneDepth=-Infinity;

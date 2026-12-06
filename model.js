@@ -1,9 +1,37 @@
 // Small, deliberately inspectable models. No Qwen weights are used.
 const Lab = (() => {
   const dot = (a,b) => a.reduce((s,x,i) => s+x*b[i],0);
-  const neuron = (weights, signals) => dot(weights,signals); // identity activation
-  function muteMiddle(w){
-    return w[0]>0 && w[1]===0 && w[2]<0;
+  const neuronControls = {inputs:[-9,9,1],w:[-5,5,1],threshold:[-25,25,0],gain:[-9,9,1]};
+  function thresholdNeuron(weights, inputs, threshold, gain){
+    const sum=dot(weights,inputs);
+    const gate=Number(sum>=threshold);
+    return {sum,gate,output:gate*gain};
+  }
+  function neuronGoals({inputs,w,threshold,gain}){
+    return [inputs[0]>0,inputs[1]===0,inputs[2]<0,threshold===5,gain===6,
+      thresholdNeuron(w,inputs,5,6).gate===1];
+  }
+  // Each row has five input weights, a threshold, and an output multiplier.
+  const denseLayers = [
+    [[1,1,-1,1,1,5,2],[-1,2,1,1,1,-1,3],[1,-1,2,1,1,2,4],
+     [1,1,1,-2,1,3,5],[-1,1,1,1,2,0,1]],
+    [[1,1,1,1,-1,6,4],[2,-1,1,-1,2,3,2],[1,1,1,1,1,5,6],
+     [-1,2,1,1,-1,5,3],[1,1,-1,1,1,4,5]],
+    [[1,1,1,1,1,7,5],[-1,2,1,1,1,6,3],[1,1,1,-1,-1,3,8],
+     [1,-1,1,2,1,6,2],[-1,1,-1,1,2,1,4]]
+  ];
+  function denseNetwork(inputs, configured){
+    const values=[];
+    let previous=inputs;
+    for(const [layer,neurons] of denseLayers.entries()){
+      previous=neurons.map((row,index)=>{
+        const {weights,threshold,gain}=layer===1&&index===2&&configured?
+          configured:{weights:row.slice(0,5),threshold:row[5],gain:row[6]};
+        return thresholdNeuron(weights,previous,threshold,gain).output;
+      });
+      values.push(previous);
+    }
+    return values;
   }
   const synapticGain = [.19,.32,.49,.25,.38];
   const synapticLevel = (level,elapsed) => level*Math.exp(-Math.max(0,elapsed)/1750);
@@ -40,6 +68,7 @@ const Lab = (() => {
     return [];
   }
   const buses=(i,revision)=>[(i+revision)%3+1,(i+revision+1)%3+1,(i+revision+2)%3+1];
-  return {neuron,muteMiddle,synapticLevel,stimulate,contexts,next,predict,train,choices,buses};
+  return {neuronControls,thresholdNeuron,neuronGoals,denseNetwork,synapticLevel,stimulate,
+    contexts,next,predict,train,choices,buses};
 })();
 if(typeof module!=='undefined')module.exports=Lab;
