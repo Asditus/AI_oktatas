@@ -117,9 +117,9 @@ function answerButton(id,index,label){
  const a=s.q[id]||{};
  return button(label,'answer',id+'-'+index,a.pick===index?(a.ok?'right':'wrong'):'',a.ok?'aria-disabled="true"':'');
 }
-const quiz=id=>{
+const quiz=(id,label=id==='layers'?'Extra ellenőrzés':'Ellenőrzés')=>{
  const [q,opts]=questions(s)[id], a=s.q[id]||{};
- return `<section class="quiz" id="q-${id}"><div class="tag">Ellenőrzés ${a.ok?' · ✓':''}</div>
+ return `<section class="quiz" id="q-${id}"><div class="tag">${label} ${a.ok?' · ✓':''}</div>
  <h3>${q}</h3><div class="options">${opts.map((o,i)=>answerButton(id,i,'<b>'+String.fromCharCode(65+i)+'</b>'+o)).join('')}</div>
  ${feedback(id)}
  </section>`;
@@ -284,11 +284,15 @@ function networkActivity(state){
  state.sideInputs??=[[1,-1,0,1,0],[0,1,1,-1,0]];
  state.networkLane??=1;
  const bridge=chapter=>`<div class="neuron-bridge" data-bridge="${chapter}" aria-hidden="true"></div>`;
+ const planes=`<div class="neuron-planes" role="group" aria-label="Bemenetek és kimenetek síkja" hidden>
+  <span>Bemeneti sík</span>${tabs(['Hátsó','Középső','Elülső'],'lane',state.networkLane)}
+ </div>`;
  return `<div class="neuron-story" data-scene="bio">
  <div class="neuron-stage">
   <div class="neuron-backdrop" aria-hidden="true"></div>
+  <div class="neuron-stage-content">
   <div class="neuron-experiment bio-section" id="biological-neuron" data-phase="idle">${bioViewer()}</div>
-  <div class="neuron-experiment" id="digital-neuron" inert>${NeuronDiagram.markup()}</div>
+  <div class="neuron-experiment" id="digital-neuron" inert>${NeuronDiagram.markup(planes)}</div>
   <div class="neuron-scan" aria-hidden="true"></div>
   <div class="neuron-experiment qwen-frame" id="qwen-neuron" inert>
    <canvas id="qwen-scene" tabindex="0" aria-label="A Qwen 24 blokkja 3D-ben. Nyilakkal forgatható. A blokkot kattintással vagy a csúszkával választhatod ki."></canvas>
@@ -298,36 +302,40 @@ function networkActivity(state){
     <button type="button" data-camera="home" aria-label="Qwen alapnézete">↺</button>
    </div>
   </div>
+  </div>
  </div>
  <div class="neuron-reading">
- <section class="neuron-chapter" aria-labelledby="bio-title">
+ <section class="neuron-chapter" data-neuron-chapter="bio" aria-labelledby="bio-title">
  <div class="neuron-panel-text">
-  <h2 id="bio-title">Válts ki egy idegi jelet!</h2>
+  <h2 id="bio-title" tabindex="-1">Válts ki egy idegi jelet!</h2>
   <p>Az emberi agyban többek között idegsejtek, más néven neuronok vannak. A neuronok kapcsolatain jelek érkeznek. Ha a beérkező hatások együtt elérik a küszöböt, az idegsejt elektromos jelet indít. Ezt akciós potenciálnak hívjuk. Gondolkodáskor sok idegsejt működik együtt.</p>
   <p><strong>Kattints egy dendrit végére, például a C pontra!</strong> Több gyors kattintással válthatsz ki tüzelést. Kattints az ábra részeire, hogy megtudd a nevüket és a szerepüket. Az áttetsző sejttesten át a sejtmagot is kiválaszthatod.</p>
   <details><summary>Mi történik az elágazás után?</summary><p>A jel végigfut az axon két ágán. A végződéseknél a szinapszison át kémiai jel jut a következő sejtekhez. A felső sejt a kapott hatástól tüzel, az alsó sejt a küszöb alatt marad. A fény a jel útját mutatja.</p></details>
   <details><summary>A 3D-s idegsejt forrása</summary><p>A dendritfa a NeuroMorpho.Org <a href="https://neuromorpho.org/neuron_info.jsp?neuron_name=04a_pyramidal4aACC">NMO_01051</a> emberi piramissejt-rekonstrukciójára épül. Az ábrán a dendritágak arányait a láthatósághoz igazítottuk. A sejttest áttetszősége, a színek, az axon és a felvillanás az oktatást szolgáló szemléltető elemek.</p></details>
  </div>
- <div class="neuron-panel-text neuron-checkpoint">${quiz('bioSignal')}
+ <div class="neuron-panel-text neuron-checkpoint" data-bio-check hidden>${quiz('bioSignal')}
   <p data-bio-gate role="status"></p>
   <button type="button" class="primary" data-neuron-go="digital" hidden>Tovább a digitális neuronhoz ↓</button>
  </div></section>
  <div data-after-bio hidden>
  ${bridge('digital')}
- <section class="neuron-chapter" data-neuron-chapter="digital" aria-labelledby="digital-title">
+ <section class="neuron-chapter" data-neuron-chapter="digital" aria-labelledby="digital-title" inert>
  <div class="neuron-panel-text">
  <h2 id="digital-title" tabindex="-1">Állítsd be a neuront!</h2>
  <p>Az A–E értékek kívülről érkeznek a neuronba. A neuron megszorozza őket a súlyokkal, majd összeadja az öt szorzatot.</p>
  <p>Az összeg két ágon jut a szorzóhoz. Az egyik maga az összeg, a másik a <strong>≥ 0</strong> kapu eredménye. A kapu negatív összegnél 0-t, egyébként 1-et ad. Ez a <strong>ReLU</strong>.</p>
- <p><strong>A legyen pozitív, B nulla, C negatív.</strong> A nyilakkal állítsd be a bemeneteket és a súlyokat úgy, hogy a kimenet <strong>6</strong> legyen.</p>
+  <p><strong>A legyen pozitív, B nulla, C negatív.</strong> Állítsd be a bemeneteket és a súlyokat úgy, hogy a kimenet <strong>6</strong> legyen.</p>
  <p class="neuron-task-status" data-digital-gate role="status"></p>
- <button type="button" class="primary" data-neuron-go="network" hidden>Tovább a hálóhoz ↓</button>
  </div>
- <div class="neuron-panel-text neuron-checkpoint">${quiz('reluSignal')}</div>
+ <div class="neuron-panel-text neuron-checkpoint" data-digital-check hidden>
+  ${quiz('reluSignal')}
+  <p data-relu-gate hidden>Most már továbbgörgethetsz.</p>
+  <button type="button" class="primary" data-neuron-go="network" hidden>Tovább a hálóhoz ↓</button>
+ </div>
  </section>
  <div data-after-digital hidden>
  ${bridge('network')}
- <section class="neuron-chapter" data-neuron-chapter="network" aria-labelledby="network-title">
+ <section class="neuron-chapter" data-neuron-chapter="network" aria-labelledby="network-title" inert>
  <div class="neuron-panel-text">
   <h2 id="network-title" tabindex="-1">Öt számból öt másik</h2>
   <p>A fekete dobozban kiszámolt jel öt ágon jut a következő neuronokhoz.</p>
@@ -338,19 +346,16 @@ function networkActivity(state){
   <button type="button" data-neuron-go="wide">Bővítsd a hálót ↓</button>
  </div></section>
  ${bridge('wide')}
- <section class="neuron-chapter" data-neuron-chapter="wide" aria-labelledby="wide-title">
+ <section class="neuron-chapter" data-neuron-chapter="wide" aria-labelledby="wide-title" inert>
  <div class="neuron-panel-text">
   <h2 id="wide-title" tabindex="-1">Három réteg, rétegenként 5 × 3</h2>
   <p>A háló mélysége <strong>3 réteg</strong>. Mindegyik téglalap 5 × 3 neuront fog össze. Kattints egy rétegre a mérete kiemeléséhez!</p>
   <p>A középső, <strong>rejtett réteg</strong> a háló belsejében számol. A 15 értéke a következő réteg 15 neuronjához jut.</p>
-  <p>Válassz bemeneti síkot, és állítsd az öt értékét. A háló 15 bemenetből 15 kimenetet számol.</p>
-  <div class="neuron-planes" role="group" aria-label="A háló síkja">
-   ${tabs(['Hátsó','Középső','Elülső'],'lane',state.networkLane)}
-  </div>
+  <p>A háló 15 bemenetből 15 kimenetet számol. Az ábra alatt válassz síkot, és állítsd az öt kiemelt bemenetet.</p>
   <button type="button" data-neuron-go="qwen">Tovább a Qwenhez ↓</button>
  </div></section>
  ${bridge('qwen')}
- <section class="neuron-chapter neuron-chapter-qwen" data-neuron-chapter="qwen" aria-labelledby="qwen-title">
+ <section class="neuron-chapter neuron-chapter-qwen" data-neuron-chapter="qwen" aria-labelledby="qwen-title" inert>
   <div class="neuron-panel-text">${qwen()}</div>
   <div class="neuron-panel-text neuron-checkpoint">${quiz('layers')}</div>
  </section>
@@ -380,21 +385,28 @@ function updateNeuronAccess(){
  const story=$('.neuron-story');
  const bioDone=Boolean(story&&s.bioFired&&solved('bioSignal'));
  const remaining=story?captureNeuron(s):-1;
- const digitalDone=Boolean(bioDone&&s.configured);
+ const digitalDone=Boolean(bioDone&&s.configured&&solved('reluSignal'));
  $('#main').classList.toggle('neuron-pending',Boolean(story&&!digitalDone));
  if(!story)return;
  NeuronStory.values(s);
+ const last=digitalDone?'qwen':bioDone?'digital':'bio';
+ story.querySelectorAll('[data-neuron-chapter]').forEach(chapter=>{
+  chapter.toggleAttribute('data-last-chapter',chapter.dataset.neuronChapter===last);
+ });
+ $('[data-bio-check]').hidden=!s.bioFired;
  $('[data-after-bio]').hidden=!bioDone;
  $('[data-neuron-go=digital]').hidden=!bioDone;
  $('[data-bio-gate]').textContent=bioDone?'Most már továbbgörgethetsz.':
   s.bioFired?'Válaszolj az ellenőrző kérdésre a folytatáshoz.':'A folytatáshoz válts ki egy idegi jelet, és válaszolj a kérdésre.';
  const hints=['Növeld A bemenetét, amíg pozitív lesz.','Vidd B bemenetét nullára.',
   'Csökkentsd C bemenetét, amíg negatív lesz.','Állítsd a súlyozott összeget pontosan 6-ra.'];
- const status=remaining<0?'Sikerült! Görgess tovább.':
-  digitalDone?'A háló megőrizte az utolsó sikeres beállításodat. '+hints[remaining]:hints[remaining];
+ const status=remaining<0?'Sikerült! Görgess az ellenőrző kérdéshez.':
+  s.configured?'A háló az utolsó sikeres beállítás súlyait használja. '+hints[remaining]:hints[remaining];
  const gate=$('[data-digital-gate]');
  if(gate.textContent!==status)gate.textContent=status;
  gate.classList.toggle('good',remaining<0);
+ $('[data-digital-check]').hidden=!s.configured;
+ $('[data-relu-gate]').hidden=!digitalDone;
  $('[data-neuron-go=network]').hidden=!digitalDone;
  $('[data-after-digital]').hidden=!digitalDone;
  if(s.configured)$('[data-neuron-config]').textContent=
@@ -584,6 +596,7 @@ function editorialActivity(s){
 }
 function jump(id){
  const target=$('#q-'+id);
+ if(NeuronStory.reveal(target))return;
  target?.scrollIntoView({block:'start'});
  target?.querySelector('button')?.focus({preventScroll:true});
 }

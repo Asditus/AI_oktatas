@@ -36,7 +36,7 @@ const Architecture = (() => {
    const color=name=>style.getPropertyValue('--qwen-'+name).trim();
    const cx=Math.cos(view.yaw), sx=Math.sin(view.yaw);
    const cy=Math.cos(view.pitch), sy=Math.sin(view.pitch);
-   const scale=Math.min(width/11.9,height/5.6)*view.zoom;
+   const scale=Math.min(width/11.9,height/5.6,80)*view.zoom;
    function project(x,y,z){
     const rx=cx*x+sx*z;
     const rz=cx*z-sx*x;

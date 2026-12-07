@@ -16,11 +16,11 @@ const NeuronStory=(()=>{
   if(!root)return;
 
   const stage=root.querySelector('.neuron-stage');
-  const backdrop=root.querySelector('.neuron-backdrop');
   const human=root.querySelector('#biological-neuron');
   const qwen=root.querySelector('#qwen-neuron');
   const bridges=[...root.querySelectorAll('.neuron-bridge')];
   const reading=root.querySelector('.neuron-reading');
+  const panels=[...reading.querySelectorAll('[data-neuron-chapter]')];
   const events=new AbortController();
   const options={signal:events.signal};
   const diagram=NeuronDiagram.mount(root.querySelector('#digital-neuron'),onStep,options);
@@ -30,7 +30,7 @@ const NeuronStory=(()=>{
   let frame=0,previous=null,focusChapter='';
 
   function anchor(){
-   return (parseFloat(getComputedStyle(stage).top)||0)+(narrow.matches?backdrop.offsetHeight:0);
+   return (parseFloat(getComputedStyle(stage).top)||0)+(narrow.matches?stage.offsetHeight:0);
   }
   function update(){
    frame=0;
@@ -46,18 +46,21 @@ const NeuronStory=(()=>{
     }
     index++;
    }
-   if(previous?.index===index&&previous.travel===travel)return;
    const chapter=chapters[index];
    const phase=travel?'transition':chapter;
+   if(previous?.index===index&&previous.travel===travel)return;
    if(previous&&!previous.travel&&(index!==previous.index||travel)){
     const departing=chapters[previous.index];
     poses[departing]=cameraFor(departing).pose();
    }
-   root.dataset.scene=phase;
+   if(previous?.phase!==phase){
+    root.dataset.scene=phase;
+    human.inert=phase!=='bio';
+    qwen.inert=phase!=='qwen';
+    panels.forEach(panel=>{panel.inert=panel.dataset.neuronChapter!==phase;});
+    diagram.activate(phase);
+   }
    root.dataset.transition=travel?chapters[index+1]:'';
-   human.inert=phase!=='bio';
-   qwen.inert=phase!=='qwen';
-   diagram.activate(phase);
 
    if(travel){
     const incoming=chapters[index+1];
@@ -81,12 +84,12 @@ const NeuronStory=(()=>{
    const scanning=travel>0&&index===0;
    root.style.setProperty('--scan',`calc(${morph} * (100% - var(--neuron-rail) + 70px) - 35px)`);
    root.style.setProperty('--scan-light',String(scanning?Math.sin(morph*Math.PI):0));
-   diagram.paint(progress,scanning?NeuronScenes.correspondence():undefined);
+   diagram.paint(progress,scanning?NeuronScenes.correspondence():undefined,previous?.phase!==phase);
    const expansion=clamp(progress-3);
    qwen.style.opacity=String(ease(clamp((expansion-.14)/.74)));
    qwen.style.visibility=expansion>.14?'visible':'hidden';
    Architecture.reveal(expansion);
-   previous={index,travel};
+   previous={index,travel,phase};
    if(phase===focusChapter){
     root.querySelector(`[data-neuron-chapter="${phase}"] h2`).focus({preventScroll:true});
     focusChapter='';
@@ -95,12 +98,18 @@ const NeuronStory=(()=>{
   function refresh(){
    if(!frame)frame=requestAnimationFrame(update);
   }
+  function reveal(target){
+   window.scrollBy({top:target.getBoundingClientRect().top-anchor()-14,behavior:'instant'});
+   cancelAnimationFrame(frame);
+   update();
+   target.querySelector('button')?.focus({preventScroll:true});
+  }
   reading.addEventListener('click',e=>{
    const go=e.target.closest('[data-neuron-go]');
    if(!go)return;
    const chapter=go.dataset.neuronGo;
    const bridge=bridges[chapters.indexOf(chapter)-1];
-   const distance=bridge.getBoundingClientRect().bottom-anchor()+2;
+   const distance=bridge.getBoundingClientRect().bottom-anchor()+1;
    focusChapter=chapter;
    window.scrollBy({top:distance,behavior:reduced.matches?'auto':'smooth'});
    if(root.dataset.scene===chapter){
@@ -113,7 +122,7 @@ const NeuronStory=(()=>{
   reduced.addEventListener('change',refresh,options);
   const resize=new ResizeObserver(refresh);
   resize.observe(reading);
-  mounted={root,refresh,values:diagram.values,redraw:diagram.redraw,dispose(){
+  mounted={root,refresh,reveal,values:diagram.values,redraw:diagram.redraw,dispose(){
    events.abort();
    resize.disconnect();
    diagram.dispose();
@@ -121,5 +130,10 @@ const NeuronStory=(()=>{
   }};
   refresh();
  }
- return {mount,refresh(){mounted?.refresh();},values(state){mounted?.values(state);},redraw(){mounted?.redraw();}};
+ return {mount,refresh(){mounted?.refresh();},values(state){mounted?.values(state);},redraw(){mounted?.redraw();},
+  reveal(target){
+   if(!target||!mounted?.root.contains(target))return false;
+   mounted.reveal(target);
+   return true;
+  }};
 })();

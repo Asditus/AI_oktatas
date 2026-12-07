@@ -55,7 +55,13 @@ async function run(){
  const {chromium}=require('playwright');
  const browser=await chromium.launch({channel:process.env.CHANNEL||undefined});
  const url=process.env.TEACHAI_TEST_URL||require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href;
- const step=(page,field,index,delta)=>page.locator(`[data-step="${field}"][data-index="${index}"][data-delta="${delta}"]`).click();
+ const step=async(page,field,index,delta)=>{
+  const editor=page.locator('.diagram-editor');
+  if(await editor.isVisible()){
+   await editor.getByRole('combobox').selectOption(`${field==='networkInputs'?'inputs':field}-${index}`);
+   await editor.locator(`[data-edit-step="${delta}"]`).click();
+  }else await page.locator(`[data-step="${field}"][data-index="${index}"][data-delta="${delta}"]`).click();
+ };
  const value=(page,field,index=0)=>page.locator(`[data-value="${field}-${index}"]`);
  const configure=async page=>{
   await step(page,'inputs',0,1);
@@ -66,7 +72,7 @@ async function run(){
  };
  const bioPosition=(visual,part)=>visual.evaluate((el,part)=>{
   const frame=el.parentElement.querySelector('.neuron-frame');
-  const scale=Math.min(frame.clientWidth/10.35,frame.clientHeight/4.7)*.88;
+  const scale=Math.min(frame.clientWidth/10.35,frame.clientHeight/4.7,92)*.88;
   const [x,y]=part==='nucleus'?[-2.033,.034]:[-1.737,.026];
   return {x:frame.offsetLeft+frame.clientWidth/2+x*scale,y:frame.offsetTop+frame.clientHeight/2+y*scale};
  },part);
@@ -224,7 +230,7 @@ async function run(){
   assert.equal(await software.locator('.bio-label h3').innerText(),'Sejtmag');
   assert.equal(await fallback.locator('#digital-neuron [data-step=w]').count(),10);
   await fallback.close();
-  const animation=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'no-preference'});
+  const animation=await browser.newPage({viewport:{width:2560,height:1440},colorScheme:'dark',reducedMotion:'no-preference'});
   await animation.goto(url+'#kezdes');
   await animation.locator('a[data-module=folytatas]').click();
   await animation.locator('.card-transition[data-phase=flip]').waitFor({state:'visible'});
@@ -235,11 +241,21 @@ async function run(){
   await animation.goBack();
   await animation.locator('.module-map').waitFor({state:'visible'});
   await animation.goto(url+'#modul/jel-utja');
+  assert.equal(await animation.locator('html').getAttribute('data-theme'),'dark');
   const biological=animation.locator('#biological-neuron');
   const visual=biological.locator('.neuron-geometry');
   const story=animation.locator('.neuron-story');
   const stage=story.locator('.neuron-stage');
   const bridge=story.locator('[data-bridge=digital]');
+  const chapter=phase=>story.locator(`[data-neuron-chapter="${phase}"]`);
+  const checkActive=async phase=>{
+   await story.and(animation.locator(`[data-scene="${phase}"]`)).waitFor();
+   assert.equal(await story.locator('[data-neuron-chapter]:not([inert])').count(),1);
+   assert(!(await chapter(phase).evaluate(el=>el.inert)));
+   const title=await chapter(phase).locator('h2').boundingBox();
+   assert(title.y>=69&&title.y+title.height<1440,'chapter title should be readable after the transition');
+   if(process.env.SHOTS)await animation.screenshot({path:`.work/lesson-2560-dark-${phase}.png`});
+  };
   const scrollBridge=(progress,chapter='digital')=>story.locator(`[data-bridge="${chapter}"]`).evaluate((el,progress)=>{
    const stage=document.querySelector('.neuron-stage');
    scrollBy(0,el.getBoundingClientRect().top-parseFloat(getComputedStyle(stage).top)+el.clientHeight*progress);
@@ -248,10 +264,12 @@ async function run(){
   const pinned=await stage.boundingBox();
   await animation.evaluate(()=>scrollBy(0,150));
   assert.equal((await stage.boundingBox()).y,pinned.y);
-  assert.equal(pinned.width,1280);
+  assert.equal(pinned.width,2560);
+  assert.equal((await stage.locator('.neuron-stage-content').boundingBox()).width,1660);
   await animation.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
   assert.equal(await story.getAttribute('data-scene'),'bio');
   assert(!(await bridge.isVisible()));
+  assert(!(await animation.locator('#q-bioSignal').isVisible()));
   assert(!(await animation.getByRole('button',{name:'C súly növelése'}).isVisible()));
   const surface=await visual.evaluate(el=>el.toDataURL());
   await visual.press('ArrowRight');
@@ -326,10 +344,11 @@ async function run(){
   assert.notEqual(await leader.getAttribute('d'),customLine);
   await scrollBridge(.62);
   await animation.waitForFunction(()=>Number(document.querySelector('.neuron-story').style.getPropertyValue('--scan-light'))>.2);
+  assert(!(await chapter('digital').isVisible()));
   assert.notEqual(await biological.evaluate(el=>getComputedStyle(el).maskImage),'none');
   assert.equal(await biological.getAttribute('data-zoom'),'1.00');
   await scrollBridge(1.05);
-  await story.and(animation.locator('[data-scene=digital]')).waitFor();
+  await checkActive('digital');
   const digital=animation.locator('#digital-neuron');
   const digitalVisual=digital.locator('.diagram-viewport');
   const canvas=digital.locator('.diagram-canvas');
@@ -337,6 +356,8 @@ async function run(){
   const homePitch=await digital.getAttribute('data-pitch');
   await configure(animation);
   assert.equal(await value(animation,'sum').textContent(),'6');
+  assert(!(await animation.locator('[data-bridge=network]').isVisible()));
+  await animation.locator('[data-v=reluSignal-1]').click();
   const background=await stage.locator('.neuron-backdrop').evaluate(el=>getComputedStyle(el).backgroundImage);
   const firstView=await canvas.evaluate(el=>el.toDataURL());
   for(let i=0;i<23;i++)await digitalVisual.press('ArrowRight');
@@ -358,10 +379,11 @@ async function run(){
   assert.equal(await digital.getAttribute('data-pitch'),homePitch);
   assert.equal(await digital.getAttribute('data-zoom'),'1.00');
   assert(await digital.evaluate(el=>el.inert));
+  assert(!(await chapter('network').isVisible()));
   await scrollBridge(.66,'network');
   await animation.waitForFunction(()=>document.querySelector('#digital-neuron').dataset.fanout==='0');
   await scrollBridge(1.05,'network');
-  await story.and(animation.locator('[data-scene=network]')).waitFor();
+  await checkActive('network');
   assert.equal(await stage.locator('.neuron-backdrop').evaluate(el=>getComputedStyle(el).backgroundImage),background);
   for(let i=0;i<22;i++)await digitalVisual.press('ArrowLeft');
   assert(Number(await digital.getAttribute('data-yaw'))<-Math.PI);
@@ -370,12 +392,16 @@ async function run(){
   await animation.waitForFunction(()=>document.querySelector('#digital-neuron').dataset.depth==='3');
   assert.equal(await digital.getAttribute('data-zoom'),'1.00');
   await scrollBridge(1.05,'wide');
-  await story.and(animation.locator('[data-scene=wide]')).waitFor();
+  await checkActive('wide');
+  const terminalRows=await story.locator('.diagram-network-io [data-control]').evaluateAll(nodes=>
+   nodes.map(node=>({y:parseFloat(node.style.top),hidden:node.hidden})));
+  assert(terminalRows.every(node=>!node.hidden));
+  assert(Math.max(...terminalRows.map(node=>node.y))-Math.min(...terminalRows.map(node=>node.y))<550);
   await scrollBridge(.59,'qwen');
   await animation.waitForFunction(()=>Number(document.querySelector('#qwen-neuron').style.opacity)>.1);
   assert(await animation.locator('#qwen-neuron').evaluate(el=>el.inert));
   await scrollBridge(1.05,'qwen');
-  await story.and(animation.locator('[data-scene=qwen]')).waitFor();
+  await checkActive('qwen');
   await scrollBridge(-.1);
   await story.and(animation.locator('[data-scene=bio]')).waitFor();
   assert.equal(Number(await biological.getAttribute('data-zoom')),customZoom);
@@ -387,8 +413,12 @@ async function run(){
   assert.equal(await legacy.evaluate(()=>count()),1);
   assert.equal(await legacy.evaluate(()=>location.hash),'#modul/folytatas');
   await legacy.close();
-  for(const width of [1280,360,320]){
-   const p=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
+  for(const width of [1280,390,320]){
+   const p=await browser.newPage({
+    viewport:{width,height:width===320?568:850},
+    colorScheme:width===1280?'light':'dark',
+    hasTouch:width<820,reducedMotion:'reduce'
+   });
    p.setDefaultTimeout(3000);
    const errors=[];
    p.on('pageerror',e=>errors.push(e.message));

@@ -22,7 +22,7 @@ const NeuronProjection=(()=>{
    }
    ctx.setTransform(dpr,0,0,dpr,0,0);
    ctx.clearRect(0,0,w,h);
-   const unit=Math.min(w/12.8,h/7.6)*fit;
+   const unit=Math.min(w/12.8,h/7.6,83)*fit;
    const scale=unit*zoom;
    const focus=24;
    const cx=Math.cos(yaw),sx=Math.sin(yaw),cy=Math.cos(pitch),sy=Math.sin(pitch);
