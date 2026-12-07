@@ -21,20 +21,19 @@ const Lab = (() => {
       return (Math.imul(seed^(seed>>>16),0x45d9f3b)>>>0)%7-3;
     });
   }
+  function denseWeights(layer,index,inputCount,configured){
+    const planes=inputCount/5,plane=Math.floor(index/5),rowIndex=index%5;
+    const row=denseLayers[layer][rowIndex];
+    const learned=plane===Math.floor(planes/2)&&layer===0&&rowIndex===2;
+    const weights=learned&&configured?configured.weights:row;
+    return Array.from({length:planes},(_,source)=>source===plane?weights:
+      row.map((_,channel)=>(rowIndex*3+channel+plane+source+layer)%4<2?-1:1)).flat();
+  }
   function denseNetwork(inputs, configured, layerCount=3){
-    const depth=inputs.length===15?3:1;
     const values=[];
     let previous=inputs;
-    for(const [layer,neurons] of denseLayers.slice(0,layerCount).entries()){
-      previous=Array.from({length:depth},(_,plane)=>neurons.map((row,index)=>{
-        const middle=plane===Math.floor(depth/2)&&layer===0&&index===2;
-        const weights=middle&&configured?configured.weights:row;
-        const incoming=Array.from({length:depth},(_,source)=>{
-          if(source===plane)return weights;
-          return row.map((_,channel)=>(index*3+channel+plane+source+layer)%4<2?-1:1);
-        }).flat();
-        return reluNeuron(incoming,previous).output;
-      })).flat();
+    for(let layer=0;layer<layerCount;layer++){
+      previous=previous.map((_,index)=>reluNeuron(denseWeights(layer,index,inputs.length,configured),previous).output);
       values.push(previous);
     }
     return values;
@@ -74,7 +73,7 @@ const Lab = (() => {
     return [];
   }
   const buses=(i,revision)=>[(i+revision)%3+1,(i+revision+1)%3+1,(i+revision+2)%3+1];
-  return {unitInputs,neuronControls,neuronTarget,reluNeuron,wideSample,denseNetwork,synapticLevel,stimulate,
+  return {unitInputs,neuronControls,neuronTarget,reluNeuron,wideSample,denseNetwork,denseWeights,synapticLevel,stimulate,
     contexts,next,predict,train,choices,buses};
 })();
 if(typeof module!=='undefined')module.exports=Lab;

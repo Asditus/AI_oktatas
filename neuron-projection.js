@@ -126,6 +126,29 @@ const NeuronProjection=(()=>{
     surface(points,fill,edge,alpha,edgeAlpha);
     return points;
    }
+   function fog(x,y,z,tone,alpha,offset=0){
+    const vertices=[[x,-y,offset-z],[x,y,offset-z],[x,y,offset+z],[x,-y,offset+z]];
+    const points=vertices.map(project);
+    if(alpha<=0)return points;
+    const [a,b]=[project([x,y,offset]),project([x,-y,offset])];
+    const sheet=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+    sheet.addColorStop(0,'transparent');
+    sheet.addColorStop(.21,tone);
+    sheet.addColorStop(.77,tone);
+    sheet.addColorStop(1,'transparent');
+    surface(points,sheet,null,alpha*.22);
+    // Broad overlapping gradients soften the sheet without marking individual neurons.
+    const columns=z>1?3:1;
+    for(let i=0;i<columns*13;i++){
+     const row=i%13,column=Math.floor(i/13)-(columns-1)/2;
+     const point=project([x+.05*Math.sin(i*2.35),y*(row/6-1)*.92,offset+z*(column*.64+.07*Math.cos(i*3.1))]);
+     const r=(.78+.17*Math.sin(i*3.71)+z*.16)*point.size;
+     const fill=ctx.createRadialGradient(point.x,point.y,0,point.x,point.y,r);
+     fill.addColorStop(0,tone);fill.addColorStop(1,'transparent');
+     surfaces.push({point,r,fill,alpha:alpha*.30,distance:point.depth});
+    }
+    return points;
+   }
    function ball(center,radius,material,alpha){
     if(alpha<=0)return;
     const point=project(center);
@@ -157,6 +180,10 @@ const NeuronProjection=(()=>{
      gradient.addColorStop(0,material.light);gradient.addColorStop(1,material.face);
      surface(points,gradient,material.rim,alpha);
     }
+    return {faces:[front,back,...front.map((p,i)=>{
+     const j=(i+1)%front.length;
+     return [p,front[j],back[j],back[i]];
+    })],depth:project(center).depth};
    }
    function text(center,thickness,lines,size,color,alpha=1){
     if(alpha<=0)return;
@@ -196,7 +223,7 @@ const NeuronProjection=(()=>{
     ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();
     ctx.globalAlpha=1;
    }
-   return {w,h,unit,facing,project,unproject,facePoint,line,plane,ball,slab,text,measure,finish,spark};
+   return {w,h,unit,facing,project,unproject,facePoint,line,plane,ball,slab,fog,text,measure,finish,spark};
   }
   return {frame};
  }

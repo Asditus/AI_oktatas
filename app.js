@@ -258,11 +258,10 @@ const reluParts=[
  ['Rögzített bemenet','Ebben a feladatban minden bemenet értéke 1. Az összeg ezért közvetlenül a súlyoktól függ.'],
  ['Kimenet','A neuron a pozitív összeget továbbadja. Nulla vagy negatív összegből 0 lesz.']
 ];
-const layerTitles=['Első réteg','Rejtett réteg','Utolsó réteg'];
+const layerTitles=['1. réteg','2. réteg · rejtett','3. réteg'];
 const layerDetails={
- network:['Az öt neuron egy réteget alkot. Mindegyik megkapja az öt bemenetet, és kiszámolja a saját kimenetét. A középső gömb a beállított súlyaidat használja.'],
  layered:[
-  'Az első réteg ugyanúgy számol, mint az egyrétegű háló. Az öt eredményét most a rejtett réteg kapja.',
+  'Öt neuront tartalmaz. Az öt bemenetből öt értéket számol, és ezeket a második rétegnek adja tovább.',
   'A rejtett réteg az első réteg eredményeiből számol. Saját eredményeit a következő réteg kapja meg, így azok a háló belsejében maradnak.',
   'Az utolsó réteg öt neuronjának eredménye adja a háló öt kimenetét.'
  ],
@@ -273,9 +272,17 @@ const layerDetails={
  ]
 };
 function explainNeuronPart(phase,index){
- if(index===3&&phase!=='digital')return ['Bemenet','Az első réteg minden neuronja megkapja mind az öt bemenet értékét.'];
- if(index===4&&phase!=='digital')return ['Kimenet','Az öt kimenetet az utolsó réteg öt neuronja számolja.'];
- if(phase==='network')return ['Neuronréteg',layerDetails.network[0]];
+ if(phase==='network'){
+  const weights=Lab.denseWeights(0,index,5,s.configured);
+  return [`${index+1}. neuron · 5 súly`,weights.map((weight,i)=>letters[i]+' × '+weight).join(' · ')];
+ }
+ if(phase==='networkIO')return index===3?['Bemenet','Mind az öt neuron megkapja ezt az értéket.']:
+  ['Kimenet','Mindegyik kimenet egy neuron eredménye.'];
+ if(phase==='layered'&&index===1&&!s.layeredObserved){
+  s.layeredObserved=true;
+  updateNeuronAccess();
+  save();
+ }
  return phase==='digital'?reluParts[index]:[layerTitles[index],layerDetails[phase][index]];
 }
 function neuronTask(phase,description,controls=''){
@@ -319,7 +326,7 @@ function bioViewer(){
 }
 function wideReadouts(){
  return `<div class="wide-readouts">
-  ${[['input','15 bemenet'],['value','15 kimenet']].map(([key,title])=>`
+  ${[['input','Bemenet · 5 × 3'],['value','Kimenet · 5 × 3']].map(([key,title])=>`
    <table><caption>${title}</caption>
     <thead><tr><td></td>${letters.map(letter=>`<th scope="col">${letter}</th>`).join('')}</tr></thead>
     <tbody>${['Hátsó','Középső','Elülső'].map((row,plane)=>`
@@ -344,7 +351,7 @@ function networkActivity(state){
   <p class="neuron-scene-title" aria-hidden="true">
    <span>Az emberi idegsejt</span><span>A digitális neuron</span>
    <span>A neurális háló</span><span>Úton a bonyolult hálók felé</span>
-   <span>Az 5 × 3-as háló</span><span>A Qwen felépítése</span>
+   <span>A térbeli háló</span><span>A Qwen felépítése</span>
   </p>
   <div class="neuron-experiment bio-section" id="biological-neuron" data-phase="idle">${bioViewer()}</div>
   <div class="neuron-experiment" id="digital-neuron" inert>${NeuronDiagram.markup()}</div>
@@ -383,7 +390,7 @@ function networkActivity(state){
  <div class="neuron-panel-text">
   <h2 id="digital-title" tabindex="-1">A digitális neuron</h2>
   <p>A digitális neuron az emberi idegsejt digitális modellje. A bemeneteket egy közös kimenetté alakítja. A súlyozott összeg akkor jut tovább, ha pozitív. Ha nulla vagy negatív, a kimenet 0.</p>
-  <p>A bemutatóban a bemenetek hullámokban érkeznek, és pozitív összegnél a kimeneti jel is hullámokban halad tovább. Az ábrán a fény balról jobbra követi a jel útját.</p>
+  <p>Kattints a korongokra a műveletek magyarázatáért! A vezetékek fölött az aktuális értékek látszanak. Az első súlymódosítás után a fény balról jobbra követi a jel útját.</p>
   ${ActivationCurves.reading()}
   ${neuronTask('digital','Mind az öt bemenet rögzített <strong>1</strong>. Kezdetben minden súly −1, így a kimenet 0. Állítsd be csak a súlyokat úgy, hogy a kimenet <strong>6</strong> legyen!')}
  </div>
@@ -395,9 +402,9 @@ function networkActivity(state){
  <div class="neuron-panel-text">
   <h2 id="network-title" tabindex="-1">A neurális háló</h2>
   <p>A digitális neuronok nem önmagukban érdekesek. Ezeket egymás mellé és egymás után helyezve hálózatokat, úgynevezett neurális hálókat kapunk. A neurális háló digitális neuronok összekapcsolt csoportja. Ez számok egy csoportját, jelen esetben 5 bemenő egész számot alakít át. Az eredménye 5 másik egész szám.</p>
-  <p>Itt egyetlen réteg van. Mind az öt gömb megkapja az öt bemenet értékét, és a saját súlyaival és ReLU-val kiszámít egy kimenetet.</p>
+  <p>Az öt bemenet mind az öt neuronhoz eljut. Minden gömb öt saját súllyal és ReLU-val számol ki egy kimenetet.</p>
   <details><summary>További olvasnivaló</summary><p>Egy neuron öt súlyt használ, így az öt neuron összesen 25 súllyal számol. A középső gömb az előző feladatban beállított súlyaidat használja.</p></details>
-  ${neuronTask('network','Állíts egy A–E bemeneten, és figyeld meg, hány kimenet változik! Kattints egy gömbre a réteg magyarázatáért.')}
+  ${neuronTask('network','Válassz két gömböt, és hasonlítsd össze az öt súlyukat! Módosíts egy A–E bemenetet, és figyeld meg a kimeneteket!')}
  </div>
  ${neuronCheckpoint('network','layered','Adj hozzá rétegeket')}
  </section>
@@ -406,12 +413,12 @@ function networkActivity(state){
  <section class="neuron-chapter" data-neuron-chapter="layered" aria-labelledby="layered-title" inert>
  <div class="neuron-panel-text">
   <h2 id="layered-title" tabindex="-1">Úton a bonyolult hálók felé</h2>
-  <p>Az egymás mellett számoló neuronok egy <strong>réteget</strong> alkotnak. Két további réteget kapcsoltunk az első után. Mindegyik réteg öt eredményt ad tovább. Az utolsó öt száma a háló kimenete.</p>
-  <p>A középső a <strong>rejtett réteg</strong>. Köztes eredményeit a következő réteg használja fel, ezért a bemenetek és kimenetek között kívülről nem olvashatók le.</p>
+  <p>Az egymás mellett számoló neuronok egy <strong>réteget</strong> alkotnak. Három réteg egymás után alakít át egy öt számból álló sorozatot öt másik számmá.</p>
+  <p>Két másodpercenként új bemenet érkezik. Kövesd a fényt a rétegeken át! Csak akkor jelenik meg az öt új kimenet, amikor a jel végigér.</p>
   <details><summary>További olvasnivaló</summary>
-  <p><strong>5 × 5 × 3 = 75 súly.</strong> Rétegenként öt neuron van, neurononként öt súllyal. A rétegekből három van.</p>
+  <p><strong>5 × 5 × 3 = 75 súly.</strong> Rétegenként öt neuron van, neurononként öt súllyal. A középső réteg számai belső értékek. A harmadik réteg ezeket használja a kimenetek kiszámításához.</p>
   </details>
-  ${neuronTask('layered','Kattints a középső réteg egyik neuronjára! Változtass egy bemeneten, majd kövesd a fényt a rejtett rétegen át a kimenetig.')}
+  ${neuronTask('layered','Kövesd egy új számsor útját a kimenetig. Kattints a középső felhőre, és keresd meg, miért hívjuk rejtett rétegnek!')}
  </div>
  ${neuronCheckpoint('layered','wide','Szélesítsd a hálót')}
  </section>
@@ -419,10 +426,10 @@ function networkActivity(state){
  ${bridge('wide')}
  <section class="neuron-chapter" data-neuron-chapter="wide" aria-labelledby="wide-title" inert>
  <div class="neuron-panel-text">
-  <h2 id="wide-title" tabindex="-1">Három réteg, rétegenként 5 × 3</h2>
-  <p>A háló mélysége <strong>3 réteg</strong>. Egy téglalap egy teljes réteget jelöl, öt sorral és három oszloppal. Középen a <strong>rejtett réteg</strong> számol.</p>
-  <p>A háló 15 egész számból 15 egész számot számol. A táblázatokban végigkövetheted, hogyan változnak a beérkező minták és a belőlük számolt kimenetek.</p>
-  <details><summary>További olvasnivaló</summary><p>Minden neuron megkapja az előző réteg mind a 15 értékét. Az összes kapcsolatot figyelembe vesszük a számításban. Az ábra néhány nyíllal jelzi a továbbítás irányát.</p></details>
+  <h2 id="wide-title" tabindex="-1">A térbeli háló</h2>
+  <p>A háló három rétege egyenként <strong>5 soros és 3 oszlopos</strong>. A bemenet és a kimenet is <strong>5 × 3</strong>, vagyis 15 egész számból áll.</p>
+  <p>A rétegek szélessége és száma szabadon választható. Ennél a hálónál minden réteg 15 neuronja fejenként 15 súlyt használ. Ez összesen <strong>15 × 15 × 3 = 675 paraméter</strong>.</p>
+  <details><summary>További olvasnivaló</summary><p>A három oszlop segít elrendezni a neuronokat az ábrán. Egy neuron a saját sorától és oszlopától függetlenül megkapja az előző réteg mind a 15 értékét. A bemenet elemeit ugyanilyen sorrendben olvassuk be.</p></details>
   ${neuronTask('wide','Nézz meg egy mintát, majd a <strong>Következő minta</strong> gombbal állítsd meg a sorozatot és lépj egyet előre! Keresd meg, mely kimenetek változtak.',wideReadouts())}
  </div>
  ${neuronCheckpoint('wide','qwen','Tovább a Qwenhez')}
@@ -446,8 +453,8 @@ function captureNeuron(state){
 function neuronTasks(state){
  return {
   bio:state.bioFired,digital:state.configured?.forUnitInputs,
-  network:state.networkChange,layered:state.layeredChange,wide:state.wideChange,
-  qwen:state.qwenEnds?.length===2
+  network:state.networkChange,layered:state.layeredObserved||state.layeredChange,wide:state.wideChange,
+  qwen:state.qwenEnds?.length===2&&(state.qwenComparedExamples?.length===2||state.q?.qwenBlocks?.ok)
  };
 }
 function outputChange(before,after){
@@ -473,9 +480,8 @@ function stepNeuron(field,index,delta,phase){
  const previous=current[index];
  const value=Math.max(min,Math.min(max,previous+delta));
  if(value===previous)return false;
- const task=phase==='network'?'networkChange':phase==='layered'?'layeredChange':null;
- const depth=phase==='network'?1:3;
- const outputs=()=>Lab.denseNetwork(current,s.configured,depth).at(-1);
+ const task=phase==='network'?'networkChange':null;
+ const outputs=()=>Lab.denseNetwork(current,s.configured,1)[0];
  const before=task&&!s[task]?outputs():null;
  current[index]=value;
  if(before)s[task]=outputChange(before,outputs());
@@ -517,24 +523,53 @@ function updateNeuronAccess(){
  setStatus('digital',output===Lab.neuronTarget?'Sikerült! A háló megőrizte a súlyokat.':
   tasks.digital?'A háló az utolsó sikeres súlybeállítást használja.':
   output<Lab.neuronTarget?'Növeld a súlyokat a 6-os kimenethez.':'Csökkents egy súlyt a 6-os kimenethez.');
- for(const phase of ['network','layered','wide']){
+ for(const phase of ['network','wide']){
   const change=tasks[phase];
   const difference=change?` (${change.before} helyett ${change.after})`:'';
   setStatus(phase,change?`A(z) ${change.number}. kimenet megváltozott${difference}.`:'');
  }
+ setStatus('layered',tasks.layered?'Megnézted a rejtett réteget. Görgess a kérdéshez!':'');
  const [seen]=s.qwenEnds??[];
- setStatus('qwen',tasks.qwen?'Megnézted mindkét blokkot. Görgess a kérdéshez!':
+ setStatus('qwen',tasks.qwen?'Megnézted a két blokkot és a folytatásokat. Görgess a kérdéshez!':
+  s.qwenEnds?.length===2?'Léptesd mindkét mondatkezdetet az eltérő folytatásig!':
   seen===1?'Most nézd meg az utolsó blokkot!':seen===24?'Most nézd meg az első blokkot!':'');
  NeuronStory.refresh();
 }
+// Original Qwen GGUF Q4_K_M, llama.cpp b13051, greedy decoding with the sentence as assistant prefix.
+const qwenExamples=[
+ ['Az ablakhoz fut','The cat ran to the window because',
+  [[432,' it'],[4829,' wanted'],[311,' to'],[1490,' see'],[279,' the'],[4889,' outside'],[1879,' world'],[13,'.'],[151645,'']]],
+ ['Elbújik az ágy alá','The cat hid under the bed because',
+  [[432,' it'],[572,' was'],[16575,' afraid'],[13,'.'],[151645,'']]]
+];
+function updateQwenExample(){
+ const box=$('.qwen-example');
+ const [,prefix,tokens]=qwenExamples[Number(box.querySelector('select').value)];
+ const count=Number(box.dataset.count??0);
+ const last=count?tokens[count-1]:null;
+ box.querySelector('[data-qwen-prefix]').textContent=prefix;
+ box.querySelector('[data-qwen-text]').textContent=tokens.slice(0,count).map(([,segment])=>segment).join('');
+ box.querySelector('[data-qwen-token]').textContent=last?
+  last[1]?`${count}. token · ${last[0]}`:'A modell befejezte a választ. Záró token · 151645.':'';
+ box.querySelector('[data-qwen-step]').disabled=count===tokens.length;
+}
 function qwen(){
  return `<h2 id="qwen-title" tabindex="-1">Qwen2.5-0.5B-Instruct</h2>
- <p>Ebben a nyelvi modellben a számok <strong>24 blokkon</strong> haladnak át. A blokk figyelmi része korábbi szövegrészekből gyűjt jeleket, a neurális része tovább alakítja az értékeket.</p>
- <details><summary>További olvasnivaló</summary><p>A blokk szerkezete 24-szer ismétlődik, blokkonként saját súlyokkal. A modell 896 számot használ egy szövegdarab belső ábrázolására. A figyelmi részben 14 lekérdezési fej és két kulcs–érték fej van. A neurális rész 4864 értékre bővíti a jeleket, majd visszaalakítja őket 896-ra.</p>
- <p>A térbeli méretek szemléltetők. <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json">A Qwen konfigurációja</a></p></details>
- ${neuronTask('qwen','Nyisd meg az <strong>első</strong> és az <strong>utolsó blokkot</strong>. Olvasd el, hová jutnak utánuk a jelek.',`
+ <p>Ahogy a térbeli hálóban, itt is számsorokat alakítanak át egymás után kapcsolt egységek. Egy token belső ábrázolása <strong>896 szám</strong>. Ezeket <strong>24 blokk</strong> dolgozza fel egymás után.</p>
+ <div class="qwen-widths" role="group" aria-label="A neurális rész bemenete 896, belső szélessége 4864, kimenete 896"><span>896</span><span>4864</span><span>896</span></div>
+ <p class="caption">A blokk neurális részének szélessége a bemenettől a kimenetig.</p>
+ <details><summary>További olvasnivaló</summary><p>A figyelmi rész korábbi tokenekből gyűjt jeleket. A neurális rész két 896 × 4864-es súlymátrixot használ a bővítéshez, és egy 4864 × 896-osat a visszaalakításhoz. A blokk kimenete így ismét 896 értékből áll. A végső vetítés ebből 151 936 pontszámot számol, egyet a modellszótár minden helyéhez.</p>
+ <p><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json">A Qwen konfigurációja</a></p></details>
+ ${neuronTask('qwen','Nyisd meg az első és az utolsó blokkot! Utána léptesd mindkét mondatkezdetet két tokenig. Mikor tér el a folytatás?',`
   <label class="block-picker">Blokk kiválasztása <output>${s.block||'–'} / 24</output><input id="block-range" type="range" min="1" max="24" value="${s.block||1}" aria-label="Qwen blokk"></label>
-  <div class="row">${button('Első blokk','block',1)}${button('Utolsó blokk','block',24)}</div>`)}`;
+  <div class="row">${button('Első blokk','block',1)}${button('Utolsó blokk','block',24)}</div>
+  <div class="qwen-example">
+   <p class="caption">A Qwen valódi, előre rögzített válaszai. A két angol mondat ugyanarról a macskáról indul.</p>
+   <label>Mondatkezdet <select id="qwen-example">${qwenExamples.map(([label],i)=>`<option value="${i}">${label}</option>`).join('')}</select></label>
+   <p lang="en"><span data-qwen-prefix>${qwenExamples[0][1]}</span><strong data-qwen-text></strong></p>
+   <div class="row"><button type="button" data-qwen-step>Következő token</button><button type="button" data-qwen-reset>Újrakezdés</button></div>
+   <p class="caption" data-qwen-token role="status"></p>
+  </div>`)}`;
 }
 
 const samples=Object.keys(TOKENS);
@@ -827,6 +862,22 @@ function act(a,v){
  $('#live').textContent=msg;
 }
 $('#main').addEventListener('click',e=>{
+ const example=e.target.closest('.qwen-example');
+ if(example&&e.target.closest('[data-qwen-step],[data-qwen-reset]')){
+  const index=Number(example.querySelector('select').value);
+  const step=e.target.closest('[data-qwen-step]');
+  const count=step?Number(example.dataset.count??0)+1:0;
+  example.dataset.count=String(count);
+  updateQwenExample();
+  if(step)Architecture.propagate();
+  if(count===2){
+   s.qwenComparedExamples??=[];
+   if(!s.qwenComparedExamples.includes(index))s.qwenComparedExamples.push(index);
+   updateNeuronAccess();
+   save();
+  }
+  return;
+ }
  const toggle=e.target.closest('.hero-toggle');
  if(toggle){
   const active=toggle.getAttribute('aria-pressed')!=='true';
@@ -923,6 +974,11 @@ $('#main').addEventListener('input',e=>{
  }
 });
 $('#main').addEventListener('change',e=>{
+ if(e.target.id==='qwen-example'){
+  e.target.closest('.qwen-example').dataset.count='0';
+  updateQwenExample();
+  return;
+ }
  if(e.target.id!=='block-range')return;
  act('block',e.target.value);
  $('#block-range').focus({preventScroll:true});

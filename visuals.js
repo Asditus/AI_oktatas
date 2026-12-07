@@ -11,6 +11,7 @@ const Architecture = (() => {
  let active;
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const plateCount=24;
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 
  function mount(canvas,selected,onSelect){
   if(active?.canvas===canvas)return;
@@ -24,7 +25,7 @@ const Architecture = (() => {
   const listeners=new AbortController();
   const options={signal:listeners.signal};
   const view={...home};
-  let polygons=[],drag,expansion=0;
+  let polygons=[],drag,expansion=0,signalAt=-Infinity,frameId=0;
   const resize=new ResizeObserver(draw);
   resize.observe(canvas);
 
@@ -34,6 +35,8 @@ const Architecture = (() => {
   }
 
   function draw(){
+   cancelAnimationFrame(frameId);
+   frameId=0;
    const {clientWidth:width,clientHeight:height}=canvas;
    if(!width||!height)return;
    const dpr=Math.min(devicePixelRatio,2);
@@ -54,6 +57,7 @@ const Architecture = (() => {
    }
    const widthFactor=.12+.88*expansion;
    const sizeFactor=.53+.47*expansion;
+   const travel=(performance.now()-signalAt)/890;
    const a=project(-5.65*widthFactor,0,0),b=project(5.65*widthFactor,0,0);
    ctx.strokeStyle=color('axis');
    ctx.setLineDash([4,5]);
@@ -70,8 +74,9 @@ const Architecture = (() => {
    polygons=[];
    for(const {points,x,index} of plates){
     const active=index===selected;
+    const glow=travel>=0&&travel<=1&&Math.abs(index/plateCount-travel)<.09;
     const gradient=ctx.createLinearGradient(points[1].x,points[1].y,points[3].x,points[3].y);
-    gradient.addColorStop(0,active?'#a7f1e4':color('light'));
+    gradient.addColorStop(0,glow?'#e7fff5':active?'#a7f1e4':color('light'));
     gradient.addColorStop(1,active?'#25817ddb':color('shade'));
     path(points);
     ctx.closePath();
@@ -90,12 +95,24 @@ const Architecture = (() => {
     }
     polygons.push({points,index});
    }
+   if(expansion>.8){
+    const x=5.06*widthFactor;
+    const start=project(-x,-1.43*sizeFactor,.9),end=project(x,-1.43*sizeFactor,.9);
+    ctx.strokeStyle=color('edge');
+    ctx.fillStyle=style.getPropertyValue('--ink');
+    ctx.lineWidth=1;
+    path([{x:start.x,y:start.y-5},start,end,{x:end.x,y:end.y-5}]);
+    ctx.stroke();
+    ctx.font='650 12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillText('24 blokk',(start.x+end.x)/2,(start.y+end.y)/2+7);
+   }
    if(!frame.inert&&selected){
     annotation.describe(selected+'. blokk',selected===plateCount?
-     'Az utolsó blokk jeleiből számolja ki a modell a következő szövegrész esélyeit.':
-     'A figyelem jeleket gyűjt a korábbi szövegrészekből. A neurális rész alakítja az értékeket, majd a következő blokkhoz továbbítja őket.');
+     'Az utolsó blokk 896 értékéből számolja ki a modell a következő szövegrész esélyeit.':
+     'A neurális rész 896 értéket kap, 4864-re bővíti, majd ismét 896-ra alakítja őket. Az értékeket a következő blokkhoz továbbítja.');
     annotation.place(project((selected-1-(plateCount-1)/2)*.44*widthFactor,0,0));
    }else annotation.place(null);
+   if(travel>=0&&travel<1&&!frame.inert)frameId=requestAnimationFrame(draw);
   }
 
   canvas.addEventListener('pointerdown',e=>{
@@ -156,7 +173,9 @@ const Architecture = (() => {
     draw();
    },options);
   });
-  active={canvas,draw,dispose(){resize.disconnect();listeners.abort();},
+  active={canvas,draw,propagate(){
+   if(!frame.inert&&!motion.matches){signalAt=performance.now();draw();}
+  },dispose(){resize.disconnect();listeners.abort();cancelAnimationFrame(frameId);},
    pose:()=>({...view}),
    restore(from=home,progress=1){
     drag=null;
@@ -178,6 +197,7 @@ const Architecture = (() => {
   pose(){return active?.pose();},
   restore(from,progress){active?.restore(from,progress);},
   select(block){active?.select(block);},
+  propagate(){active?.propagate();},
   reveal(progress){active?.reveal(progress);},
   refresh(){active?.draw();}
  };

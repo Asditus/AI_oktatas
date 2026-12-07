@@ -25,7 +25,7 @@ function questions(s){
  networkLayers:[
   'Miért hívjuk rejtettnek a középső réteget?',
   ['Mert a számait a következő réteg használja fel, és közvetlenül nem jelennek meg a háló kimenetén.','Mert a középső réteg csak akkor számol, ha az első réteg minden kimenete nulla.','Mert a középső réteg a bemeneti számokat eltárolja a következő futásig.'],
-  0,'Kövesd a középső gömbökből kiinduló nyilakat! Hová érkeznek a jelek?',
+  0,'Kövesd a középső felhőből kiinduló fényt! Hová érkeznek a jelek?',
   'A középső réteg a hálón belül továbbítja eredményeit. A kívül látható öt számot az utolsó réteg számolja ki.'
  ],
  wideConnections:[

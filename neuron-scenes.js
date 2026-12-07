@@ -44,22 +44,18 @@ const NeuronScenes=(()=>{
  const trunk=route([[.29,-.06,.02],[.66,-.16,.035],[1.19,-.37,.095],[1.86,-.42,.045],
   [2.54,-.09,-.07],split]);
  const receivers=[1,-1].map((side,i)=>{
-  const body=[5.55,side*1.45,i*.3-.16];
-  const contact=[body[0]-.61,body[1]-.14,body[2]+.09];
-  const branch=route([split,[3.64,side*.37,-.16],[4.12,side*1.02,body[2]],[contact[0]-.14,contact[1]-.03,contact[2]]]);
+  const body=[4.75+i*.14,side*1.62,i*.3-.16];
+  const size=.76,angle=side*.28,c=Math.cos(angle),s=Math.sin(angle);
+  const rotate=([x,y,z])=>[x,y*c-z*s,y*s+z*c];
+  const transform=point=>rotate(sampleDelta(soma,point)).map((value,k)=>body[k]+size*value);
+  const dendrite=featured[i===0?3:0];
+  const contact=transform(dendrite.point);
+  const branch=route([split,[3.64,side*.32,-.16],[4.12,side*.64,body[2]],[contact[0]-.14,contact[1]-.03,contact[2]]]);
   const fork=at(branch,.78);
   const terminal=route([fork,[fork[0]+.16,fork[1]-side*.27,fork[2]+.12],
    [fork[0]+.48,fork[1]-side*.29,fork[2]+.29]]);
-  const dendrites=[[.72,-.44],[.50,.5],[-.60,.31],[-.52,-.30]].flatMap(([dy,dz])=>{
-   const root=[body[0]-.1,body[1]+dy*.25,body[2]+dz*.25];
-   const bend=[body[0]-.33,body[1]+dy*.67,body[2]+dz*.57];
-   const tip=[body[0]-.54,body[1]+dy,body[2]+dz];
-   return [route([body,root,bend,tip]),route([bend,[tip[0]-.22,tip[1]-dy*.28,tip[2]-.15]])];
-  });
-  return {body,contact,
-   dendrites:[route([contact,[body[0]-.25,body[1]-.08,body[2]],body]),...dendrites],
-   branch,terminal,
-   output:route([body,[5.86,body[1]-.1,body[2]],[6.23,body[1]+.18,body[2]-.08],[6.5,body[1]+.1,body[2]-.15]])};
+  return {body,contact,branch,terminal,transform,rotate,
+   input:measure(dendrite.path.points.map(transform)),output:measure(trunk.points.map(transform))};
  });
  const segments=[[.16,.273],[.30,.424],[.452,.563],[.589,.70],[.73,.819]];
  const stretch=([start,end],steps)=>({
@@ -77,7 +73,7 @@ const NeuronScenes=(()=>{
   node:{point:at(trunk,(gaps[2][0]+gaps[2][1])/2),offset:[48,97]},
   synapse:{point:mix(receivers[0].branch.points.at(-1),receivers[0].contact,.5),offset:[-19,-50]}
  };
- const outline=[...edges.map(edge=>edge.to),...receivers.map(receiver=>receiver.body)];
+ const outline=[...edges.map(edge=>edge.to),...receivers.flatMap(({branch,terminal})=>[...branch.points,...terminal.points])];
  function mount(root,onFire){
   if(active?.root===root)return;
   active?.dispose();
@@ -94,11 +90,7 @@ const NeuronScenes=(()=>{
   const viewport=root.querySelector('.neuron-viewport');
   const frameBounds=root.querySelector('.neuron-frame');
   const homeProject=NeuronProjection.cameraSpace(orbit,17);
-  const homeOutline=[
-   ...outline,...receivers.flatMap(receiver=>[
-    ...receiver.output.points,...receiver.dendrites.flatMap(route=>route.points)
-   ])
-  ].map(([x,y,z])=>homeProject([x-pivot,y,z]));
+  const homeOutline=outline.map(([x,y,z])=>homeProject([x-pivot,y,z]));
   const status=root.querySelector('.neuron-status');
   const meter=root.querySelector('progress');
   const view={...orbit};
@@ -109,13 +101,13 @@ const NeuronScenes=(()=>{
   const leader=root.querySelector('.bio-leader');
   let frame=0,project,targets=[],drag=null,selected=0,lastInput=0,level=0;
   let selectedPart='',selectedAnchor=null;
-  let bioCamera=null,center=null,flashReady=false;
+  let bioCamera=null,center=null,cachedFlash=-1;
   let pulses=[],spike=-Infinity,reported=false,spikeCount=0;
   const flashDuration=250;
   const branchStart=570;
   const synapseStart=branchStart+395;
-  const receiverStart=synapseStart+160;
-  const receiverTravel=385;
+  const receiverStart=synapseStart+230;
+  const receiverTravel=530;
   const duration=receiverStart+receiverTravel;
 
   function line(ctx,points,color,width){
@@ -163,8 +155,8 @@ const NeuronScenes=(()=>{
     return {x:center.x+view.panX+horizontal*scale*p,y:center.y+view.panY-vertical*scale*p,z:depth,scale:scale*p};
    };
    bioCamera={w,h,view,center,scale,dpr,project};
-   flashReady=false;
-   volume.render(bioCamera,false);
+   cachedFlash=-1;
+   volume.render(bioCamera);
    targets=contacts.map(tip=>({tip,...project(tip.point)}));
    const lowest=outline.reduce((bottom,point)=>Math.max(bottom,project(point).y),center.y);
    const gauge=meter.parentElement;
@@ -235,13 +227,13 @@ const NeuronScenes=(()=>{
    line(fx,trail,'#fff0c8',3);
    halo(fx,trail.at(-1),17,'#ffe5a89e');
   }
-  function wholeCellFlash(intensity){
+  function wholeCellFlash(intensity,cell=0){
    if(!flashPaint||intensity<=0)return;
-   if(!flashReady){
-    volume.render(bioCamera,true);
+   if(cachedFlash!==cell){
+    volume.render(bioCamera,cell);
     cacheFlash();
-    volume.render(bioCamera,false);
-    flashReady=true;
+    volume.render(bioCamera);
+    cachedFlash=cell;
    }
    fx.save();
    fx.globalAlpha=intensity;
@@ -274,13 +266,18 @@ const NeuronScenes=(()=>{
     }
    }
    axonWave(trunk,t/branchStart);
-   receivers.forEach(({branch,terminal,body,contact},i)=>{
+   receivers.forEach(({branch,terminal,body,contact,input},i)=>{
     const progress=(t-branchStart)/(synapseStart-branchStart);
     axonWave(branch,progress);
     axonWave(terminal,(progress-.78)*branch.total/terminal.total);
     if(t>=synapseStart&&t<receiverStart)halo(fx,project(contact),14,'#f2c58389');
+    pulse(input,(t-synapseStart)/(receiverStart-synapseStart),'#f4c685');
     if(t>=receiverStart-95&&t<receiverStart+195)halo(fx,project(body),25,i?'#f0ab6b39':'#fbda9eb6');
    });
+   if(t>=receiverStart&&t<receiverStart+flashDuration){
+    root.dataset.receiverFlash='1';
+    wholeCellFlash(.93*(1-(t-receiverStart)/flashDuration),1);
+   }else delete root.dataset.receiverFlash;
    axonWave(receivers[0].output,(t-receiverStart)/receiverTravel);
    return true;
   }
