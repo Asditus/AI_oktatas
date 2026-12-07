@@ -16,12 +16,12 @@ for(let i=0;i<52;i++){
  lab.contexts.forEach((_,j)=>assert(Math.abs(lab.predict(ws,j).reduce((a,b)=>a+b)-1)<1e-12));
 }
 for(let i=0;i<3;i++)assert.notEqual(lab.buses(i,0)[0],lab.buses(i,1)[0]);
-const inputs=[2,0,-1,2,1], configured={weights:[2,1,1,1,1]};
-assert.deepEqual(lab.reluNeuron(configured.weights,inputs),{sum:6,gate:1,output:6});
+const inputs=lab.unitInputs,configured={weights:[2,1,1,1,1],forUnitInputs:true};
+const initialWeights=inputs.map(()=>lab.neuronControls.unitWeights[2]);
+assert.deepEqual(lab.reluNeuron(initialWeights,inputs),{sum:-5,gate:0,output:0});
+assert.deepEqual(lab.reluNeuron(configured.weights,inputs),{sum:6,gate:1,output:lab.neuronTarget});
 assert.deepEqual(lab.reluNeuron(configured.weights,[-2,0,1,1,1]),{sum:-1,gate:0,output:0});
 assert.deepEqual(lab.reluNeuron(configured.weights,[0,0,-2,1,1]),{sum:0,gate:1,output:0});
-assert(lab.neuronGoals({inputs,w:configured.weights}).every(Boolean));
-assert(!lab.neuronGoals({inputs:[2,1,-1,1,1],w:configured.weights}).every(Boolean));
 const layers=lab.denseNetwork(inputs,configured);
 assert.deepEqual(layers.map(layer=>layer.length),[5,5,5]);
 assert.equal(layers[1][2],lab.reluNeuron(configured.weights,layers[0]).output);
@@ -58,17 +58,15 @@ async function run(){
  const step=async(page,field,index,delta)=>{
   const editor=page.locator('.diagram-editor');
   if(await editor.isVisible()){
-   await editor.getByRole('combobox').selectOption(`${field==='networkInputs'?'inputs':field}-${index}`);
+   await editor.getByRole('combobox').selectOption(`${field}-${index}`);
    await editor.locator(`[data-edit-step="${delta}"]`).tap();
   }else await page.locator(`[data-step="${field}"][data-index="${index}"][data-delta="${delta}"]`).click();
  };
  const value=(page,field,index=0)=>page.locator(`[data-value="${field}-${index}"]`);
  const configure=async page=>{
-  await step(page,'inputs',0,1);
-  await step(page,'inputs',1,-1);
-  await step(page,'inputs',2,-1);await step(page,'inputs',2,-1);
-  await step(page,'inputs',3,1);
-  await step(page,'w',0,1);
+  for(const [index,target] of configured.weights.entries()){
+   for(let weight=initialWeights[index];weight<target;weight++)await step(page,'unitWeights',index,1);
+  }
  };
  const bioPosition=(visual,part)=>visual.evaluate((el,part)=>{
   const frame=el.parentElement.querySelector('.neuron-frame');
@@ -228,7 +226,7 @@ async function run(){
   const softwareCanvas=software.locator('.neuron-geometry');
   await softwareCanvas.click({position:await bioPosition(softwareCanvas,'nucleus')});
   assert.equal(await software.locator('.bio-label h3').innerText(),'Sejtmag');
-  assert.equal(await fallback.locator('#digital-neuron [data-step=w]').count(),10);
+  assert.equal(await fallback.locator('#digital-neuron [data-step=unitWeights]').count(),10);
   await fallback.close();
   const animation=await browser.newPage({viewport:{width:2560,height:1440},colorScheme:'dark',reducedMotion:'no-preference'});
   await animation.goto(url+'#kezdes');
@@ -269,7 +267,13 @@ async function run(){
   await animation.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
   assert.equal(await story.getAttribute('data-scene'),'bio');
   assert(!(await bridge.isVisible()));
-  assert(!(await animation.locator('#q-bioThreshold').isVisible()));
+  assert(!(await animation.locator('#q-bioActivation').isVisible()));
+  const sceneLabels=()=>stage.locator('.neuron-scene-title span').evaluateAll(labels=>labels.map(label=>Number(getComputedStyle(label).opacity)));
+  assert.deepEqual(await sceneLabels(),[1,0]);
+  const plasticity=chapter('bio').locator('#neuron-plasticity');
+  await plasticity.locator('summary').click();
+  assert.match(await plasticity.innerText(),/neuroplaszticitás/);
+  await plasticity.locator('summary').click();
   if(process.env.SHOTS)await animation.screenshot({path:'.work/lesson-2560-dark-bio.png'});
   assert(!(await animation.getByRole('button',{name:'C súly növelése'}).isVisible()));
   const surface=await visual.evaluate(el=>el.toDataURL());
@@ -333,7 +337,7 @@ async function run(){
   assert(!(await bridge.isVisible()));
   await visual.press('ArrowRight');
   await visual.press('+');
-  await animation.locator('[data-v=bioThreshold-0]').click();
+  await animation.locator('[data-v=bioActivation-0]').click();
   await bridge.waitFor({state:'visible'});
   const customZoom=Number(await biological.getAttribute('data-zoom'));
   const customLine=await leader.getAttribute('d');
@@ -343,27 +347,47 @@ async function run(){
   const restoringZoom=Number(await biological.getAttribute('data-zoom'));
   assert(restoringZoom>1&&restoringZoom<customZoom);
   assert.notEqual(await leader.getAttribute('d'),customLine);
-  await scrollBridge(.62);
+  await scrollBridge(.55);
   await animation.waitForFunction(()=>Number(document.querySelector('.neuron-story').style.getPropertyValue('--scan-light'))>.2);
   assert(!(await chapter('digital').isVisible()));
   assert.notEqual(await biological.evaluate(el=>getComputedStyle(el).maskImage),'none');
   assert.equal(await biological.getAttribute('data-zoom'),'1.00');
+  assert((await sceneLabels()).every(opacity=>opacity>0&&opacity<1),'titles should crossfade during the morph');
   await scrollBridge(1.05);
   await checkActive('digital');
+  assert.deepEqual(await sceneLabels(),[0,1]);
   const digital=animation.locator('#digital-neuron');
   const digitalVisual=digital.locator('.diagram-viewport');
   const canvas=digital.locator('.diagram-canvas');
   const homeYaw=await digital.getAttribute('data-yaw');
   const homePitch=await digital.getAttribute('data-pitch');
+  assert.deepEqual(await digital.locator('[data-value^="inputs-"]').allTextContents(),inputs.map(String));
+  assert.equal(await digital.locator('.diagram-fixed-input button').count(),0);
+  assert.deepEqual(await digital.locator('[data-value^="unitWeights-"]').allTextContents(),initialWeights.map(String));
+  assert.equal(await value(animation,'sum').textContent(),'-5');
+  assert.equal(await digital.locator('#neuron-output').textContent(),'0');
+  const initialFrame=await canvas.evaluate(el=>el.toDataURL());
+  await animation.waitForFunction(frame=>document.querySelector('.diagram-canvas').toDataURL()!==frame,initialFrame);
+  await digital.getByRole('button',{name:'Jel szüneteltetése'}).click();
+  assert(await digital.getByRole('button',{name:'Jel folytatása'}).isVisible());
+  const activations=chapter('digital').locator('#neuron-activations');
+  await activations.locator('summary').click();
+  const charts=activations.getByRole('img');
+  assert.equal(await charts.count(),3);
+  assert(await charts.evaluateAll(canvases=>canvases.every(canvas=>{
+   const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+   return data.some((value,index)=>index%4===3&&value>0);
+  })));
+  await activations.locator('summary').click();
   await digital.getByRole('button',{name:'A ReLU kapu magyarázata'}).click();
   assert.match(await chapter('digital').locator('[data-part-detail]').textContent(),/0-t ad/);
-  assert(!(await animation.locator('#q-reluGate').isVisible()));
+  assert(!(await animation.locator('#q-neuronWeights').isVisible()));
   await configure(animation);
   assert.equal(await value(animation,'sum').textContent(),'6');
   assert(!(await animation.locator('[data-bridge=network]').isVisible()));
-  await animation.locator('[data-v=reluGate-0]').click();
+  await animation.locator('[data-v=neuronWeights-0]').click();
   assert(!(await animation.locator('[data-bridge=network]').isVisible()));
-  await animation.locator('[data-v=reluGate-1]').click();
+  await animation.locator('[data-v=neuronWeights-1]').click();
   const background=await stage.locator('.neuron-backdrop').evaluate(el=>getComputedStyle(el).backgroundImage);
   const firstView=await canvas.evaluate(el=>el.toDataURL());
   for(let i=0;i<23;i++)await digitalVisual.press('ArrowRight');
@@ -374,7 +398,7 @@ async function run(){
   assert.notEqual(await digital.getAttribute('data-pitch'),homePitch);
   await digitalVisual.press('+');
   assert(Number(await digital.getAttribute('data-zoom'))>1);
-  await digital.getByRole('button',{name:'Jel indítása'}).click();
+  await digital.getByRole('button',{name:'Jel folytatása'}).click();
   await scrollBridge(.1,'network');
   await story.and(animation.locator('[data-transition=network]')).waitFor();
   const returningZoom=Number(await digital.getAttribute('data-zoom'));
@@ -453,15 +477,17 @@ async function run(){
   const returning=await browser.newPage({reducedMotion:'reduce'});
   await returning.addInitScript(()=>localStorage.setItem('TeachAI.modules.1',JSON.stringify({
    'jel-utja':{completed:true,state:{
-    q:{bioSignal:{ok:true},reluSignal:{ok:true}},bioFired:true,
+    q:{bioThreshold:{ok:true},reluGate:{ok:true}},bioFired:true,
     inputs:[2,0,-1,2,1],w:[2,1,1,1,1],configured:{weights:[2,1,1,1,1]}
    }}
   })));
   await returning.goto(url+'#modul/jel-utja');
   assert.equal(await returning.evaluate(()=>count()),1);
-  assert(await returning.locator('#q-bioThreshold').isVisible());
+  assert(await returning.locator('#q-bioActivation').isVisible());
   assert(!(await returning.locator('[data-neuron-go=digital]').isVisible()));
-  assert.deepEqual(await returning.evaluate(()=>s.configured),configured);
+  assert.deepEqual(await returning.evaluate(()=>s.configured),{weights:configured.weights});
+  assert.deepEqual(await returning.evaluate(()=>s.unitWeights),initialWeights);
+  assert.equal(await returning.evaluate(()=>s.networkInputs[2]),-1);
   await returning.close();
   for(const width of [1280,390,320]){
    const p=await browser.newPage({
@@ -526,36 +552,45 @@ async function run(){
    assert(await p.getByRole('heading',{name:'A digitális neuron',exact:true,level:1}).isVisible());
    const bio=p.locator('#biological-neuron');
    assert.equal(await bio.locator('button[data-contact]').count(),5);
-   assert.equal(await p.locator('[data-step=w]').count(),10);
+   assert.equal(await p.locator('[data-step=unitWeights]').count(),10);
    for(let i=0;i<3;i++)await bio.getByRole('button',{name:'C bemenet ingerlése'}).click();
    assert.match(await bio.locator('.neuron-status').innerText(),/A felső elérte/);
    if(process.env.SHOTS)await p.screenshot({path:'.work/neuron-bio'+width+'.png'});
-   await answer('bioThreshold');
+   await answer('bioActivation');
    const go=async chapter=>{
     await p.locator(`[data-neuron-go="${chapter}"]`).click();
     await p.locator(`.neuron-story[data-scene="${chapter}"]`).waitFor();
    };
    await go('digital');
    assert(!(await p.locator('[data-bridge=network]').isVisible()));
+   assert(!(await p.locator('[data-send-neuron]').isVisible()));
+   assert.deepEqual(await p.locator('[data-value^="inputs-"]').allTextContents(),inputs.map(String));
+   if(width<820){
+    const sceneTitle=await p.locator('.neuron-scene-title').boundingBox();
+    const firstInput=await p.locator('.diagram-fixed-input').first().boundingBox();
+    assert(firstInput.y>=sceneTitle.y+sceneTitle.height,'the neuron title should clear the first input');
+    const disabled=await p.locator('.diagram-editor option').evaluateAll(options=>
+     [...new Set(options.filter(option=>option.parentElement.disabled).map(option=>option.parentElement.dataset.editField))]);
+    assert.deepEqual(disabled,['networkInputs']);
+   }
    await configure(p);
    assert.equal(await value(p,'sum').textContent(),'6');
    assert.equal(await value(p,'direct').textContent(),'6');
    assert.equal(await value(p,'gate').textContent(),'1');
    assert.equal(await p.locator('#neuron-output').textContent(),'6');
-   await step(p,'inputs',0,-1);
-   assert.equal(await p.locator('#neuron-output').textContent(),'4');
-   await step(p,'inputs',0,1);
-   for(let i=0;i<4;i++)await step(p,'w',0,-1);
-   assert.equal(await value(p,'direct').textContent(),'-2');
+   await step(p,'unitWeights',0,-1);
+   assert.equal(await p.locator('#neuron-output').textContent(),'5');
+   for(let i=0;i<6;i++)await step(p,'unitWeights',0,-1);
+   assert.equal(await value(p,'direct').textContent(),'-1');
    assert.equal(await value(p,'gate').textContent(),'0');
    assert.equal(await p.locator('#neuron-output').textContent(),'0');
    assert.deepEqual(await p.evaluate(()=>s.configured.weights),configured.weights);
-   for(let i=0;i<4;i++)await step(p,'w',0,1);
+   for(let i=0;i<7;i++)await step(p,'unitWeights',0,1);
    assert.match(await p.locator('[data-neuron-status=digital]').textContent(),/Sikerült/);
    await hit('neuronPart',0);
    assert.match(await p.locator('[data-part-detail]').textContent(),/külön súlyt/);
    if(process.env.SHOTS)await p.screenshot({path:'.work/neuron-digital'+width+'.png'});
-   await answer('reluGate');
+   await answer('neuronWeights');
    await go('network');
    await p.locator('#digital-neuron[data-nodes="15"][data-dense-links="50"][data-input-links="25"]').waitFor();
    assert.deepEqual(await p.locator('[data-layer-labels] small').allTextContents(),['5 × 1','5 × 1','5 × 1']);
@@ -587,12 +622,12 @@ async function run(){
    const viewBox=await networkView.boundingBox();
    await networkView.click({position:{x:viewBox.width/2,y:viewBox.height/2+2}});
    assert.equal(await p.getByRole('button',{name:/Rejtett réteg/}).getAttribute('aria-pressed'),'true');
-   assert.equal(await value(p,'networkInputs').textContent(),'1');
+   assert.equal(await value(p,'networkInputs').textContent(),'0');
    await hit('lane',0);
    assert.equal(await p.getByRole('button',{name:'Hátsó',exact:true}).getAttribute('aria-pressed'),'true');
    await step(p,'networkInputs',0,1);
    assert.equal(await value(p,'networkInputs').textContent(),'2');
-   assert.equal(await p.evaluate(()=>s.networkInputs[0]),1);
+   assert.equal(await p.evaluate(()=>s.networkInputs[0]),0);
    assert(!(await p.locator('#q-wideConnections').isVisible()));
    await hit('lane',2);
    await step(p,'networkInputs',4,1);

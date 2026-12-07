@@ -1,14 +1,13 @@
 // Small, deliberately inspectable models. No Qwen weights are used.
 const Lab = (() => {
   const dot = (a,b) => a.reduce((s,x,i) => s+x*b[i],0);
-  const neuronControls = {inputs:[-9,9,1],w:[-5,5,1]};
+  const unitInputs = Object.freeze([1,1,1,1,1]);
+  const neuronControls = {networkInputs:[-9,9],unitWeights:[-5,5,-1]};
+  const neuronTarget = 6;
   function reluNeuron(weights, inputs){
     const sum=dot(weights,inputs);
     const gate=Number(sum>=0);
     return {sum,gate,output:gate?sum:0};
-  }
-  function neuronGoals({inputs,w}){
-    return [inputs[0]>0,inputs[1]===0,inputs[2]<0,reluNeuron(w,inputs).output===6];
   }
   // Each row has five input weights. The demonstration uses small fixed weights.
   const denseLayers = [
@@ -16,8 +15,8 @@ const Lab = (() => {
     [[1,1,1,1,-1],[2,-1,1,-1,2],[1,1,1,1,1],[-1,2,1,1,-1],[1,1,-1,1,1]],
     [[1,1,1,1,1],[-1,2,1,1,1],[1,1,1,-1,-1],[1,-1,1,2,1],[-1,1,-1,1,2]]
   ].map(layer=>layer.map(row=>row.map(weight=>weight/2)));
-  function inputPlanes({inputs,networkInputs,sideInputs}){
-    return [sideInputs[0],networkInputs??inputs,sideInputs[1]];
+  function inputPlanes({networkInputs,sideInputs}){
+    return [sideInputs[0],networkInputs??unitInputs,sideInputs[1]];
   }
   function denseNetwork(inputs, configured){
     const depth=inputs.length===15?3:1;
@@ -73,7 +72,7 @@ const Lab = (() => {
     return [];
   }
   const buses=(i,revision)=>[(i+revision)%3+1,(i+revision+1)%3+1,(i+revision+2)%3+1];
-  return {neuronControls,reluNeuron,neuronGoals,inputPlanes,denseNetwork,synapticLevel,stimulate,
+  return {unitInputs,neuronControls,neuronTarget,reluNeuron,inputPlanes,denseNetwork,synapticLevel,stimulate,
     contexts,next,predict,train,choices,buses};
 })();
 if(typeof module!=='undefined')module.exports=Lab;

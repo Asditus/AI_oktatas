@@ -174,3 +174,75 @@ const Architecture = (() => {
   refresh(){active?.draw();}
  };
 })();
+
+const ActivationCurves=(()=>{
+ const curves=[
+  {id:'relu',name:'ReLU',apply:x=>Math.max(0,x),range:[-.6,4.4],ticks:[0,2,4],
+   alt:'A ReLU görbéje nulláig vízszintes, majd egyenes vonalban emelkedik.',
+   description:'A negatív bemenetet nullára állítja, a pozitív bemenetet változatlanul továbbadja.'},
+  {id:'sigmoid',name:'Szigmoid',apply:x=>1/(1+Math.exp(-x)),range:[-.15,1.15],ticks:[0,.5,1],
+   alt:'A szigmoid S alakban nő 0 és 1 között. Nullánál a kimenet 0,5.',
+   description:'Előnye, hogy 0 és 1 közötti értéket ad, ami bináris döntésnél valószínűségként is értelmezhető. Hátránya, hogy nagy pozitív vagy negatív bemenetnél alig változik, így gyenge lehet a tanulási jel.'},
+  {id:'tanh',name:'Hiperbolikus tangens (tanh)',apply:Math.tanh,range:[-1.15,1.15],ticks:[-1,0,1],
+   alt:'A tanh S alakban nő −1 és 1 között. Nullánál a kimenet 0.',
+   description:'Előnye, hogy a kimenete nulla körül szimmetrikus, így negatív és pozitív értékeket is továbbad. Hátránya, hogy −1 és 1 közelében ellaposodik, ezért ott gyenge lehet a tanulási jel.'}
+ ];
+ function reading(){
+  return `<details class="activation-reading" id="neuron-activations">
+   <summary>További olvasnivaló</summary>
+   <p>Az ábra utolsó két műveleti blokkja együtt az <strong>egyenirányított lineáris egység</strong> (angolul <em>Rectified Linear Unit</em>, röviden ReLU). Ez egy aktivációs függvény. Azt szabja meg, hogy a neuron milyen kimenetet ad a súlyozott összegből.</p>
+   <p class="caption">A vízszintes tengely a súlyozott összeg, a függőleges a kimenet.</p>
+   ${curves.map(curve=>`<figure>
+    <figcaption><h3>${curve.name}</h3></figcaption>
+    <canvas width="560" height="210" data-activation-curve="${curve.id}" role="img" aria-label="${curve.alt}"></canvas>
+    <p>${curve.description}</p>
+   </figure>`).join('')}
+  </details>`;
+ }
+ function paint(){
+  const canvases=document.querySelectorAll('[data-activation-curve]');
+  if(!canvases.length)return;
+  const style=getComputedStyle(document.documentElement);
+  const ink=style.getPropertyValue('--muted').trim();
+  const grid=style.getPropertyValue('--line').trim();
+  const accent=style.getPropertyValue('--accent').trim();
+  const number=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:1});
+  for(const canvas of canvases){
+   const ctx=canvas.getContext('2d');
+   if(!ctx)continue;
+   const {apply,range,ticks}=curves.find(curve=>curve.id===canvas.dataset.activationCurve);
+   const left=64,right=canvas.width-20,top=16,bottom=canvas.height-36;
+   const x=value=>left+(value+4)/8*(right-left);
+   const y=value=>bottom-(value-range[0])/(range[1]-range[0])*(bottom-top);
+   ctx.clearRect(0,0,canvas.width,canvas.height);
+   ctx.font='23px system-ui';
+   ctx.fillStyle=ink;
+   ctx.strokeStyle=grid;
+   ctx.lineWidth=2;
+   ctx.beginPath();
+   ctx.moveTo(x(0),top);
+   ctx.lineTo(x(0),bottom);
+   ctx.textAlign='right';
+   ctx.textBaseline='middle';
+   for(const tick of ticks){
+    ctx.moveTo(left,y(tick));
+    ctx.lineTo(right,y(tick));
+    ctx.fillText(number.format(tick),left-10,y(tick));
+   }
+   ctx.stroke();
+   ctx.textAlign='center';
+   for(const tick of [-4,0,4])ctx.fillText(String(tick),x(tick),bottom+18);
+   ctx.beginPath();
+   ctx.moveTo(x(-4),y(apply(-4)));
+   for(let i=1;i<=128;i++){
+    const input=i/16-4;
+    ctx.lineTo(x(input),y(apply(input)));
+   }
+   ctx.strokeStyle=accent;
+   ctx.lineWidth=5;
+   ctx.lineJoin='round';
+   ctx.stroke();
+  }
+ }
+ return {reading,paint};
+})();

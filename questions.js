@@ -4,17 +4,17 @@ function questions(s){
  return {
  pair:['Melyik párosítás illik jobban a két helyszínhez?',['Torta → éneklés, színpad → gyertyák','Torta → gyertyák, színpad → éneklés'],1,'Melyik helyen szokott gyertya lenni?','A születésnapi torta gyertyákat, a mikrofon éneklést sejtet. Más is történhet.'],
  clue:['Melyik szövegrész magyarázza, hogy az éneklés várhatóbb lett?',['a színpadon a mikrofonhoz','nagy levegőt vett','Luca'],0,'Keresd azt, ami megváltozott.','A levegővétel és a szereplő ugyanaz. A mikrofon új támpont.'],
- bioThreshold:[
-  'Miért tudsz gyors kattintásokkal könnyebben jelet kiváltani?',
-  ['Az egymáshoz közeli ingerek hatása összeadódik.','Minden kattintás alacsonyabbra állítja a küszöböt.','Gyors kattintáskor hosszabb lesz az axon.'],
-  0,'Várj egy kicsit két kattintás között, és figyeld a küszöbsávot!',
-  'Az inger hatása idővel csökken. A gyorsan egymás után érkező ingerek együtt elérhetik a küszöböt.'
+ bioActivation:[
+  'Hogyan működik az idegsejt?',
+  ['Kellően erős bemenő jelek hatására kimenetet generál.','Minden beérkező ingerre külön jelet küld, az ingerrel arányos erősséggel.','A beérkező jelek közül a legerősebbet választja ki, és azt továbbítja.'],
+  0,'Figyeld a küszöbsávot! Mikor fut végig a fény az axonon?',
+  'A bemenő ingerek együttes hatása számít. Az idegsejt akkor indít akciós potenciált, amikor ez eléri a küszöböt.'
  ],
- reluGate:[
-  'A súlyozott összeg először 6, majd −2. Mekkora a neuron két kimenete?',
-  ['1 és 0','6 és 0','6 és −2'],
-  1,'Mindkét összegnél számold ki a kapu értékét, majd kövesd a két ágat a szorzóhoz!',
-  'A kapu először 1-et, majd 0-t ad. Az összeget ezzel megszorozva 6, majd 0 lesz a kimenet.'
+ neuronWeights:[
+  'Minden bemenet 1, a súlyok összege −2. Az egyik súlyt 4-gyel növeled. Hogyan változik a kimenet?',
+  ['−2-ről 2-re.','0-ról 2-re.','0-ról 4-re.'],
+  1,'Számold ki először az új összeget, majd alkalmazd a ReLU-t a régi és az új összegre!',
+  'A ReLU a −2-t nullára állítja. Egy súly 4-gyel nő, ezért az új összeg 2, amelyet a ReLU továbbad.'
  ],
  networkEffect:[
   'Miért változhat meg több kimenet, amikor csak az A bemenetet állítod?',

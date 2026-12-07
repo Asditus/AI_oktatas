@@ -9,6 +9,7 @@ const NeuronDiagram=(()=>{
  const layerX=[-2.95,0,2.95];
  const layerNames=['1. réteg','Rejtett réteg','3. réteg'];
  const columnSpacing=2.45;
+ const waveDuration=1100,wavePeriod=2600;
  const home={yaw:-.22,pitch:.10,zoom:1};
  const center=[0,0,0];
  const material=(light,face,rim,shadow)=>({light,face,rim,shadow});
@@ -29,7 +30,7 @@ const NeuronDiagram=(()=>{
     data-index="${index}" data-delta="${delta}" aria-label="${name} ${action}"
     aria-describedby="value-${key}"><span aria-hidden="true"></span></button>`;
   const number=`${letter?`<small>${letter}</small>`:''}${prefix}${value(field,index)}`;
-  const middle=field==='w'?
+  const middle=field==='unitWeights'?
    `<button type="button" class="diagram-number" id="value-${key}" data-diagram-part="0" aria-label="${name} magyarázata">${number}</button>`:
    `<div class="diagram-number" id="value-${key}">${number}</div>`;
   return `<div class="diagram-stepper" data-control="${key}">${step(1,'növelése')}${middle}${step(-1,'csökkentése')}</div>`;
@@ -40,14 +41,15 @@ const NeuronDiagram=(()=>{
    <canvas class="diagram-canvas" aria-hidden="true"></canvas>
    <div class="diagram-hud">
     <span class="diagram-terminal-label" data-input-label>Bemenetek</span>
-    <span data-circuit-label>Digitális neuron</span>
     <div data-layer-labels role="group" aria-label="A háló rétegei" hidden>
      ${layerNames.map((name,i)=>`<button type="button" data-diagram-layer="${i}" aria-pressed="${i===1}" disabled><b>${name}</b><small></small></button>`).join('')}
     </div><span class="diagram-terminal-label" data-output-label>Kimenet</span>
    </div>
    <div class="diagram-detail">
-    ${letters.map((letter,i)=>stepper('inputs',i,letter+' bemenet','',letter)).join('')}
-    ${letters.map((letter,i)=>stepper('w',i,letter+' súly','×')).join('')}
+    ${letters.map((letter,i)=>`<div class="diagram-glyph diagram-fixed-input" data-control="inputs-${i}">
+     <small>${letter}</small><output data-value="inputs-${i}" aria-label="${letter} rögzített bemenet">${Lab.unitInputs[i]}</output>
+    </div>`).join('')}
+    ${letters.map((letter,i)=>stepper('unitWeights',i,letter+' súly','×')).join('')}
     <button type="button" class="diagram-glyph" data-control="sum-0" data-diagram-part="1" aria-label="Súlyozott összeg magyarázata"><span>+</span>${value('sum')}</button>
     <button type="button" class="diagram-glyph" data-control="gateOperator-0" data-diagram-part="2" aria-label="A ReLU kapu magyarázata">≥ 0</button>
     <button type="button" class="diagram-glyph" data-control="multiplier-0" data-diagram-part="3" aria-label="A kimeneti szorzó magyarázata">×</button>
@@ -63,15 +65,15 @@ const NeuronDiagram=(()=>{
   </div>
   <div class="diagram-editor" hidden>
    <select aria-label="Módosítandó érték">
-    ${letters.map((letter,i)=>`<option value="inputs-${i}">${letter} bemenet</option>`).join('')}
-    <optgroup label="Súlyok">${letters.map((letter,i)=>`<option value="w-${i}">${letter} súly</option>`).join('')}</optgroup>
+    <optgroup data-edit-field="unitWeights" label="Súlyok">${letters.map((letter,i)=>`<option value="unitWeights-${i}">${letter} súly</option>`).join('')}</optgroup>
+    <optgroup data-edit-field="networkInputs" label="Hálózati bemenetek">${letters.map((letter,i)=>`<option value="networkInputs-${i}">${letter} bemenet</option>`).join('')}</optgroup>
    </select>
    <button type="button" data-edit-step="-1" aria-label="Kiválasztott érték csökkentése">−</button>
    <output aria-live="polite"></output>
    <button type="button" data-edit-step="1" aria-label="Kiválasztott érték növelése">+</button>
   </div>
   <div class="diagram-toolbar">
-   <button type="button" data-send-neuron>Jel indítása</button>
+   <button type="button" data-send-neuron hidden>Jel szüneteltetése</button>
    ${planes}
    <div class="neuron-camera">
     <button type="button" data-diagram-camera="-1" aria-label="Ábra kicsinyítése">−</button>
@@ -91,12 +93,13 @@ const NeuronDiagram=(()=>{
   const toolbar=find('.diagram-toolbar'),send=find('[data-send-neuron]');
   const planes=find('.neuron-planes');
   const editor=find('.diagram-editor'),selection=editor.querySelector('select');
+  const editFields=[...selection.querySelectorAll('optgroup')];
   const editValue=editor.querySelector('output');
   const controls=new Map([...root.querySelectorAll('[data-control]')].map(el=>[el.dataset.control,el]));
   const readouts=new Map([...root.querySelectorAll('[data-value]')].map(el=>[el.dataset.value,el]));
   const view={...home};
   let state,result,narrowValues,wideValues,diagramMode='',timeline=0,mapping,drag;
-  let frame=0,signalAt=-Infinity;
+  let frame=0,signalAt=-Infinity,waveTimer=0,paused=false;
   let selectedLayer=1,layerTargets=[],nodeTargets=[];
   let editedControl;
 
@@ -112,11 +115,8 @@ const NeuronDiagram=(()=>{
    show('networkOutput',outputs.map(formatValue));
    refreshEditor();
   }
-  function editorKey(){
-   return diagramMode==='digital'?selection.value:selection.value.replace('inputs','networkInputs');
-  }
   function refreshEditor(){
-   const key=editorKey();
+   const key=selection.value;
    editedControl?.removeAttribute('data-editing');
    editedControl=controls.get(key);
    editedControl?.setAttribute('data-editing','');
@@ -124,12 +124,11 @@ const NeuronDiagram=(()=>{
   }
   function values(next){
    state=next;
-   result=Lab.reluNeuron(state.w,state.inputs);
+   result=Lab.reluNeuron(state.unitWeights,Lab.unitInputs);
    const planes=Lab.inputPlanes(state);
    narrowValues=Lab.denseNetwork(planes[1],state.configured);
    wideValues=Lab.denseNetwork(planes.flat(),state.configured);
-   show('inputs',state.inputs);
-   show('w',state.w);
+   show('unitWeights',state.unitWeights);
    show('sum',[result.sum]);
    show('gate',[result.gate]);
    show('direct',[result.sum]);
@@ -151,8 +150,8 @@ const NeuronDiagram=(()=>{
    const enter=clamp(stage),collapse=clamp(stage-1);
    const fade=1-ease(collapse/.65);
    const data=[
-    ...rows.map((y,i)=>({point:[inputX,y,0],r:.43,port:true,material:steel,key:'inputs-'+i,lines:[letters[i]+' '+state.inputs[i]],origin:mapping?.inputs[i]})),
-    ...rows.map((y,i)=>({point:[weightX,y,0],r:.46,material:brass,key:'w-'+i,lines:['×'+state.w[i]],origin:mapping?.inputs[i]})),
+    ...rows.map((y,i)=>({point:[inputX,y,0],r:.43,port:true,material:steel,key:'inputs-'+i,lines:[letters[i]+' '+Lab.unitInputs[i]],origin:mapping?.inputs[i]})),
+    ...rows.map((y,i)=>({point:[weightX,y,0],r:.46,material:brass,key:'unitWeights-'+i,lines:['×'+state.unitWeights[i]],origin:mapping?.inputs[i]})),
     {point:[sumX,0,.03],r:.61,material:plum,key:'sum-0',lines:['+',result.sum],origin:mapping?.body},
     {point:[gateX,0,0],r:.49,material:plum,key:'gateOperator-0',lines:['≥ 0'],origin:mapping?.body},
     {point:[multiplierX,0,0],r:.48,material:brass,key:'multiplier-0',lines:['×'],origin:mapping?.output},
@@ -164,12 +163,12 @@ const NeuronDiagram=(()=>{
     return mixPoint(mixPoint(start,point,unfold),center,collapse*.86);
    });
    for(let i=0;i<5;i++){
-    const contribution=state.inputs[i]*state.w[i];
+    const contribution=Lab.unitInputs[i]*state.unitWeights[i];
     const tone=contribution<0?colors.negative:contribution>0?colors.positive:colors.wire;
     const [input,weight,sum]=[points[i],points[i+5],points[10]];
     const alpha=fade*(contribution===0?.34:.91);
     painter.line([input,weight,sum],tone,alpha,1.55);
-    pulse([input,weight,sum],i*32,410);
+    pulse([input,weight,sum],i*18,295);
    }
    const [sum,gate,multiplier,output]=points.slice(10);
    const fork=mixPoint(sum,gate,.49);
@@ -184,11 +183,11 @@ const NeuronDiagram=(()=>{
    painter.line(gateRoute,colors.wire,fade,1.65);
    painter.line(bypass,sumTone,fade*.88,1.7);
    painter.line(gateOutput,colors.wire,fade*(result.gate?1:.54),1.65);
-   painter.line(resultRoute,colors.positive,fade*(result.output?1:.40),1.7);
-   pulse(gateRoute,390,220);
-   pulse(bypass,485,415);
-   pulse(gateOutput,615,270);
-   if(result.output)pulse(resultRoute,900,235);
+   painter.line(resultRoute,colors.positive,fade*(result.output?1:.40),1.7,true);
+   pulse(gateRoute,370,190);
+   pulse(bypass,402,409);
+   pulse(gateOutput,560,250);
+   if(result.output)pulse(resultRoute,820,245);
    function pulse(path,delay,duration){
     const t=(now-signalAt-delay)/duration;
     if(t<0||t>1||fade<.99)return;
@@ -197,7 +196,9 @@ const NeuronDiagram=(()=>{
      const index=Math.min(path.length-2,Math.floor(n));
      return mixPoint(path[index],path[index+1],n-index);
     };
-    painter.line([at(t-.12),at(t-.06),at(t)],'#71dcd6',.95,3.8);
+    const trail=[at(t-.18),at(t-.09),at(t)];
+    painter.line(trail,'#6be8d5',.34,8);
+    painter.line(trail,'#b3fff0',.98,3.4);
    }
    const interactive=diagramMode==='digital'&&Math.abs(painter.facing)>.48;
    const boundary=ease((enter-.57)/.43)*fade;
@@ -345,14 +346,14 @@ const NeuronDiagram=(()=>{
    const widen=clamp(timeline-2);
    const assembling=clamp(timeline-1);
    const fit=mix(mix(.88,.84,ease(assembling)),.69,ease(widen));
-   const offsetY=compact.matches?mix(mix(8,18,assembling),3,widen):0;
+   const offsetY=compact.matches?mix(mix(13,18,assembling),3,widen):0;
    const painter=renderer.frame({...view,yaw:view.yaw-.22*widen,pitch:view.pitch+.12*widen,fit,offsetY});
    if(!painter)return;
    const style=getComputedStyle(root);
    const tone=name=>style.getPropertyValue('--diagram-'+name).trim();
    const colors={wire:tone('wire'),positive:tone('positive'),negative:tone('negative'),
     panel:tone('panel'),dimension:tone('dimension'),background:style.getPropertyValue('--paper').trim()};
-   const inset=compact.matches?mix(mix(63,84,assembling),110,widen):mix(152,213,widen);
+   const inset=compact.matches?mix(mix(73,84,assembling),110,widen):mix(152,213,widen);
    const maxGap=mix(mix(1.63,2.03,assembling),1.91,widen);
    const gap=clamp((painter.h-inset)/(4*painter.unit),.78,maxGap);
    const rows=letters.map((_,i)=>(2-i)*gap);
@@ -374,12 +375,22 @@ const NeuronDiagram=(()=>{
      painter.spark(seam+drift,y,1+(i%4)*.43,Math.sin(timeline*Math.PI)*(.27+(i%5)*.11));
     }
    }
-   if(now-signalAt<1150&&diagramMode==='digital')queue();
+   if(now-signalAt<waveDuration&&diagramMode==='digital')queue();
   }
   function signal(){
-   if(reduced.matches)return;
+   if(paused||reduced.matches||diagramMode!=='digital')return;
    signalAt=performance.now();
    queue();
+  }
+  function updateWaves(){
+   clearInterval(waveTimer);
+   signalAt=-Infinity;
+   send.hidden=diagramMode!=='digital'||reduced.matches;
+   send.textContent=paused?'Jel folytatása':'Jel szüneteltetése';
+   if(!send.hidden&&!paused){
+    signal();
+    waveTimer=setInterval(signal,wavePeriod);
+   }else queue();
   }
   function syncView(){
    root.dataset.zoom=view.zoom.toFixed(2);
@@ -468,7 +479,7 @@ const NeuronDiagram=(()=>{
    if(!button||root.inert)return;
    const {step,index,delta,diagramCamera,diagramLayer,diagramPart,editStep}=button.dataset;
    if(editStep){
-    const [field,i]=editorKey().split('-');
+    const [field,i]=selection.value.split('-');
     if(onStep(field,Number(i),Number(editStep),diagramMode)&&field!=='networkInputs')signal();
    }else if(step){
     if(onStep(step,Number(index),Number(delta),diagramMode)&&step!=='networkInputs')signal();
@@ -476,9 +487,13 @@ const NeuronDiagram=(()=>{
    else if(diagramPart!==undefined)onInspect('digital',Number(diagramPart));
    else if(diagramCamera==='home')restore();
    else if(diagramCamera)changeView(view.yaw,view.pitch,view.zoom+Number(diagramCamera)*.15);
-   else if(button===send)signal();
+   else if(button===send){
+    paused=!paused;
+    updateWaves();
+   }
   },options);
   selection.addEventListener('change',refreshEditor,options);
+  reduced.addEventListener('change',updateWaves,options);
   const resize=new ResizeObserver(queue);
   resize.observe(viewport);
   syncView();
@@ -490,8 +505,7 @@ const NeuronDiagram=(()=>{
     detail.hidden=phase!=='digital';
     io.hidden=!playing;
     hud.hidden=root.inert;
-    find('[data-circuit-label]').hidden=playing;
-    find('[data-input-label]').textContent=playing?'Bemenet':'Bemenetek';
+    find('[data-input-label]').textContent=playing?'Bemenet':'Rögzített bemenetek';
     find('[data-output-label]').textContent=playing?'Kimenetek':'Kimenet';
     headings.hidden=!playing;
     const dimension=phase==='wide'?'5 × 3':'5 × 1';
@@ -504,11 +518,10 @@ const NeuronDiagram=(()=>{
     toolbar.hidden=root.inert;
     editor.hidden=root.inert;
     planes.hidden=phase!=='wide';
-    const weights=selection.querySelector('optgroup');
-    weights.hidden=weights.disabled=phase!=='digital';
-    if(playing&&!selection.value.startsWith('inputs-'))selection.selectedIndex=0;
-    send.hidden=phase!=='digital';
-    if(phase!=='digital')signalAt=-Infinity;
+    const field=phase==='digital'?'unitWeights':'networkInputs';
+    editFields.forEach(group=>{group.hidden=group.disabled=group.dataset.editField!==field;});
+    if(!selection.value.startsWith(field+'-'))selection.value=field+'-0';
+    updateWaves();
     refreshReadouts();
    },
    paint(progress,source,immediate){
@@ -521,7 +534,7 @@ const NeuronDiagram=(()=>{
      draw(performance.now());
     }else queue();
    },
-   dispose(){resize.disconnect();cancelAnimationFrame(frame);}
+   dispose(){resize.disconnect();cancelAnimationFrame(frame);clearInterval(waveTimer);}
   };
  }
  return {markup,mount,formatValue};

@@ -235,9 +235,13 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
  position:absolute;inset:clamp(55px,9vh,95px) calc(var(--neuron-rail) + 1vw) clamp(112px,17vh,164px) 2vw
 }
 .neuron-scene-title{
- position:absolute;z-index:2;inset:clamp(.65rem,3vh,1.8rem) auto auto var(--neuron-gutter);margin:0;
- font:400 clamp(1.45rem,3vw,2.65rem)/1.07 var(--serif);letter-spacing:-.05em
+ position:absolute;z-index:2;inset:clamp(.65rem,3vh,1.8rem) var(--neuron-rail) auto 0;margin:0;
+ display:grid;text-align:center;pointer-events:none;color:var(--ink);
+ font:400 clamp(1.45rem,2.6vw,2.3rem)/1.07 var(--serif);letter-spacing:-.04em
 }
+.neuron-scene-title span{grid-area:1/1}
+.neuron-scene-title span:first-child{opacity:calc(1 - var(--digital-title,0))}
+.neuron-scene-title span:last-child{opacity:var(--digital-title,0)}
 .neuron-geometry,.neuron-effects{position:absolute;inset:0;width:100%;height:100%;display:block}
 .neuron-geometry{cursor:grab;touch-action:pan-y;outline-offset:-4px;pointer-events:auto}
 .neuron-experiment[inert] .neuron-geometry,.neuron-experiment[inert] .bio-tip{pointer-events:none!important}
@@ -263,6 +267,12 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 .neuron-panel-text p{margin:.8rem 0}
 .neuron-panel-text h2{font-size:clamp(1.5rem,2.3vw,2rem)}
 .neuron-panel-text details{margin:.5rem 0}
+.neuron-panel-text details h3{margin:.8rem 0 .4rem;font-size:1.02rem}
+.activation-reading figure{
+ margin:.9rem 0 0;padding-top:.12rem;border-top:1px solid var(--line)
+}
+.activation-reading canvas{display:block;width:100%;height:auto;background:var(--paper);border-radius:4px}
+.activation-reading figure p{font-size:.88rem}
 .neuron-task{border-top:1px solid var(--line);margin-top:1rem;padding-top:.85rem}
 .neuron-task h3{margin:0;color:var(--accent);font-size:.87rem;font-weight:650}
 .neuron-task>p:first-of-type{margin:.25rem 0 .65rem}
@@ -345,7 +355,6 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
  color:var(--muted);font-size:clamp(.62rem,1.5cqw,.82rem);font-weight:650
 }
 .diagram-hud>[data-output-label]{grid-column:3;text-align:right}
-.diagram-hud>[data-circuit-label]{grid-column:2;text-align:center;color:var(--diagram-dimension)}
 .diagram-terminal-label{
  justify-self:start;padding:.13rem .38rem;border:1px solid var(--line);border-radius:4px;
  background:var(--surface);color:var(--muted)
@@ -385,6 +394,8 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 .diagram-viewport output{float:none;color:inherit}
 .diagram-glyph{display:grid;place-items:center;line-height:1.04}
 .diagram-glyph span{font-size:1.15em}
+.diagram-fixed-input{display:flex;align-items:center;gap:.18em}
+.diagram-fixed-input small{color:#dbeff6;font-size:.73em}
 [data-diagram-part]{
  min-height:24px;min-width:24px;padding:0 .2rem;pointer-events:auto;
  color:inherit;background:transparent;border:0;border-radius:4px;font:inherit;text-shadow:inherit
@@ -439,8 +450,10 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
  .neuron-panel-text :is(button,input,summary,h2,.quiz){scroll-margin-top:var(--art-height)}
  .neuron-checkpoint{margin-top:1rem}
  .neuron-frame{inset:34px 2vw 85px}
+ .neuron-scene-title{font-size:clamp(1.05rem,3.8vw,1.6rem)}
  .diagram-viewport{bottom:104px}
  .diagram-hud{top:8px;gap:.2rem}
+ .neuron-story[data-scene=digital] .diagram-terminal-label[data-input-label]{max-width:7em;line-height:1.15}
  .diagram-step{display:none}
  .diagram-stepper[data-editing] .diagram-number{border-bottom:1px solid currentColor}
  .diagram-editor{
