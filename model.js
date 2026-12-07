@@ -16,6 +16,9 @@ const Lab = (() => {
     [[1,1,1,1,-1],[2,-1,1,-1,2],[1,1,1,1,1],[-1,2,1,1,-1],[1,1,-1,1,1]],
     [[1,1,1,1,1],[-1,2,1,1,1],[1,1,1,-1,-1],[1,-1,1,2,1],[-1,1,-1,1,2]]
   ].map(layer=>layer.map(row=>row.map(weight=>weight/2)));
+  function inputPlanes({inputs,networkInputs,sideInputs}){
+    return [sideInputs[0],networkInputs??inputs,sideInputs[1]];
+  }
   function denseNetwork(inputs, configured){
     const depth=inputs.length===15?3:1;
     const values=[];
@@ -70,7 +73,7 @@ const Lab = (() => {
     return [];
   }
   const buses=(i,revision)=>[(i+revision)%3+1,(i+revision+1)%3+1,(i+revision+2)%3+1];
-  return {neuronControls,reluNeuron,neuronGoals,denseNetwork,synapticLevel,stimulate,
+  return {neuronControls,reluNeuron,neuronGoals,inputPlanes,denseNetwork,synapticLevel,stimulate,
     contexts,next,predict,train,choices,buses};
 })();
 if(typeof module!=='undefined')module.exports=Lab;

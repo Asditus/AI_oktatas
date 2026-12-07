@@ -23,6 +23,11 @@ const Architecture = (() => {
   const resize=new ResizeObserver(draw);
   resize.observe(canvas);
 
+  function path(points){
+   ctx.beginPath();
+   points.forEach(({x,y},i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  }
+
   function draw(){
    const {clientWidth:width,clientHeight:height}=canvas;
    if(!width||!height)return;
@@ -45,11 +50,6 @@ const Architecture = (() => {
     const perspective=16/(16-depth);
     return {x:width/2+rx*scale*perspective,y:height/2-ry*scale*perspective,depth};
    }
-   function path(points){
-    ctx.beginPath();
-    points.forEach(({x,y},i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-   }
-
    const widthFactor=.12+.88*expansion;
    const sizeFactor=.53+.47*expansion;
    const a=project(-5.65*widthFactor,0,0),b=project(5.65*widthFactor,0,0);

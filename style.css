@@ -263,6 +263,13 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 .neuron-panel-text p{margin:.8rem 0}
 .neuron-panel-text h2{font-size:clamp(1.5rem,2.3vw,2rem)}
 .neuron-panel-text details{margin:.5rem 0}
+.neuron-task{border-top:1px solid var(--line);margin-top:1rem;padding-top:.85rem}
+.neuron-task h3{margin:0;color:var(--accent);font-size:.87rem;font-weight:650}
+.neuron-task>p:first-of-type{margin:.25rem 0 .65rem}
+.neuron-parts .row{gap:.35rem;margin:.75rem 0 .25rem}
+.neuron-parts button{padding-inline:.65rem}
+.neuron-explanation{border-inline-start:2px solid var(--line);padding-inline-start:.65rem;color:var(--muted)}
+.neuron-proceed{margin-top:1rem}
 .neuron-panel-text .quiz{padding:0;border:0}
 .neuron-panel-text .quiz h3{line-height:1.26}
 .neuron-panel-text .options{grid-template-columns:1fr}
@@ -378,6 +385,16 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 .diagram-viewport output{float:none;color:inherit}
 .diagram-glyph{display:grid;place-items:center;line-height:1.04}
 .diagram-glyph span{font-size:1.15em}
+[data-diagram-part]{
+ min-height:24px;min-width:24px;padding:0 .2rem;pointer-events:auto;
+ color:inherit;background:transparent;border:0;border-radius:4px;font:inherit;text-shadow:inherit
+}
+.diagram-glyph[data-diagram-part]{
+ color:#f5fbff;font-size:clamp(.66rem,calc(var(--diameter) * .30),1.36rem);font-weight:650;line-height:1.04
+}
+[data-diagram-part]:hover,[data-explained-part="0"] [data-diagram-part="0"],
+[data-explained-part="1"] [data-diagram-part="1"],[data-explained-part="2"] [data-diagram-part="2"],
+[data-explained-part="3"] [data-diagram-part="3"]{background:#121f2b77;outline:1px solid #c1deeb}
 .diagram-wire-value{
  min-width:1.16rem;height:1.16rem;padding:0 .23rem;border-radius:5px;display:grid;place-items:center;
  font-size:.66rem;color:var(--muted);background:var(--surface);text-shadow:none;border:1px solid var(--line)

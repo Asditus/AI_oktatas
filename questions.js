@@ -4,9 +4,36 @@ function questions(s){
  return {
  pair:['Melyik párosítás illik jobban a két helyszínhez?',['Torta → éneklés, színpad → gyertyák','Torta → gyertyák, színpad → éneklés'],1,'Melyik helyen szokott gyertya lenni?','A születésnapi torta gyertyákat, a mikrofon éneklést sejtet. Más is történhet.'],
  clue:['Melyik szövegrész magyarázza, hogy az éneklés várhatóbb lett?',['a színpadon a mikrofonhoz','nagy levegőt vett','Luca'],0,'Keresd azt, ami megváltozott.','A levegővétel és a szereplő ugyanaz. A mikrofon új támpont.'],
- bioSignal:['Mindkét következő idegsejt kapott jelet. Miért csak a felső küldött tovább saját jelet?',['A felső elérte a saját tüzelési küszöbét.','Az axonnak csak a felső ágán futott végig a jel.','A jel ereje végig nőtt az axon felső ágán.'],0,'Nézd meg mindkét axonág végződését és a két következő sejtet!','A két axonágon ugyanaz az idegi jel futott végig. A két fogadó sejt másképp reagált, és csak a felső érte el a saját küszöbét.'],
- reluSignal:['Mennyi a ReLU kimenete −3-as, illetve 4-es súlyozott összegnél?',['−3 és 4','0 és 4','0 és 1'],1,'Kövesd az összeget és a kapu eredményét az utolsó szorzóig!','A kapu −3-nál 0-t, 4-nél 1-et ad. A szorzás eredménye így 0, illetve 4.'],
- layers:['Mitől számolhat mást két azonos felépítésű blokk?',['Csak attól, hogy más a sorszámuk.','Mindkettő ugyanazt az eredményt másolja.','Eltérhetnek a súlyaik és a bemeneteik is.'],2,'Gondolj két egyforma, másképp beállított keverőre.','A következő blokk már az előző eredményét dolgozza fel a saját súlyaival.'],
+ bioThreshold:[
+  'Miért tudsz gyors kattintásokkal könnyebben jelet kiváltani?',
+  ['Az egymáshoz közeli ingerek hatása összeadódik.','Minden kattintás alacsonyabbra állítja a küszöböt.','Gyors kattintáskor hosszabb lesz az axon.'],
+  0,'Várj egy kicsit két kattintás között, és figyeld a küszöbsávot!',
+  'Az inger hatása idővel csökken. A gyorsan egymás után érkező ingerek együtt elérhetik a küszöböt.'
+ ],
+ reluGate:[
+  'A súlyozott összeg először 6, majd −2. Mekkora a neuron két kimenete?',
+  ['1 és 0','6 és 0','6 és −2'],
+  1,'Mindkét összegnél számold ki a kapu értékét, majd kövesd a két ágat a szorzóhoz!',
+  'A kapu először 1-et, majd 0-t ad. Az összeget ezzel megszorozva 6, majd 0 lesz a kimenet.'
+ ],
+ networkEffect:[
+  'Miért változhat meg több kimenet, amikor csak az A bemenetet állítod?',
+  ['Mert csak az A-hoz legközelebbi gömb számol.','Mert a háló átírja a súlyait.','Mert minden első rétegbeli neuron megkapja A-t, és az eredményét továbbküldi.'],
+  2,'Kövesd az A bemenetből induló nyilakat!',
+  'Az egyetlen bemenetből induló változás több útvonalon haladhat tovább. A súlyok közben rögzítettek.'
+ ],
+ wideConnections:[
+  'Hány bemeneti értéket kap az első réteg egy neuronja, ha éppen csak az elülső síkot szerkeszted?',
+  ['Ötöt, az elülső síkról.','Tizenötöt, mindhárom síkról.','Negyvenötöt, a háló összes neuronjától.'],
+  1,'Számold össze a bemeneteket a három síkon! A halvány vonalak is kapcsolatokat jelölnek.',
+  'A teljesen összekapcsolt réteg minden neuronja megkapja mind a 15 bemeneti értéket. A síkválasztó a szerkeszthető öt bemenetet emeli ki.'
+ ],
+ qwenBlocks:[
+  'Hová jut az első blokk eredménye, és mire használja a modell az utolsó blokkét?',
+  ['Az elsőét a következő blokk dolgozza fel, az utolsóéból a következő szövegrész esélyeit számolja ki.','Mindkettőből közvetlenül egy új szót választ a modell.','Az első után a modell befejezi a számolást, az utolsó után az első blokk újra elindul.'],
+  0,'Nyisd meg újra az első és az utolsó blokk magyarázatát!',
+  'A köztes blokkok egymás eredményeit alakítják tovább. Az utolsó reprezentációból a modell a következő token lehetséges értékeihez rendel esélyeket.'
+ ],
  split:['Mi történt a „torta” → „tortákról” váltáskor?',['A két eredeti darab után jött még egy.','A darabolás a szó belsejében is megváltozott.','Mindkét szó egyetlen token.'],1,'Vesd össze a két szó második darabját.','A t | orta helyett t | ort | á | kr | ól lett. A tokenhatárok nem feltétlenül követik a nyelvtani határokat.'],
  splitNew:['A „Torta!” feliraton melyik a tényleges Qwen-darabolás?',['Torta!','Tor | ta!','T | orta | !'],2,'Az első és harmadik példát a Tokenek nézetben is összevetheted.','A felirat három tokent ad: T, orta és a felkiáltójel.'],
  prefix:['Mi alapján kap esélyt az „ugat” az „A kutya” után?',['Csak az „A” alapján.','A még ki nem választott írásjel alapján.','Az „A” és a már kiválasztott „ kutya” alapján.'],2,'Nézd meg, mi kerül az eddigi szövegbe.','Az új token is az előzmény része. A macskás ágon ezért más lehetőségeket látsz.'],

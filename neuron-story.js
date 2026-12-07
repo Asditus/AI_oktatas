@@ -9,7 +9,7 @@ const NeuronStory=(()=>{
  const settle=.23;
  let mounted;
 
- function mount(root,onStep){
+ function mount(root,onStep,onInspect){
   if(mounted?.root===root)return;
   mounted?.dispose();
   mounted=null;
@@ -23,7 +23,7 @@ const NeuronStory=(()=>{
   const panels=[...reading.querySelectorAll('[data-neuron-chapter]')];
   const events=new AbortController();
   const options={signal:events.signal};
-  const diagram=NeuronDiagram.mount(root.querySelector('#digital-neuron'),onStep,options);
+  const diagram=NeuronDiagram.mount(root.querySelector('#digital-neuron'),onStep,onInspect,options);
   const bioCamera={pose:NeuronScenes.bioPose,restore:NeuronScenes.restoreBio};
   const cameraFor=chapter=>chapter==='bio'?bioCamera:chapter==='qwen'?Architecture:diagram;
   const poses={};
