@@ -5,7 +5,7 @@ const Lab = (() => {
   function thresholdNeuron(weights, inputs, threshold, gain){
     const sum=dot(weights,inputs);
     const gate=Number(sum>=threshold);
-    return {sum,gate,output:gate*gain};
+    return {sum,gate,output:gate?gain:0};
   }
   function neuronGoals({inputs,w,threshold,gain}){
     return [inputs[0]>0,inputs[1]===0,inputs[2]<0,threshold===5,gain===6,
@@ -21,14 +21,21 @@ const Lab = (() => {
      [1,-1,1,2,1,6,2],[-1,1,-1,1,2,1,4]]
   ];
   function denseNetwork(inputs, configured){
+    const depth=inputs.length===15?3:1;
     const values=[];
     let previous=inputs;
     for(const [layer,neurons] of denseLayers.entries()){
-      previous=neurons.map((row,index)=>{
-        const {weights,threshold,gain}=layer===1&&index===2&&configured?
+      previous=Array.from({length:depth},(_,plane)=>neurons.map((row,index)=>{
+        const middle=plane===Math.floor(depth/2)&&layer===1&&index===2;
+        const {weights,threshold,gain}=middle&&configured?
           configured:{weights:row.slice(0,5),threshold:row[5],gain:row[6]};
-        return thresholdNeuron(weights,previous,threshold,gain).output;
-      });
+        const incoming=Array.from({length:depth},(_,source)=>{
+          if(source===plane)return weights;
+          // Keep the new connections small so both the same-plane signals and the cross-plane signals matter.
+          return weights.map((_,channel)=>((index*3+channel+plane+source+layer)%4-1.5)/4);
+        }).flat();
+        return thresholdNeuron(incoming,previous,threshold,gain).output;
+      })).flat();
       values.push(previous);
     }
     return values;

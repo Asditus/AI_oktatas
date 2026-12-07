@@ -77,6 +77,7 @@ const NeuronScenes=(()=>{
   node:{point:at(trunk,(gaps[2][0]+gaps[2][1])/2),offset:[48,97]},
   synapse:{point:mix(receivers[0].branch.points.at(-1),receivers[0].contact,.5),offset:[-19,-50]}
  };
+ const outline=[...edges.map(edge=>edge.to),...receivers.map(receiver=>receiver.body)];
  function mount(root,onFire){
   if(active?.root===root)return;
   active?.dispose();
@@ -100,7 +101,6 @@ const NeuronScenes=(()=>{
   const pins=[...root.querySelectorAll('.bio-tip')];
   const label=root.querySelector('.bio-label');
   const leader=root.querySelector('.bio-leader');
-  const partInfo=root.querySelector('.neuron-part-info');
   let frame=0,project,targets=[],drag=null,selected=0,lastInput=0,level=0;
   let selectedPart='',selectedAnchor=null;
   let bioCamera=null,center=null,flashReady=false;
@@ -156,6 +156,10 @@ const NeuronScenes=(()=>{
    flashReady=false;
    volume.render(bioCamera,false);
    targets=contacts.map(tip=>({tip,...project(tip.point)}));
+   const lowest=outline.reduce((bottom,point)=>Math.max(bottom,project(point).y),center.y);
+   const gauge=meter.parentElement;
+   gauge.style.left=center.x+'px';
+   gauge.style.top=clamp(lowest+14,center.y+35,h-90)+'px';
    placeAnnotations(w,h);
    animate(performance.now());
   }
@@ -176,23 +180,33 @@ const NeuronScenes=(()=>{
     const hit=project(featured[i].point);
     position(pin,hit.x,hit.y,w,h);
    }
-   label.hidden=leader.hidden=!selectedPart;
-   if(label.hidden)return;
+   if(!selectedPart){label.hidden=leader.hidden=true;return;}
    const hit=project(selectedAnchor||anatomyLabels[selectedPart].point);
+   const artRight=frameBounds.offsetLeft+frameBounds.clientWidth;
+   label.hidden=leader.hidden=hit.x<6||hit.x>artRight||hit.y<6||hit.y>h-6;
+   if(label.hidden)return;
    const [dx,dy]=anatomyLabels[selectedPart].offset;
-   const rx=label.offsetWidth/2+6;
-   const x=clamp(hit.x+dx,rx,w-rx),y=clamp(hit.y+dy,17,h-17);
-   position(label,x,y,w,h,hit);
-   leader.hidden=label.hidden;
-   const endX=x+Math.sign(hit.x-x)*Math.min(rx*.62,Math.abs(hit.x-x));
-   const endY=y+Math.sign(hit.y-y)*12;
+   const width=label.offsetWidth,height=label.offsetHeight;
+   const gap=artRight>600?38:20;
+   const choices=[hit.x-gap-width,hit.x+gap];
+   if(dx>0)choices.reverse();
+   const side=choices.find(x=>x>=8&&x+width<=artRight-8);
+   const left=side??clamp(hit.x-width/2,8,Math.max(8,artRight-width-8));
+   const bottom=Math.max(24,h-height-53);
+   const vertical=[hit.y-height-gap,hit.y+gap];
+   if(dy>0)vertical.reverse();
+   const top=side!==undefined?clamp(hit.y+dy-height*.28,24,bottom):
+    vertical.find(y=>y>=24&&y<=bottom)??clamp(vertical[0],24,bottom);
+   label.style.left=left+'px';label.style.top=top+'px';
+   const endX=Math.abs(hit.x-left)<Math.abs(hit.x-left-width)?left:left+width;
+   const endY=side===undefined?(top>hit.y?top:top+height):top+17;
    const stroke=leader.querySelector('path');
    stroke.setAttribute('d',`M${hit.x} ${hit.y} L${(hit.x+endX)/2} ${endY} H${endX}`);
    const dot=leader.querySelector('circle');
    dot.setAttribute('cx',hit.x);dot.setAttribute('cy',hit.y);
   }
-  function position(button,x,y,w,h,hit={x,y}){
-   button.hidden=hit.x<6||hit.x>w-6||hit.y<6||hit.y>h-6;
+  function position(button,x,y,w,h){
+   button.hidden=x<6||x>w-6||y<6||y>h-6;
    button.style.left=x+'px';
    button.style.top=y+'px';
   }
@@ -324,10 +338,8 @@ const NeuronScenes=(()=>{
    const part=parts.find(part=>part.id===id);
    if(!part)return;
    selectedPart=id;selectedAnchor=anchor;
-   label.textContent=part.name;
-   partInfo.hidden=false;
-   partInfo.querySelector('h3').textContent=part.name;
-   partInfo.querySelector('p').textContent=part.description;
+   label.querySelector('h3').textContent=part.name;
+   label.querySelector('p').textContent=part.description;
    placeAnnotations(viewport.clientWidth,viewport.clientHeight);
   }
   function zoomBy(factor,x=center.x,y=center.y){
@@ -420,6 +432,11 @@ const NeuronScenes=(()=>{
   const resize=new ResizeObserver(geometry);
   resize.observe(viewport);
   const pose=()=>({...view});
+  const correspondence=()=>project?{
+   inputs:featured.map(tip=>project(tip.point)),
+   body:project(soma),
+   output:project(trunk.points.at(-1))
+  }:undefined;
   function restore(from=orbit,progress=1){
    drag=null;
    const yawDelta=Math.atan2(Math.sin(orbit.yaw-from.yaw),Math.cos(orbit.yaw-from.yaw));
@@ -433,13 +450,14 @@ const NeuronScenes=(()=>{
    Object.assign(view,next);
    geometry();
   }
-  active={root,pose,restore,dispose(){resize.disconnect();listeners.abort();cancelAnimationFrame(frame);volume.dispose();}};
+  active={root,pose,restore,correspondence,dispose(){resize.disconnect();listeners.abort();cancelAnimationFrame(frame);volume.dispose();}};
   geometry();
  }
 
  return {
   mount,
   bioPose(){return active?.pose();},
+  correspondence(){return active?.correspondence();},
   restoreBio(from,progress){active?.restore(from,progress);}
  };
 })();

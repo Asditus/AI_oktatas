@@ -5,7 +5,7 @@ const NeuronStory=(()=>{
  const narrow=matchMedia('(max-width: 820px)');
  const clamp=value=>Math.max(0,Math.min(1,value));
  const ease=value=>value*value*(3-2*value);
- const chapters=['bio','digital','box','network','compact','qwen'];
+ const chapters=['bio','digital','network','wide','qwen'];
  const settle=.23;
  let mounted;
 
@@ -77,10 +77,12 @@ const NeuronStory=(()=>{
 
    const morph=ease(clamp((travel-settle)/(1-2*settle)));
    const progress=index+morph;
-   human.style.opacity=String(1-clamp(progress));
    human.style.visibility=progress<1?'visible':'hidden';
-   diagram.paint(progress);
-   const expansion=clamp(progress-4);
+   const scanning=travel>0&&index===0;
+   root.style.setProperty('--scan',`calc(${morph} * (100% - var(--neuron-rail) + 70px) - 35px)`);
+   root.style.setProperty('--scan-light',String(scanning?Math.sin(morph*Math.PI):0));
+   diagram.paint(progress,scanning?NeuronScenes.correspondence():undefined);
+   const expansion=clamp(progress-3);
    qwen.style.opacity=String(ease(clamp((expansion-.14)/.74)));
    qwen.style.visibility=expansion>.14?'visible':'hidden';
    Architecture.reveal(expansion);
@@ -111,12 +113,13 @@ const NeuronStory=(()=>{
   reduced.addEventListener('change',refresh,options);
   const resize=new ResizeObserver(refresh);
   resize.observe(reading);
-  mounted={root,refresh,values:diagram.values,dispose(){
+  mounted={root,refresh,values:diagram.values,redraw:diagram.redraw,dispose(){
    events.abort();
    resize.disconnect();
+   diagram.dispose();
    cancelAnimationFrame(frame);
   }};
   refresh();
  }
- return {mount,refresh(){mounted?.refresh();},values(state){mounted?.values(state);}};
+ return {mount,refresh(){mounted?.refresh();},values(state){mounted?.values(state);},redraw(){mounted?.redraw();}};
 })();

@@ -255,13 +255,11 @@ function bioViewer(){
   <div class="bio-annotations" role="group" aria-label="Ingerelhető dendritvégek">
    ${letters.map((l,i)=>`<button class="bio-tip" type="button" data-contact="${i}" aria-label="${l} bemenet ingerlése" title="${l} dendritvég"><span>${l}</span></button>`).join('')}
    <div class="bio-leader" hidden aria-hidden="true"><svg width="100%" height="100%"><path></path><circle r="2.4"></circle></svg></div>
-   <span class="bio-label" hidden></span>
+   <aside class="bio-label" aria-live="polite" hidden><h3></h3><p></p></aside>
   </div>
+  <label class="neuron-charge">Ingerlés a küszöbhöz képest <progress max="1" value="0"></progress></label>
  </div>
  <div class="neuron-stage-controls">
- <aside class="neuron-part-info" aria-live="polite" hidden>
-  <h3 class="sr"></h3><p></p>
- </aside>
  <div class="neuron-toolbar">
   <span>Húzás · Forgatás &nbsp; / &nbsp; Shift + görgő · Nagyítás</span>
   <div class="neuron-camera">
@@ -269,9 +267,6 @@ function bioViewer(){
    <button type="button" data-neuron-camera="1" aria-label="Neuron nagyítása">+</button>
    <button type="button" data-neuron-camera="home" aria-label="Neuron alapnézete">↺</button>
   </div>
- </div>
- <div class="neuron-controls">
-  <label class="neuron-charge">Ingerlés a küszöbhöz képest <progress max="1" value="0"></progress></label>
  </div>
  <p class="neuron-status" role="status">Érintsd meg többször egy dendrit végét!</p>
  </div>
@@ -282,12 +277,15 @@ function networkActivity(state){
   const fit=value=>Number.isInteger(value)?Math.max(min,Math.min(max,value)):initial;
   state[field]=field==='inputs'||field==='w'?letters.map((_,i)=>fit(state[field]?.[i])):fit(state[field]);
  }
+ state.sideInputs??=[[1,-1,0,1,0],[0,1,1,-1,0]];
+ state.networkLane??=1;
  const bridge=chapter=>`<div class="neuron-bridge" data-bridge="${chapter}" aria-hidden="true"></div>`;
  return `<div class="neuron-story" data-scene="bio">
  <div class="neuron-stage">
   <div class="neuron-backdrop" aria-hidden="true"></div>
   <div class="neuron-experiment bio-section" id="biological-neuron" data-phase="idle">${bioViewer()}</div>
   <div class="neuron-experiment" id="digital-neuron" inert>${NeuronDiagram.markup()}</div>
+  <div class="neuron-scan" aria-hidden="true"></div>
   <div class="neuron-experiment qwen-frame" id="qwen-neuron" inert>
    <canvas id="qwen-scene" tabindex="0" aria-label="A Qwen 24 blokkja 3D-ben. Nyilakkal forgatható. A blokkot kattintással vagy a csúszkával választhatod ki."></canvas>
    <div class="neuron-camera">
@@ -315,35 +313,35 @@ function networkActivity(state){
  <section class="neuron-chapter" data-neuron-chapter="digital" aria-labelledby="digital-title">
  <div class="neuron-panel-text">
  <h2 id="digital-title" tabindex="-1">Állítsd be a neuront!</h2>
+ <p>A dendritvégek helyén bemenetek jelennek meg. A sejttesthez az összegzés és a küszöb, az axonhoz a kimenet tartozik.</p>
  <p>A nyilakkal állítsd az öt bemenetet és a szorzókat. A korong összeadja az öt szorzatot. Ha az összeg eléri a küszöböt, 1 jut az utolsó szorzóhoz. Különben 0.</p>
  <p><strong>A legyen pozitív, B nulla, C negatív.</strong> A neuron adjon jelet legalább <strong>5</strong>-ös súlyozott összegnél, és ilyenkor legyen a kimenet <strong>6</strong>.</p>
  <p class="neuron-task-status" data-digital-gate role="status"></p>
- <button type="button" class="primary" data-neuron-go="box" hidden>Tovább a fekete dobozhoz ↓</button>
+ <button type="button" class="primary" data-neuron-go="network" hidden>Tovább a hálóhoz ↓</button>
  </div>
  <div class="neuron-panel-text neuron-checkpoint">${quiz('thresholdSignal')}</div>
  </section>
  <div data-after-digital hidden>
- ${bridge('box')}
- <section class="neuron-chapter" data-neuron-chapter="box" aria-labelledby="neuron-box-title">
- <div class="neuron-panel-text">
-  <h2 id="neuron-box-title" tabindex="-1">Öt bemenet, egy kimenet</h2>
-  <p>A neuronod egyetlen dobozba fér. Az öt jel bemegy, a számítás a dobozban történik, az eredmény kijön.</p>
-  <button type="button" data-neuron-go="network">Tovább a hálóhoz ↓</button>
- </div></section>
  ${bridge('network')}
  <section class="neuron-chapter" data-neuron-chapter="network" aria-labelledby="network-title">
  <div class="neuron-panel-text">
   <h2 id="network-title" tabindex="-1">Öt számból öt másik</h2>
+  <p>A fekete dobozban kiszámolt jel öt ágon jut a következő neuronokhoz.</p>
   <p>Mindhárom rétegben öt neuron van. Mindegyik neuron megkapja az előző öt számot. Az utolsó réteg öt eredménye adja a háló kimenetét.</p>
   <p><strong>Állíts a bemeneteken, és figyeld az öt kimenetet!</strong> A háló súlyai rögzítve vannak. A középső korong a te neuronod, az utolsó sikeres beállításoddal.</p>
   <p class="caption" data-neuron-config></p>
-  <button type="button" data-neuron-go="compact">Csukd össze a hálót ↓</button>
+  <p class="caption"><strong>7 × 5 × 3 = 105 paraméter.</strong> Neurononként öt súly, egy küszöb és egy kimeneti szorzó.</p>
+  <button type="button" data-neuron-go="wide">Bővítsd a hálót ↓</button>
  </div></section>
- ${bridge('compact')}
- <section class="neuron-chapter" data-neuron-chapter="compact" aria-labelledby="compact-title">
+ ${bridge('wide')}
+ <section class="neuron-chapter" data-neuron-chapter="wide" aria-labelledby="wide-title">
  <div class="neuron-panel-text">
-  <h2 id="compact-title" tabindex="-1">105 paraméter</h2>
-  <p>Minden neuronhoz öt súly, egy küszöb és egy kimeneti szorzó tartozik. Ez <strong>7 × 5 × 3 = 105 paraméter</strong>. A dobozban ugyanaz a háló számol. Próbáld ki új számokkal!</p>
+  <h2 id="wide-title" tabindex="-1">Három sík, egy háló</h2>
+  <p>A két új sík elölről és hátulról érkezik. Rétegenként <strong>5 × 3 neuron</strong> dolgozik. Az egyik réteg mind a 15 neuronját nyilak kötik a következő réteg mind a 15 neuronjához.</p>
+  <p>Válassz síkot, és állítsd az öt bemenetét. A bővített háló 15 bemenetből 15 kimenetet számol.</p>
+  <div class="neuron-planes" role="group" aria-label="A háló síkja">
+   ${tabs(['Hátsó','Középső','Elülső'],'lane',state.networkLane)}
+  </div>
   <button type="button" data-neuron-go="qwen">Tovább a Qwenhez ↓</button>
  </div></section>
  ${bridge('qwen')}
@@ -361,9 +359,10 @@ function captureNeuron(state){
  }
  return remaining;
 }
-function stepNeuron(field,index,delta){
+function stepNeuron(field,index,delta,phase){
  const [min,max]=Lab.neuronControls[field==='networkInputs'?'inputs':field];
- const current=s[field];
+ const plane=phase==='wide'?s.networkLane:1;
+ const current=field==='networkInputs'&&plane!==1?s.sideInputs[plane===0?0:1]:s[field];
  const array=Array.isArray(current);
  const previous=array?current[index]:current;
  const value=Math.max(min,Math.min(max,previous+delta));
@@ -394,7 +393,7 @@ function updateNeuronAccess(){
  const gate=$('[data-digital-gate]');
  if(gate.textContent!==status)gate.textContent=status;
  gate.classList.toggle('good',remaining<0);
- $('[data-neuron-go=box]').hidden=!digitalDone;
+ $('[data-neuron-go=network]').hidden=!digitalDone;
  $('[data-after-digital]').hidden=!digitalDone;
  if(s.configured)$('[data-neuron-config]').textContent=
   `Súlyok (${s.configured.weights.join(', ')}), küszöb ${s.configured.threshold}, kimeneti szorzó ${s.configured.gain}.`;
@@ -591,6 +590,15 @@ function playPrediction(state,a,v){
  else state.scene=Number(v);
 }
 function playNetwork(state,a,v){
+ if(a==='lane'){
+  state.networkLane=Number(v);
+  document.querySelectorAll('.neuron-planes [data-a="lane"]').forEach(button=>{
+   const selected=button.dataset.v===v;
+   button.classList.toggle('selected',selected);
+   button.setAttribute('aria-pressed',String(selected));
+  });
+  return;
+ }
  if(a!=='block')return;
  state.block=Number(v);
  const range=$('#block-range');
@@ -859,6 +867,7 @@ function paintTheme(){
  $('meta[name="theme-color"]').content=dark?'#101914':'#f4f4ed';
  $('#theme').setAttribute('aria-pressed',dark);
  Architecture.refresh();
+ NeuronStory.redraw();
 }
 document.querySelector('#theme').onclick=()=>{
  themeChoice=document.documentElement.dataset.theme==='dark'?'light':'dark';
