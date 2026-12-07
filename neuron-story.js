@@ -6,7 +6,7 @@ const NeuronStory=(()=>{
  const clamp=value=>Math.max(0,Math.min(1,value));
  const ease=value=>value*value*(3-2*value);
  const chapters=['bio','digital','network','wide','qwen'];
- const settle=.23;
+ const settle=.16;
  let mounted;
 
  function mount(root,onStep,onInspect){
@@ -18,7 +18,7 @@ const NeuronStory=(()=>{
   const stage=root.querySelector('.neuron-stage');
   const human=root.querySelector('#biological-neuron');
   const qwen=root.querySelector('#qwen-neuron');
-  const title=root.querySelector('.neuron-scene-title');
+  const titles=[...root.querySelectorAll('.neuron-scene-title span')];
   const bridges=[...root.querySelectorAll('.neuron-bridge')];
   const reading=root.querySelector('.neuron-reading');
   const panels=[...reading.querySelectorAll('[data-neuron-chapter]')];
@@ -82,8 +82,10 @@ const NeuronStory=(()=>{
    const morph=ease(clamp((travel-settle)/(1-2*settle)));
    const progress=index+morph;
    human.style.visibility=progress<1?'visible':'hidden';
-   title.style.setProperty('--digital-title',String(ease(clamp((progress-.28)/.5))));
-   title.style.opacity=String(1-ease(clamp((progress-1.10)/.30)));
+   root.style.setProperty('--wide-art',String(ease(clamp(progress-2))));
+   titles.forEach((title,i)=>{
+    title.style.opacity=String(1-ease(clamp((Math.abs(progress-i)-.25)/.50)));
+   });
    const scanning=travel>0&&index===0;
    root.style.setProperty('--scan',`calc(${morph} * (100% - var(--neuron-rail) + 70px) - 35px)`);
    root.style.setProperty('--scan-light',String(scanning?Math.sin(morph*Math.PI):0));

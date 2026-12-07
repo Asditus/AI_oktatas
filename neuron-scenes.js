@@ -93,6 +93,12 @@ const NeuronScenes=(()=>{
   const options={signal:listeners.signal};
   const viewport=root.querySelector('.neuron-viewport');
   const frameBounds=root.querySelector('.neuron-frame');
+  const homeProject=NeuronProjection.cameraSpace(orbit,17);
+  const homeOutline=[
+   ...outline,...receivers.flatMap(receiver=>[
+    ...receiver.output.points,...receiver.dendrites.flatMap(route=>route.points)
+   ])
+  ].map(([x,y,z])=>homeProject([x-pivot,y,z]));
   const status=root.querySelector('.neuron-status');
   const meter=root.querySelector('progress');
   const view={...orbit};
@@ -133,7 +139,10 @@ const NeuronScenes=(()=>{
    if(!w||!h)return;
    const vw=frameBounds.clientWidth,vh=frameBounds.clientHeight;
    if(!vw||!vh)return;
-   center={x:frameBounds.offsetLeft+vw/2,y:frameBounds.offsetTop+vh/2};
+   const fit=NeuronProjection.fitModel(homeOutline,w,h,{
+    top:frameBounds.offsetTop,bottom:h-frameBounds.offsetTop-vh,inset:frameBounds.offsetLeft+12
+   });
+   center={x:fit.x,y:fit.y};
    const dpr=Math.min(devicePixelRatio,1.75);
    for(const canvas of [face,overlay]){
     const width=Math.round(w*dpr),height=Math.round(h*dpr);
@@ -141,8 +150,9 @@ const NeuronScenes=(()=>{
    }
    fx.setTransform(dpr,0,0,dpr,0,0);fx.lineCap='round';fx.lineJoin='round';
    const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),cx=Math.cos(view.pitch),sx=Math.sin(view.pitch);
-   const scale=Math.min(vw/10.35,vh/4.7,92)*.88*view.zoom;
+   const scale=fit.scale*view.zoom;
    root.dataset.zoom=view.zoom.toFixed(2);
+   root.dataset.fitArea=fit.area.toFixed(3);
    project=([x,y,z])=>{
     x-=pivot;
     const horizontal=x*cy+z*sy;
@@ -158,7 +168,7 @@ const NeuronScenes=(()=>{
    targets=contacts.map(tip=>({tip,...project(tip.point)}));
    const lowest=outline.reduce((bottom,point)=>Math.max(bottom,project(point).y),center.y);
    const gauge=meter.parentElement;
-   gauge.style.left=center.x+'px';
+   gauge.style.left=w/2+'px';
    gauge.style.top=clamp(lowest+14,center.y+35,h-90)+'px';
    placeAnnotations(w,h);
    animate(performance.now());

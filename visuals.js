@@ -4,6 +4,10 @@
 // Perspective projection of 24 selectable plates. The spacing is illustrative.
 const Architecture = (() => {
  const home = {yaw:-.51, pitch:.32, zoom:1};
+ const {cameraSpace,fitModel,annotate}=NeuronProjection;
+ const homeProject=cameraSpace(home,16);
+ const homeOutline=[-5.06,5.06].flatMap(x=>[-1.15,1.15].flatMap(y=>
+  [-1.22,1.22].map(z=>homeProject([x,y,z]))));
  let active;
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const plateCount=24;
@@ -15,7 +19,8 @@ const Architecture = (() => {
   if(!canvas)return;
   const ctx=canvas.getContext('2d');
   if(!ctx)return;
-  const frame=canvas.parentElement;
+  const frame=canvas.closest('.neuron-experiment');
+  const annotation=annotate(canvas.parentElement);
   const listeners=new AbortController();
   const options={signal:listeners.signal};
   const view={...home};
@@ -36,19 +41,16 @@ const Architecture = (() => {
    canvas.height=Math.round(height*dpr);
    ctx.scale(dpr,dpr);
    canvas.dataset.zoom=view.zoom.toFixed(2);
-   if(!expansion)return;
+   if(!expansion){annotation.place(null);return;}
    const style=getComputedStyle(canvas);
    const color=name=>style.getPropertyValue('--qwen-'+name).trim();
-   const cx=Math.cos(view.yaw), sx=Math.sin(view.yaw);
-   const cy=Math.cos(view.pitch), sy=Math.sin(view.pitch);
-   const scale=Math.min(width/11.9,height/5.6,80)*view.zoom;
+   const camera=cameraSpace(view,16);
+   const fit=fitModel(homeOutline,width,height,{top:width<580?12:40,bottom:13});
+   const scale=fit.scale*view.zoom;
+   canvas.dataset.fitArea=fit.area.toFixed(3);
    function project(x,y,z){
-    const rx=cx*x+sx*z;
-    const rz=cx*z-sx*x;
-    const ry=cy*y-sy*rz;
-    const depth=sy*y+cy*rz;
-    const perspective=16/(16-depth);
-    return {x:width/2+rx*scale*perspective,y:height/2-ry*scale*perspective,depth};
+    const point=camera([x,y,z]);
+    return {x:fit.x+point.x*scale,y:fit.y+point.y*scale,depth:point.depth};
    }
    const widthFactor=.12+.88*expansion;
    const sizeFactor=.53+.47*expansion;
@@ -88,16 +90,12 @@ const Architecture = (() => {
     }
     polygons.push({points,index});
    }
-   ctx.font='600 11px system-ui';
-   ctx.fillStyle=color('text');
-   ctx.textAlign='center';
-   if(expansion>.75){
-    ctx.globalAlpha=(expansion-.75)*4;
-    for(const [x,label] of [[-5.67,'BEMENET'],[5.67,'KIMENET']]){
-     const p=project(x,-1.64,0);
-     ctx.fillText(label,clamp(p.x,38,width-38),clamp(p.y,14,height-12));
-    }
-   }
+   if(!frame.inert&&selected){
+    annotation.describe(selected+'. blokk',selected===plateCount?
+     'Az utolsó blokk jeleiből számolja ki a modell a következő szövegrész esélyeit.':
+     'A figyelem jeleket gyűjt a korábbi szövegrészekből. A neurális rész alakítja az értékeket, majd a következő blokkhoz továbbítja őket.');
+    annotation.place(project((selected-1-(plateCount-1)/2)*.44*widthFactor,0,0));
+   }else annotation.place(null);
   }
 
   canvas.addEventListener('pointerdown',e=>{
@@ -127,13 +125,23 @@ const Architecture = (() => {
     ctx.closePath();
     if(ctx.isPointInPath(x,y)){onSelect(index);return}
    }
+   selected=0;
+   draw();
   },options);
   canvas.addEventListener('pointercancel',()=>{drag=null},options);
+  canvas.addEventListener('wheel',e=>{
+   if(frame.inert||!e.shiftKey)return;
+   e.preventDefault();
+   const delta=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*canvas.clientHeight:e.deltaY;
+   view.zoom=clamp(view.zoom*Math.exp(clamp(-delta*.004,-.55,.55)),.62,2.4);
+   draw();
+  },{...options,passive:false});
   canvas.addEventListener('keydown',e=>{
    const dx={ArrowLeft:-.12,ArrowRight:.12}[e.key]||0;
    const dy={ArrowDown:-.12,ArrowUp:.12}[e.key]||0;
    if(e.key==='Home')Object.assign(view,home);
-   else if(e.key==='+'||e.key==='-')view.zoom=clamp(view.zoom+(e.key==='+'?.15:-.15),.62,1.6);
+   else if(e.key==='Escape')selected=0;
+   else if(e.key==='+'||e.key==='-')view.zoom=clamp(view.zoom+(e.key==='+'?.15:-.15),.62,2.4);
    else if(!dx&&!dy)return;
    e.preventDefault();
    view.yaw=clamp(view.yaw+dx,-1.16,1.16);
@@ -144,7 +152,7 @@ const Architecture = (() => {
    control.addEventListener('click',()=>{
     const action=control.dataset.camera;
     if(action==='home')Object.assign(view,home);
-    else view.zoom=clamp(view.zoom+Number(action)*.15,.62,1.6);
+    else view.zoom=clamp(view.zoom+Number(action)*.15,.62,2.4);
     draw();
    },options);
   });

@@ -14,7 +14,7 @@ const Lab = (() => {
     [[1,1,-1,1,1],[-1,2,1,1,1],[1,-1,2,1,1],[1,1,1,-2,1],[-1,1,1,1,2]],
     [[1,1,1,1,-1],[2,-1,1,-1,2],[1,1,1,1,1],[-1,2,1,1,-1],[1,1,-1,1,1]],
     [[1,1,1,1,1],[-1,2,1,1,1],[1,1,1,-1,-1],[1,-1,1,2,1],[-1,1,-1,1,2]]
-  ].map(layer=>layer.map(row=>row.map(weight=>weight/2)));
+  ];
   function inputPlanes({networkInputs,sideInputs}){
     return [sideInputs[0],networkInputs??unitInputs,sideInputs[1]];
   }
@@ -25,11 +25,10 @@ const Lab = (() => {
     for(const [layer,neurons] of denseLayers.entries()){
       previous=Array.from({length:depth},(_,plane)=>neurons.map((row,index)=>{
         const middle=plane===Math.floor(depth/2)&&layer===1&&index===2;
-        const weights=middle&&configured?configured.weights:row;
+        const weights=middle&&configured?configured.weights:depth===3?row:row.map(weight=>weight/2);
         const incoming=Array.from({length:depth},(_,source)=>{
           if(source===plane)return weights;
-          // Keep the new connections small so both the same-plane signals and the cross-plane signals matter.
-          return weights.map((_,channel)=>((index*3+channel+plane+source+layer)%4-1.5)/4);
+          return row.map((_,channel)=>(index*3+channel+plane+source+layer)%4<2?-1:1);
         }).flat();
         return reluNeuron(incoming,previous).output;
       })).flat();

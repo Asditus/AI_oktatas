@@ -8,11 +8,68 @@ const NeuronProjection=(()=>{
  const turn=(next,current,t)=>current+Math.atan2(Math.sin(next-current),Math.cos(next-current))*t;
  const circle=Array.from({length:24},(_,i)=>[Math.cos(i*Math.PI/12),Math.sin(i*Math.PI/12)]);
 
+ function cameraSpace({yaw,pitch},focus=24){
+  const cx=Math.cos(yaw),sx=Math.sin(yaw),cy=Math.cos(pitch),sy=Math.sin(pitch);
+  return ([x,y,z])=>{
+   const horizontal=x*cx+z*sx,back=z*cx-x*sx;
+   const depth=y*sy+back*cy;
+   const perspective=focus/(focus-depth);
+   return {x:horizontal*perspective,y:(back*sy-y*cy)*perspective,depth,perspective};
+  };
+ }
+ function fitModel(points,w,h,{top=0,bottom=0,inset=10}={}){
+  const xs=points.map(point=>point.x),ys=points.map(point=>point.y);
+  const left=Math.min(...xs),right=Math.max(...xs),up=Math.min(...ys),down=Math.max(...ys);
+  const width=right-left,height=down-up;
+  const scale=Math.min(Math.sqrt(.63*w*h/(width*height)),
+   Math.max(1,w-2*inset)/width,Math.max(1,h-top-bottom)/height);
+  return {scale,x:w/2-(left+right)*scale/2,
+   y:(h+top-bottom)/2-(up+down)*scale/2,area:width*height*scale**2/(w*h)};
+ }
+ function annotationMarkup(){
+  return `<div class="scene-annotation" hidden>
+   <div class="bio-leader" aria-hidden="true"><svg width="100%" height="100%"><path></path><circle r="2.4"></circle></svg></div>
+   <aside class="bio-label" aria-live="polite"><h3></h3><p></p></aside>
+  </div>`;
+ }
+ function annotate(viewport){
+  const wrapper=viewport.querySelector('.scene-annotation');
+  const sceneTitle=viewport.closest('.neuron-stage-content').querySelector('.neuron-scene-title');
+  const label=wrapper.querySelector('.bio-label'),heading=label.querySelector('h3'),description=label.querySelector('p');
+  const line=wrapper.querySelector('path'),dot=wrapper.querySelector('circle');
+  return {
+   describe(name,text){
+    if(heading.textContent!==name)heading.textContent=name;
+    if(description.textContent!==text)description.textContent=text;
+   },
+   place(point,{extraTop=0,bottom=6}={}){
+    const w=viewport.clientWidth,h=viewport.clientHeight;
+    wrapper.hidden=!point||point.x<0||point.x>w||point.y<0||point.y>h;
+    if(wrapper.hidden)return;
+    const {x,y}=point;
+    const width=label.offsetWidth,height=label.offsetHeight,gap=w<480?16:34;
+    const side=[x+gap,x-gap-width].find(left=>left>=6&&left+width<=w-6);
+    const left=side??clamp(x-width/2,6,Math.max(6,w-width-6));
+    const endY=Math.max(6,h-height-bottom);
+    const minY=clamp(sceneTitle.getBoundingClientRect().bottom-viewport.getBoundingClientRect().top+5+extraTop,6,endY);
+    const top=side===undefined?clamp(y<h/2?y+gap:y-gap-height,minY,endY):
+     clamp(y-height*.6,minY,endY);
+    label.style.left=left+'px';
+    label.style.top=top+'px';
+    const edgeX=x<left+width/2?left:left+width;
+    const edgeY=side===undefined?(top>y?top:top+height):top+17;
+    line.setAttribute('d',`M${x} ${y} L${(x+edgeX)/2} ${edgeY} H${edgeX}`);
+    dot.setAttribute('cx',x);
+    dot.setAttribute('cy',y);
+   }
+  };
+ }
+
  function mount(canvas){
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
 
-  function frame({yaw,pitch,zoom,fit=1,offsetY=0}){
+  function frame({yaw,pitch,zoom,layout}){
    const w=canvas.clientWidth,h=canvas.clientHeight;
    if(!w||!h)return null;
    const dpr=Math.min(devicePixelRatio,1.75);
@@ -22,18 +79,16 @@ const NeuronProjection=(()=>{
    }
    ctx.setTransform(dpr,0,0,dpr,0,0);
    ctx.clearRect(0,0,w,h);
-   const unit=Math.min(w/12.8,h/7.6,83)*fit;
+   const unit=layout.scale;
    const scale=unit*zoom;
-   const focus=24;
+   const relative=cameraSpace({yaw,pitch});
    const cx=Math.cos(yaw),sx=Math.sin(yaw),cy=Math.cos(pitch),sy=Math.sin(pitch);
-   const origin=[w/2,h/2+2+offsetY];
+   const origin=[layout.x,layout.y];
    const facing=cx*cy;
    const labels=[],surfaces=[],dimensions=[];
-   function project([x,y,z]){
-    const horizontal=x*cx+z*sx,back=z*cx-x*sx;
-    const vertical=y*cy-back*sy,depth=y*sy+back*cy;
-    const size=scale*focus/(focus-depth);
-    return {x:origin[0]+horizontal*size,y:origin[1]-vertical*size,depth,size};
+   function project(point){
+    const {x,y,depth,perspective}=relative(point);
+    return {x:origin[0]+x*scale,y:origin[1]+y*scale,depth,size:scale*perspective};
    }
    function unproject({x,y}){
     const px=(x-origin[0])/scale,py=(origin[1]-y)/scale;
@@ -82,9 +137,8 @@ const NeuronProjection=(()=>{
    function measure(ends,tips,label,{color,background,alpha=1,side=1,offset=11}){
     const [a,b]=ends.map(project);
     const length=Math.hypot(b.x-a.x,b.y-a.y);
-    if(length<17)return;
-    dimensions.push({a,b,feet:tips.map(project),label,color,background,alpha,offset,
-     dx:side*(a.y-b.y)/length,dy:side*(b.x-a.x)/length});
+    dimensions.push({a,b,feet:tips.map(project),label,color,background,alpha,offset,length,
+     dx:length>1?side*(a.y-b.y)/length:side,dy:length>1?side*(b.x-a.x)/length:0});
    }
    function slab(center,rx,ry,depth,material,alpha=1,exponent=2){
     if(alpha<=0||rx<=0||ry<=0)return;
@@ -123,14 +177,15 @@ const NeuronProjection=(()=>{
      ctx.font='650 '+font+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
      lines.forEach((value,i)=>ctx.fillText(value,spot.x,spot.y+(i-(lines.length-1)/2)*font*1.13));
     }
-    for(const {a,b,feet,label,color,background,alpha,offset,dx,dy} of dimensions){
+    for(const {a,b,feet,label,color,background,alpha,offset,dx,dy,length} of dimensions){
      ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1;
      path([feet[0],a,b,feet[1]]);ctx.stroke();
-     for(const p of [a,b]){
+     if(length>8)for(const p of [a,b]){
       path([{x:p.x-4*dx,y:p.y-4*dy},{x:p.x+4*dx,y:p.y+4*dy}]);ctx.stroke();
      }
-     const x=(a.x+b.x)/2+offset*dx,y=(a.y+b.y)/2+offset*dy;
-     ctx.font='650 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+     ctx.font='650 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+     const half=ctx.measureText(label).width/2+3;
+     const x=clamp((a.x+b.x)/2+offset*dx,half,w-half),y=clamp((a.y+b.y)/2+offset*dy,9,h-9);
      ctx.strokeStyle=background;ctx.lineWidth=3.5;ctx.strokeText(label,x,y);
      ctx.fillText(label,x,y);
     }
@@ -145,5 +200,5 @@ const NeuronProjection=(()=>{
   }
   return {frame};
  }
- return {mount,clamp,ease,mix,mixPoint,turn};
+ return {mount,clamp,ease,mix,mixPoint,turn,cameraSpace,fitModel,annotationMarkup,annotate};
 })();
