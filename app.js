@@ -5,9 +5,9 @@ const modules=[
   id:'jel-utja',level:1,minutes:7,title:'A digitális neuron',
   summary:'Indíts jelet egy idegsejtben, majd állítsd be a digitális párját.',
   intro:'Válts ki egy idegi jelet, majd próbáld ki, hogyan számol egy egyszerű digitális neuron!',
-  activity:networkActivity,handle:playNetwork,checks:['bioSignal','thresholdSignal'],ready:s=>s.bioFired&&s.configured,
+  activity:networkActivity,handle:playNetwork,checks:['bioSignal','reluSignal'],ready:s=>s.bioFired&&s.configured,
   missing:'Válts ki egy akciós potenciált, majd állítsd be a digitális neuront.',
-  takeaway:'A digitális neuron súlyoz, összead, majd a küszöb alapján jelet ad. Az összekapcsolt neuronok egy számsorból új számsort számolnak.'
+  takeaway:'A digitális neuron súlyoz és összead. A ReLU a negatív összeget nullára állítja, a pozitív összeget továbbadja. Ebből a műveletből hálót építhetünk.'
  }),
  new CourseModule({
   id:'folytatas',level:1,minutes:4,title:'Tippeld meg a folytatást',
@@ -275,7 +275,11 @@ function bioViewer(){
 function networkActivity(state){
  for(const [field,[min,max,initial]] of Object.entries(Lab.neuronControls)){
   const fit=value=>Number.isInteger(value)?Math.max(min,Math.min(max,value)):initial;
-  state[field]=field==='inputs'||field==='w'?letters.map((_,i)=>fit(state[field]?.[i])):fit(state[field]);
+  state[field]=letters.map((_,i)=>fit(state[field]?.[i]));
+ }
+ if(state.configured){
+  state.configured={weights:state.configured.weights};
+  state.networkInputs??=[...state.inputs];
  }
  state.sideInputs??=[[1,-1,0,1,0],[0,1,1,-1,0]];
  state.networkLane??=1;
@@ -313,13 +317,13 @@ function networkActivity(state){
  <section class="neuron-chapter" data-neuron-chapter="digital" aria-labelledby="digital-title">
  <div class="neuron-panel-text">
  <h2 id="digital-title" tabindex="-1">Állítsd be a neuront!</h2>
- <p>A dendritvégek helyén bemenetek jelennek meg. A sejttesthez az összegzés és a küszöb, az axonhoz a kimenet tartozik.</p>
- <p>A nyilakkal állítsd az öt bemenetet és a szorzókat. A korong összeadja az öt szorzatot. Ha az összeg eléri a küszöböt, 1 jut az utolsó szorzóhoz. Különben 0.</p>
- <p><strong>A legyen pozitív, B nulla, C negatív.</strong> A neuron adjon jelet legalább <strong>5</strong>-ös súlyozott összegnél, és ilyenkor legyen a kimenet <strong>6</strong>.</p>
+ <p>Az A–E értékek kívülről érkeznek a neuronba. A neuron megszorozza őket a súlyokkal, majd összeadja az öt szorzatot.</p>
+ <p>Az összeg két ágon jut a szorzóhoz. Az egyik maga az összeg, a másik a <strong>≥ 0</strong> kapu eredménye. A kapu negatív összegnél 0-t, egyébként 1-et ad. Ez a <strong>ReLU</strong>.</p>
+ <p><strong>A legyen pozitív, B nulla, C negatív.</strong> A nyilakkal állítsd be a bemeneteket és a súlyokat úgy, hogy a kimenet <strong>6</strong> legyen.</p>
  <p class="neuron-task-status" data-digital-gate role="status"></p>
  <button type="button" class="primary" data-neuron-go="network" hidden>Tovább a hálóhoz ↓</button>
  </div>
- <div class="neuron-panel-text neuron-checkpoint">${quiz('thresholdSignal')}</div>
+ <div class="neuron-panel-text neuron-checkpoint">${quiz('reluSignal')}</div>
  </section>
  <div data-after-digital hidden>
  ${bridge('network')}
@@ -328,17 +332,18 @@ function networkActivity(state){
   <h2 id="network-title" tabindex="-1">Öt számból öt másik</h2>
   <p>A fekete dobozban kiszámolt jel öt ágon jut a következő neuronokhoz.</p>
   <p>Mindhárom rétegben öt neuron van. Mindegyik neuron megkapja az előző öt számot. Az utolsó réteg öt eredménye adja a háló kimenetét.</p>
-  <p><strong>Állíts a bemeneteken, és figyeld az öt kimenetet!</strong> A háló súlyai rögzítve vannak. A középső korong a te neuronod, az utolsó sikeres beállításoddal.</p>
+  <p><strong>Állíts a bemeneteken, és figyeld az öt kimenetet!</strong> Minden gömb egy ReLU-neuron. A középső gömb a te beállított súlyaiddal számol.</p>
   <p class="caption" data-neuron-config></p>
-  <p class="caption"><strong>7 × 5 × 3 = 105 paraméter.</strong> Neurononként öt súly, egy küszöb és egy kimeneti szorzó.</p>
+  <p class="caption"><strong>5 × 5 × 3 = 75 paraméter.</strong> A neuronoknak öt súlyuk van, és ugyanazt a ReLU-t használják.</p>
   <button type="button" data-neuron-go="wide">Bővítsd a hálót ↓</button>
  </div></section>
  ${bridge('wide')}
  <section class="neuron-chapter" data-neuron-chapter="wide" aria-labelledby="wide-title">
  <div class="neuron-panel-text">
-  <h2 id="wide-title" tabindex="-1">Három sík, egy háló</h2>
-  <p>A két új sík elölről és hátulról érkezik. Rétegenként <strong>5 × 3 neuron</strong> dolgozik. Az egyik réteg mind a 15 neuronját nyilak kötik a következő réteg mind a 15 neuronjához.</p>
-  <p>Válassz síkot, és állítsd az öt bemenetét. A bővített háló 15 bemenetből 15 kimenetet számol.</p>
+  <h2 id="wide-title" tabindex="-1">Három réteg, rétegenként 5 × 3</h2>
+  <p>A háló mélysége <strong>3 réteg</strong>. Mindegyik téglalap 5 × 3 neuront fog össze. Kattints egy rétegre a mérete kiemeléséhez!</p>
+  <p>A középső, <strong>rejtett réteg</strong> a háló belsejében számol. A 15 értéke a következő réteg 15 neuronjához jut.</p>
+  <p>Válassz bemeneti síkot, és állítsd az öt értékét. A háló 15 bemenetből 15 kimenetet számol.</p>
   <div class="neuron-planes" role="group" aria-label="A háló síkja">
    ${tabs(['Hátsó','Középső','Elülső'],'lane',state.networkLane)}
   </div>
@@ -355,7 +360,7 @@ function captureNeuron(state){
  const remaining=Lab.neuronGoals(state).indexOf(false);
  if(remaining<0){
   if(!state.configured)state.networkInputs=[...state.inputs];
-  state.configured={weights:[...state.w],threshold:state.threshold,gain:state.gain};
+  state.configured={weights:[...state.w]};
  }
  return remaining;
 }
@@ -363,12 +368,10 @@ function stepNeuron(field,index,delta,phase){
  const [min,max]=Lab.neuronControls[field==='networkInputs'?'inputs':field];
  const plane=phase==='wide'?s.networkLane:1;
  const current=field==='networkInputs'&&plane!==1?s.sideInputs[plane===0?0:1]:s[field];
- const array=Array.isArray(current);
- const previous=array?current[index]:current;
+ const previous=current[index];
  const value=Math.max(min,Math.min(max,previous+delta));
  if(value===previous)return false;
- if(array)current[index]=value;
- else s[field]=value;
+ current[index]=value;
  updateNeuronAccess();
  save();
  return true;
@@ -386,8 +389,7 @@ function updateNeuronAccess(){
  $('[data-bio-gate]').textContent=bioDone?'Most már továbbgörgethetsz.':
   s.bioFired?'Válaszolj az ellenőrző kérdésre a folytatáshoz.':'A folytatáshoz válts ki egy idegi jelet, és válaszolj a kérdésre.';
  const hints=['Növeld A bemenetét, amíg pozitív lesz.','Vidd B bemenetét nullára.',
-  'Csökkentsd C bemenetét, amíg negatív lesz.','Állítsd a küszöböt 5-re.',
-  'Állítsd az utolsó szorzót 6-ra.','Növeld a súlyozott összeget legalább 5-re.'];
+  'Csökkentsd C bemenetét, amíg negatív lesz.','Állítsd a súlyozott összeget pontosan 6-ra.'];
  const status=remaining<0?'Sikerült! Görgess tovább.':
   digitalDone?'A háló megőrizte az utolsó sikeres beállításodat. '+hints[remaining]:hints[remaining];
  const gate=$('[data-digital-gate]');
@@ -396,7 +398,7 @@ function updateNeuronAccess(){
  $('[data-neuron-go=network]').hidden=!digitalDone;
  $('[data-after-digital]').hidden=!digitalDone;
  if(s.configured)$('[data-neuron-config]').textContent=
-  `Súlyok (${s.configured.weights.join(', ')}), küszöb ${s.configured.threshold}, kimeneti szorzó ${s.configured.gain}.`;
+  `A középső neuron öt súlya (${s.configured.weights.join(', ')}).`;
  const ending=$('.module-ending');
  ending.hidden=!digitalDone;
  const finish=String(m.canFinish(s));

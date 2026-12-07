@@ -16,18 +16,20 @@ for(let i=0;i<52;i++){
  lab.contexts.forEach((_,j)=>assert(Math.abs(lab.predict(ws,j).reduce((a,b)=>a+b)-1)<1e-12));
 }
 for(let i=0;i<3;i++)assert.notEqual(lab.buses(i,0)[0],lab.buses(i,1)[0]);
-const inputs=[2,0,-1,1,1], configured={weights:[2,1,1,1,1],threshold:5,gain:6};
-assert.deepEqual(lab.thresholdNeuron(configured.weights,inputs,5,6),{sum:5,gate:1,output:6});
-assert.deepEqual(lab.thresholdNeuron(configured.weights,[2,0,-2,1,1],5,6),{sum:4,gate:0,output:0});
-assert(lab.neuronGoals({inputs,w:configured.weights,threshold:5,gain:6}).every(Boolean));
-assert(!lab.neuronGoals({inputs:[2,1,-1,1,1],w:configured.weights,threshold:5,gain:6}).every(Boolean));
+const inputs=[2,0,-1,2,1], configured={weights:[2,1,1,1,1]};
+assert.deepEqual(lab.reluNeuron(configured.weights,inputs),{sum:6,gate:1,output:6});
+assert.deepEqual(lab.reluNeuron(configured.weights,[-2,0,1,1,1]),{sum:-1,gate:0,output:0});
+assert.deepEqual(lab.reluNeuron(configured.weights,[0,0,-2,1,1]),{sum:0,gate:1,output:0});
+assert(lab.neuronGoals({inputs,w:configured.weights}).every(Boolean));
+assert(!lab.neuronGoals({inputs:[2,1,-1,1,1],w:configured.weights}).every(Boolean));
 const layers=lab.denseNetwork(inputs,configured);
 assert.deepEqual(layers.map(layer=>layer.length),[5,5,5]);
-assert.equal(layers[1][2],lab.thresholdNeuron(configured.weights,layers[0],5,6).output);
-assert.notDeepEqual(lab.denseNetwork([1,0,-1,1,1],configured).at(-1),layers.at(-1));
+assert.equal(layers[1][2],lab.reluNeuron(configured.weights,layers[0]).output);
+assert.notDeepEqual(lab.denseNetwork([1,0,-1,2,1],configured).at(-1),layers.at(-1));
 const expandedInputs=[1,-1,0,1,0,...inputs,0,1,1,-1,0];
 const expandedLayers=lab.denseNetwork(expandedInputs,configured);
 assert.deepEqual(expandedLayers.map(layer=>layer.length),[15,15,15]);
+assert(expandedLayers.flat().every(output=>output>=0));
 const rearEdited=[2,...expandedInputs.slice(1)];
 assert.notDeepEqual(lab.denseNetwork(rearEdited,configured).at(-1).slice(5,10),expandedLayers.at(-1).slice(5,10));
 assert(!lab.stimulate(0,0,2).fired);
@@ -59,15 +61,12 @@ async function run(){
   await step(page,'inputs',0,1);
   await step(page,'inputs',1,-1);
   await step(page,'inputs',2,-1);await step(page,'inputs',2,-1);
+  await step(page,'inputs',3,1);
   await step(page,'w',0,1);
-  for(let i=0;i<5;i++){
-   await step(page,'threshold',0,1);
-   await step(page,'gain',0,1);
-  }
  };
  const bioPosition=(visual,part)=>visual.evaluate((el,part)=>{
   const frame=el.parentElement.querySelector('.neuron-frame');
-  const scale=Math.min(frame.clientWidth/10.35,frame.clientHeight/4.7);
+  const scale=Math.min(frame.clientWidth/10.35,frame.clientHeight/4.7)*.88;
   const [x,y]=part==='nucleus'?[-2.033,.034]:[-1.737,.026];
   return {x:frame.offsetLeft+frame.clientWidth/2+x*scale,y:frame.offsetTop+frame.clientHeight/2+y*scale};
  },part);
@@ -337,7 +336,7 @@ async function run(){
   const homeYaw=await digital.getAttribute('data-yaw');
   const homePitch=await digital.getAttribute('data-pitch');
   await configure(animation);
-  assert.equal(await value(animation,'sum').textContent(),'5');
+  assert.equal(await value(animation,'sum').textContent(),'6');
   const background=await stage.locator('.neuron-backdrop').evaluate(el=>getComputedStyle(el).backgroundImage);
   const firstView=await canvas.evaluate(el=>el.toDataURL());
   for(let i=0;i<23;i++)await digitalVisual.press('ArrowRight');
@@ -459,15 +458,22 @@ async function run(){
    await go('digital');
    assert(!(await p.locator('[data-bridge=network]').isVisible()));
    await configure(p);
-   assert.equal(await value(p,'sum').textContent(),'5');
+   assert.equal(await value(p,'sum').textContent(),'6');
+   assert.equal(await value(p,'direct').textContent(),'6');
+   assert.equal(await value(p,'gate').textContent(),'1');
    assert.equal(await p.locator('#neuron-output').textContent(),'6');
    await step(p,'inputs',0,-1);
+   assert.equal(await p.locator('#neuron-output').textContent(),'4');
+   await step(p,'inputs',0,1);
+   for(let i=0;i<4;i++)await step(p,'w',0,-1);
+   assert.equal(await value(p,'direct').textContent(),'-2');
+   assert.equal(await value(p,'gate').textContent(),'0');
    assert.equal(await p.locator('#neuron-output').textContent(),'0');
    assert.deepEqual(await p.evaluate(()=>s.configured.weights),configured.weights);
-   await step(p,'inputs',0,1);
+   for(let i=0;i<4;i++)await step(p,'w',0,1);
    assert.match(await p.locator('[data-digital-gate]').textContent(),/Sikerült/);
    if(process.env.SHOTS)await p.screenshot({path:'.work/neuron-digital'+width+'.png'});
-   await answer('thresholdSignal');
+   await answer('reluSignal');
    await go('network');
    await p.locator('#digital-neuron[data-nodes="15"][data-dense-links="50"][data-input-links="25"]').waitFor();
    assert.deepEqual(await p.locator('[data-layer-labels] small').allTextContents(),['5 × 1','5 × 1','5 × 1']);
@@ -480,10 +486,16 @@ async function run(){
    assert.notDeepEqual(editedNetwork,beforeNetwork);
    assert.deepEqual(await p.evaluate(()=>s.configured.weights),configured.weights);
    if(process.env.SHOTS)await p.screenshot({path:'.work/neuron-network'+width+'.png'});
-   assert.match(await p.locator('[data-neuron-chapter=network]').innerText(),/7 × 5 × 3 = 105/);
+   assert.match(await p.locator('[data-neuron-chapter=network]').innerText(),/5 × 5 × 3 = 75/);
    await go('wide');
    await p.locator('#digital-neuron[data-nodes="45"][data-dense-links="450"][data-input-links="225"]').waitFor();
    assert.deepEqual(await p.locator('[data-layer-labels] small').allTextContents(),['5 × 3','5 × 3','5 × 3']);
+   await p.locator('[data-diagram-layer="0"]').click();
+   assert.equal(await p.locator('[data-diagram-layer="0"]').getAttribute('aria-pressed'),'true');
+   const networkView=p.locator('.diagram-viewport');
+   const viewBox=await networkView.boundingBox();
+   await networkView.click({position:{x:viewBox.width/2,y:viewBox.height/2+2}});
+   assert.equal(await p.getByRole('button',{name:/Rejtett réteg/}).getAttribute('aria-pressed'),'true');
    assert.equal(await value(p,'networkInputs').textContent(),'1');
    await hit('lane',0);
    assert.equal(await p.getByRole('button',{name:'Hátsó',exact:true}).getAttribute('aria-pressed'),'true');

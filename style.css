@@ -191,6 +191,7 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
  --neuron-rail:clamp(310px,31vw,510px);--stage-height:calc(100svh - var(--header));
  --art-height:var(--stage-height);--scan:-35px;--scan-light:0;
  --neuron-glow:#c6dce993;--diagram-wire:#4c718d;--diagram-positive:#306e79;--diagram-negative:#ad5635;
+ --diagram-panel:#4f839d;--diagram-dimension:#355b72;
  display:grid;grid-template-columns:minmax(0,1fr);isolation:isolate
 }
 .neuron-stage,.neuron-reading{grid-area:1/1;min-width:0}
@@ -223,6 +224,7 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 }
 :root[data-theme=dark] .neuron-story{
  --neuron-glow:#345a6b55;--diagram-wire:#88abc5;--diagram-positive:#9ad6da;--diagram-negative:#e4a181;
+ --diagram-panel:#69a5bd;--diagram-dimension:#c1deeb;
 }
 #digital-neuron,#qwen-neuron{visibility:hidden}
 .neuron-viewer,.neuron-viewport{position:absolute;inset:0}
@@ -323,19 +325,34 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
  pointer-events:auto;touch-action:pan-y;cursor:grab;outline-offset:-4px;scroll-margin-top:-22px
 }
 .diagram-viewport:active{cursor:grabbing}
-.diagram-viewport{--step-height:clamp(14px,5.1cqh,26px)}
+.diagram-viewport{--diagram-row:68px;--step-height:clamp(12px,calc(var(--diagram-row) * .23),25px)}
 .diagram-canvas,.diagram-detail,.diagram-network-io{position:absolute;inset:0;pointer-events:none}
 .diagram-canvas{display:block;width:100%;height:100%}
 .diagram-hud{
- position:absolute;inset:clamp(.5rem,3svh,1.5rem) 5.2% auto;pointer-events:none;
+ position:absolute;inset:clamp(23px,3svh,1.5rem) 5.2% auto;pointer-events:none;
  display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:.5rem;
  color:var(--muted);font-size:clamp(.62rem,1.5cqw,.82rem);font-weight:650
 }
 .diagram-hud>[data-output-label]{grid-column:3;text-align:right}
+.diagram-hud>[data-circuit-label]{grid-column:2;text-align:center;color:var(--diagram-dimension)}
+.diagram-terminal-label{
+ justify-self:start;padding:.13rem .38rem;border:1px solid var(--line);border-radius:4px;
+ background:var(--surface);color:var(--muted)
+}
+.diagram-hud>[data-output-label]{justify-self:end}
 .diagram-hud [data-layer-labels]{grid-column:2;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;line-height:1.25}
+[data-diagram-layer]{
+ display:block;padding:.16rem .15rem;min-height:0;font:inherit;line-height:1.25;
+ text-align:center;border:1px solid transparent;background:transparent;color:inherit;scroll-margin-top:-22px
+}
+[data-diagram-layer]:not(:disabled){pointer-events:auto}
+[data-diagram-layer]:disabled{cursor:default}
+[data-diagram-layer][aria-pressed=true]:not(:disabled){
+ border-color:var(--line);color:var(--ink);background:var(--surface)
+}
 [data-layer-labels] b,[data-layer-labels] small{display:block}
 [data-layer-labels] small{font-size:.9em;color:var(--accent);margin-top:.18rem}
-.diagram-stepper,.diagram-glyph,.diagram-gate-value{
+.diagram-stepper,.diagram-glyph,.diagram-wire-value{
  position:absolute;translate:-50% -50%;color:#f5fbff;font-variant-numeric:tabular-nums;
  font-size:clamp(.66rem,calc(var(--diameter) * .30),1.36rem);font-weight:650;
  white-space:nowrap;text-shadow:0 1px 2px #122332
@@ -349,15 +366,19 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 .diagram-step:focus-visible{outline-offset:0}
 .diagram-step span{width:0;height:0;border-inline:.25rem solid transparent;border-bottom:.34rem solid currentColor}
 .diagram-step[data-delta="-1"] span{rotate:180deg}
-.diagram-number{height:clamp(15px,calc(var(--diameter) * .87),49px);display:flex;align-items:center;gap:.12em}
+.diagram-number{
+ height:clamp(14px,min(calc(var(--diameter) * .87),calc(var(--diagram-row) * .48)),45px);
+ display:flex;align-items:center;gap:.12em
+}
 .diagram-number small{font-size:.66em;color:#dbeff6}
 .diagram-viewport output{float:none;color:inherit}
 .diagram-glyph{display:grid;place-items:center;line-height:1.04}
 .diagram-glyph span{font-size:1.15em}
-.diagram-gate-value{
- min-width:1.16rem;height:1.16rem;border-radius:50%;display:grid;place-items:center;
+.diagram-wire-value{
+ min-width:1.16rem;height:1.16rem;padding:0 .23rem;border-radius:5px;display:grid;place-items:center;
  font-size:.66rem;color:var(--muted);background:var(--surface);text-shadow:none;border:1px solid var(--line)
 }
+.diagram-network-io .diagram-glyph{font-size:clamp(.58rem,calc(var(--diameter) * .26),1rem)}
 .diagram-toolbar,.qwen-frame .neuron-camera{
  position:absolute;bottom:.6rem;right:calc(var(--neuron-rail) + 1.35vw);left:1.35vw;
  display:flex;align-items:center;justify-content:flex-end;gap:.4rem

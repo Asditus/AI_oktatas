@@ -141,7 +141,7 @@ const NeuronScenes=(()=>{
    }
    fx.setTransform(dpr,0,0,dpr,0,0);fx.lineCap='round';fx.lineJoin='round';
    const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),cx=Math.cos(view.pitch),sx=Math.sin(view.pitch);
-   const scale=Math.min(vw/10.35,vh/4.7)*view.zoom;
+   const scale=Math.min(vw/10.35,vh/4.7)*.88*view.zoom;
    root.dataset.zoom=view.zoom.toFixed(2);
    project=([x,y,z])=>{
     x-=pivot;
