@@ -20,8 +20,7 @@ const NeuronDiagram=(()=>{
  const inactive=material('#8aa8b8','#4d697f','#aec2ca','#344d60');
  const dark=material('#355066','#111e2c','#7d9bac','#0c1826');
  const layersDark=[steel,plum,mint];
- const formatOutput=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:2,useGrouping:false});
- const formatValue=number=>formatOutput.format(number);
+ const isNarrow=mode=>mode==='network'||mode==='layered';
 
  const value=(field,index=0)=>`<output data-value="${field}-${index}" aria-live="off"></output>`;
  function stepper(field,index,name,prefix='',letter=''){
@@ -81,7 +80,7 @@ const NeuronDiagram=(()=>{
   </div>`;
  }
 
- function mount(root,onStep,onInspect,options){
+ function mount(root,onStep,onInspect,onSample,options){
   const find=s=>root.querySelector(s);
   const viewport=find('.diagram-viewport');
   const renderer=NeuronProjection.mount(find('.diagram-canvas'));
@@ -96,7 +95,8 @@ const NeuronDiagram=(()=>{
   const readouts=new Map([...root.querySelectorAll('[data-value]')].map(el=>[el.dataset.value,el]));
   const view={...home};
   let state,result,narrowValues,diagramMode='',timeline=0,mapping,drag;
-  let frame=0,signalAt=-Infinity,waveTimer=0,paused=false;
+  let frame=0,signalAt=-Infinity,waveTimer=0,sampleIndex=0,wideOutputs;
+  const paused=new Set();
   let mark='',layerTargets=[],nodeTargets=[];
   const anchors=new Map();
   let editedControl;
@@ -106,8 +106,8 @@ const NeuronDiagram=(()=>{
   }
   function refreshReadouts(){
    if(!state)return;
-   show('networkInputs',Lab.inputPlanes(state)[1]);
-   show('networkOutput',narrowValues.at(-1).map(formatValue));
+   show('networkInputs',state.networkInputs??Lab.unitInputs);
+   show('networkOutput',narrowValues[diagramMode==='network'?0:2]);
    refreshEditor();
   }
   function refreshEditor(){
@@ -120,7 +120,7 @@ const NeuronDiagram=(()=>{
   function values(next){
    state=next;
    result=Lab.reluNeuron(state.unitWeights,Lab.unitInputs);
-   narrowValues=Lab.denseNetwork(Lab.inputPlanes(state)[1],state.configured);
+   narrowValues=Lab.denseNetwork(state.networkInputs??Lab.unitInputs,state.configured);
    show('unitWeights',state.unitWeights);
    show('sum',[result.sum]);
    show('gate',[result.gate]);
@@ -139,6 +139,18 @@ const NeuronDiagram=(()=>{
    element.hidden=x<9||x>painter.w-9||y<16||y>painter.h-17;
    element.style.left=x+'px';element.style.top=y+'px';
    element.style.setProperty('--diameter',2*radius*size+'px');
+  }
+  function pulse(painter,path,now,delay,duration){
+   const t=(now-signalAt-delay)/duration;
+   if(t<0||t>1)return;
+   const at=value=>{
+    const n=clamp(value)*(path.length-1);
+    const index=Math.min(path.length-2,Math.floor(n));
+    return mixPoint(path[index],path[index+1],n-index);
+   };
+   const trail=[at(t-.18),at(t-.09),at(t)];
+   painter.line(trail,'#6be8d5',.34,8);
+   painter.line(trail,'#b3fff0',.98,3.4);
   }
   function circuit(painter,stage,rows,colors,now){
    const enter=clamp(stage),collapse=clamp(stage-1);
@@ -162,7 +174,7 @@ const NeuronDiagram=(()=>{
     const [input,weight,sum]=[points[i],points[i+5],points[10]];
     const alpha=fade*(contribution===0?.34:.91);
     painter.line([input,weight,sum],tone,alpha,1.55);
-    pulse([input,weight,sum],i*18,295);
+    if(diagramMode==='digital')pulse(painter,[input,weight,sum],now,i*18,295);
    }
    const [sum,gate,multiplier,output]=points.slice(10);
    const fork=mixPoint(sum,gate,.49);
@@ -178,21 +190,11 @@ const NeuronDiagram=(()=>{
    painter.line(bypass,sumTone,fade*.88,1.7);
    painter.line(gateOutput,colors.wire,fade*(result.gate?1:.54),1.65);
    painter.line(resultRoute,colors.positive,fade*(result.output?1:.40),1.7,true);
-   pulse(gateRoute,370,190);
-   pulse(bypass,402,409);
-   pulse(gateOutput,560,250);
-   if(result.output)pulse(resultRoute,820,245);
-   function pulse(path,delay,duration){
-    const t=(now-signalAt-delay)/duration;
-    if(t<0||t>1||fade<.99)return;
-    const at=value=>{
-     const n=clamp(value)*(path.length-1);
-     const index=Math.min(path.length-2,Math.floor(n));
-     return mixPoint(path[index],path[index+1],n-index);
-    };
-    const trail=[at(t-.18),at(t-.09),at(t)];
-    painter.line(trail,'#6be8d5',.34,8);
-    painter.line(trail,'#b3fff0',.98,3.4);
+   if(diagramMode==='digital'){
+    pulse(painter,gateRoute,now,370,190);
+    pulse(painter,bypass,now,402,409);
+    pulse(painter,gateOutput,now,560,250);
+    if(result.output)pulse(painter,resultRoute,now,820,245);
    }
    const interactive=diagramMode==='digital'&&Math.abs(painter.facing)>.48;
    data.forEach((item,i)=>{
@@ -243,7 +245,7 @@ const NeuronDiagram=(()=>{
    root.dataset.caseWidth=(radiusX*2).toFixed(3);
    root.dataset.caseDepth=depth.toFixed(3);
   }
-  function expandedNetwork(painter,rows,colors,widen,fade){
+  function expandedNetwork(painter,rows,colors,widen,fade,now){
    const y=rows[0]+.37,z=columnSpacing+.37;
    const arrival=ease(widen);
    const visibility=fade*ease((widen-.28)/.72);
@@ -259,9 +261,11 @@ const NeuronDiagram=(()=>{
     return {points,index,depth:painter.project([x,0,0]).depth};
    }).sort((a,b)=>b.depth-a.depth);
    const first=layerX[0],last=layerX.at(-1);
-   for(const [from,to] of [[-4.45,first],[first,0],[0,last],[last,4.45]]){
+   for(const [stage,[from,to]] of [[-4.45,first],[first,0],[0,last],[last,4.45]].entries()){
     for(const row of [-1,0,1]){
-     painter.line([[from,row*y*.48,0],[to,row*y*.48,0]],colors.wire,visibility*.59,1.3,true);
+     const path=[[from,row*y*.48,0],[to,row*y*.48,0]];
+     painter.line(path,colors.wire,visibility*.59,1.3,true);
+     if(diagramMode==='wide')pulse(painter,path,now,stage*255+(row+1)*25,255);
     }
    }
    const near=z*.70,top=y+.38,bottom=-y-.57;
@@ -271,12 +275,12 @@ const NeuronDiagram=(()=>{
     '5 sor',{...labelStyle,side:-1});
    painter.measure([[first,bottom,near],[last,bottom,near]],[[first,-y,near],[last,-y,near]],'3 réteg',labelStyle);
   }
-  function narrowNetwork(painter,assembly,rows,colors,fade){
+  function narrowNetwork(painter,assembly,growth,rows,colors,fade,now){
    const spread=ease(assembly);
    const positions=layerX.map((x,layer)=>rows.map((y,i)=>{
-    const seed=layer===1&&i===2?center:
-     [layer===0?-8:layer===2?8:0,layer===1?(i<2?5.8:-5.8):y,0];
-    return mixPoint(seed,[x,y,0],spread);
+    if(layer>0)return [mix(layerX[0],x,growth),y,0];
+    const seed=i===2?center:[0,i<2?5.8:-5.8,0];
+    return mixPoint(seed,[x*growth,y,0],spread);
    }));
    const ins=rows.map(y=>[inputX,y,0]),outs=rows.map(y=>[outputX,y,0]);
    const visibility=fade*ease(assembly/.42);
@@ -284,19 +288,20 @@ const NeuronDiagram=(()=>{
    for(let layer=0;layer<3;layer++){
     const from=layer===0?ins:positions[layer-1];
     from.forEach(a=>positions[layer].forEach(b=>{
-     painter.line([mixPoint(a,b,.055),mixPoint(a,b,.92)],colors.wire,edgeVisibility,1.08,true);
+     painter.line([mixPoint(a,b,.055),mixPoint(a,b,.92)],colors.wire,edgeVisibility*(layer?growth:1),1.08,true);
     }));
    }
    const ports=visibility*ease((assembly-.54)/.43);
-   const active=diagramMode==='network';
+   const active=isNarrow(diagramMode);
    const activeIO=active&&Math.abs(painter.facing)>.34;
-   const inputs=Lab.inputPlanes(state)[1],outputs=narrowValues.at(-1);
+   const inputs=state.networkInputs??Lab.unitInputs,outputs=narrowValues[growth<.5?0:2];
    positions.forEach((layer,i)=>{
+    if(i&&growth===0)return;
     if(active)locate(painter,'layer-'+i,layer[2],.22,0);
     layer.forEach((point,j)=>{
-     const custom=i===1&&j===2,radius=custom?.26:.21;
+     const custom=i===0&&j===2,radius=custom?.26:.21;
      const tone=custom?dark:narrowValues[i][j]!==0?layersDark[i]:inactive;
-     painter.ball(point,radius,tone,visibility);
+     painter.ball(point,radius,tone,visibility*(i?growth:1));
      if(active){
       const spot=painter.project(point);
       nodeTargets.push({...spot,index:i,radius:(radius+.12)*spot.size});
@@ -305,7 +310,16 @@ const NeuronDiagram=(()=>{
    });
    for(let i=0;i<5;i++){
     const radius=.38;
-    painter.line([positions[2][i],outs[i]],colors.positive,ports*.94,1.2,true);
+    painter.line([positions[0][i],outs[i]],colors.positive,ports*(1-growth)*.94,1.2,true);
+    painter.line([positions[2][i],outs[i]],colors.positive,ports*growth*.94,1.2,true);
+    if(active&&i%2===0){
+     const depth=diagramMode==='network'?1:3;
+     const path=[ins[i],...positions.slice(0,depth).map(layer=>layer[i]),outs[i]];
+     const duration=1000/(path.length-1);
+     for(let stage=0;stage<path.length-1;stage++){
+      pulse(painter,path.slice(stage,stage+2),now,stage*duration+i*20,duration);
+     }
+    }
     painter.slab(ins[i],radius*1.35,radius*.80,.10,steel,ports,8);
     painter.slab(outs[i],radius*1.66,radius*.80,.10,mint,ports,8);
     if(activeIO){
@@ -313,7 +327,7 @@ const NeuronDiagram=(()=>{
      locate(painter,'networkOutput-'+i,outs[i],radius,.10);
     }else{
      painter.text(ins[i],.10,[letters[i]+' '+inputs[i]],.19,'#f8fbff',ports);
-     painter.text(outs[i],.10,[formatValue(outputs[i])],.19,'#f8fbff',ports);
+     painter.text(outs[i],.10,[outputs[i]],.19,'#f8fbff',ports);
     }
    }
    io.hidden=!activeIO;
@@ -341,8 +355,9 @@ const NeuronDiagram=(()=>{
   }
   function draw(now){
    frame=0;
-   if(!renderer||!state||timeline<=0||timeline>=4)return;
-   const widen=clamp(timeline-2);
+   if(!renderer||!state||timeline<=0||timeline>=5)return;
+   const widen=clamp(timeline-3);
+   const growth=ease(clamp(timeline-2));
    const assembling=clamp(timeline-1);
    const w=viewport.clientWidth,h=viewport.clientHeight;
    if(!w||!h)return;
@@ -365,13 +380,14 @@ const NeuronDiagram=(()=>{
    else root.dataset.fanout='0';
    if(timeline<1.65)circuit(painter,timeline,rows,colors,now);
    if(assembling>.56){
-    const fade=1-clamp(timeline-3),layers=widen>0?3:1;
-    if(widen<1)narrowNetwork(painter,ease((assembling-.56)/.44),rows,colors,fade*(1-ease(widen)));
-    if(widen>0)expandedNetwork(painter,rows,colors,widen,fade);
-    root.dataset.nodes=String(layers*15);
-    root.dataset.denseLinks=String(50*layers**2);
-    root.dataset.inputLinks=String(25*layers**2);
-    root.dataset.depth=String(layers);
+    const fade=1-clamp(timeline-4),width=widen>0?15:5;
+    const depth=growth>0?3:1;
+    if(widen<1)narrowNetwork(painter,ease((assembling-.56)/.44),growth,rows,colors,fade*(1-ease(widen)),now);
+    if(widen>0)expandedNetwork(painter,rows,colors,widen,fade,now);
+    root.dataset.nodes=String(width*depth);
+    root.dataset.denseLinks=String((depth-1)*width**2);
+    root.dataset.inputLinks=String(width**2);
+    root.dataset.depth=String(depth);
    }
    painter.finish();
    annotation.place(anchors.get(mark),compact.matches&&diagramMode==='wide'?{extraTop:25,bottom:40}:undefined);
@@ -383,22 +399,46 @@ const NeuronDiagram=(()=>{
      painter.spark(seam+drift,y,1+(i%4)*.43,Math.sin(timeline*Math.PI)*(.27+(i%5)*.11));
     }
    }
-   if(now-signalAt<waveDuration&&diagramMode==='digital')queue();
+   if(now-signalAt<waveDuration)queue();
   }
   function signal(){
-   if(paused||reduced.matches||diagramMode!=='digital')return;
+   if(reduced.matches)return;
    signalAt=performance.now();
    queue();
+  }
+  function sample(manual=false){
+   const previous=wideOutputs;
+   let inputs;
+   do{
+    inputs=Lab.wideSample(sampleIndex++);
+    wideOutputs=Lab.denseNetwork(inputs,state.configured).at(-1);
+   }while(manual&&previous&&wideOutputs.every((number,i)=>number===previous[i]));
+   onSample(inputs,wideOutputs,manual?previous:null);
+  }
+  function nextSample(){
+   if(diagramMode!=='wide'||!state)return;
+   paused.add('wide');
+   updateWaves();
+   sample(true);
+   signal();
   }
   function updateWaves(){
    clearInterval(waveTimer);
    signalAt=-Infinity;
-   send.hidden=diagramMode!=='digital'||reduced.matches;
-   send.textContent=paused?'Jel folytatása':'Jel szüneteltetése';
-   if(!send.hidden&&!paused){
+   const wide=diagramMode==='wide';
+   const running=!paused.has(diagramMode);
+   send.hidden=!wide&&(reduced.matches||!(isNarrow(diagramMode)||diagramMode==='digital'));
+   send.textContent=wide?(running?'Minták szüneteltetése':'Minták folytatása'):
+    (running?'Jel szüneteltetése':'Jel folytatása');
+   const advance=()=>{
+    if(wide&&state)sample();
     signal();
-    waveTimer=setInterval(signal,wavePeriod);
-   }else queue();
+   };
+   if(!send.hidden&&running){
+    advance();
+    waveTimer=setInterval(advance,wavePeriod);
+   }
+   queue();
   }
   function syncView(){
    root.dataset.zoom=view.zoom.toFixed(2);
@@ -422,7 +462,7 @@ const NeuronDiagram=(()=>{
   function hitLayer(event){
    const bounds=viewport.getBoundingClientRect();
    const x=event.clientX-bounds.left,y=event.clientY-bounds.top;
-   if(diagramMode==='network'){
+   if(isNarrow(diagramMode)){
     return nodeTargets.find(node=>Math.hypot(node.x-x,node.y-y)<=node.radius);
    }
    if(diagramMode!=='wide')return;
@@ -485,7 +525,7 @@ const NeuronDiagram=(()=>{
    const zoom={'+':.15,'-':-.15}[e.key]||0;
    if(e.key==='Home')restore();
    else if(yaw||pitch||zoom)changeView(view.yaw+yaw,view.pitch+pitch,view.zoom+zoom);
-   else if(e.key==='Enter'&&!send.hidden)signal();
+   else if(e.key==='Enter'&&!send.hidden&&!paused.has(diagramMode))signal();
    else return;
    e.preventDefault();
   },options);
@@ -495,15 +535,15 @@ const NeuronDiagram=(()=>{
    const {step,index,delta,diagramCamera,diagramLayer,diagramPart,editStep}=button.dataset;
    if(editStep){
     const [field,i]=selection.value.split('-');
-    if(onStep(field,Number(i),Number(editStep),diagramMode)&&field!=='networkInputs')signal();
+    if(onStep(field,Number(i),Number(editStep),diagramMode)&&!paused.has(diagramMode))signal();
    }else if(step){
-    if(onStep(step,Number(index),Number(delta),diagramMode)&&step!=='networkInputs')signal();
+    if(onStep(step,Number(index),Number(delta),diagramMode)&&!paused.has(diagramMode))signal();
    }else if(diagramLayer!==undefined)inspect(Number(diagramLayer),button.dataset.control);
    else if(diagramPart!==undefined)inspect(Number(diagramPart),button.closest('[data-control]').dataset.control);
    else if(diagramCamera==='home')restore();
    else if(diagramCamera)changeView(view.yaw,view.pitch,view.zoom+Number(diagramCamera)*.15);
    else if(button===send){
-    paused=!paused;
+    if(!paused.delete(diagramMode))paused.add(diagramMode);
     updateWaves();
    }
   },options);
@@ -512,20 +552,20 @@ const NeuronDiagram=(()=>{
   const resize=new ResizeObserver(queue);
   resize.observe(viewport);
   syncView();
-  return {values,redraw:queue,pose:()=>({...view}),restore,
+  return {values,nextSample,redraw:queue,pose:()=>({...view}),restore,
    activate(phase){
     diagramMode=phase;
     mark='';
     annotation.place(null);
     delete root.dataset.selectedLayer;
-    const playing=phase==='network'||phase==='wide';
+    const playing=isNarrow(phase)||phase==='wide';
     root.inert=phase!=='digital'&&!playing;
     detail.hidden=phase!=='digital';
-    io.hidden=phase!=='network';
+    io.hidden=!isNarrow(phase);
     layerButtons.forEach(button=>{button.hidden=true;});
     viewport.style.cursor='';
     toolbar.hidden=root.inert;
-    editor.hidden=phase!=='digital'&&phase!=='network';
+    editor.hidden=phase!=='digital'&&!isNarrow(phase);
     const field=phase==='digital'?'unitWeights':'networkInputs';
     editFields.forEach(group=>{group.hidden=group.disabled=group.dataset.editField!==field;});
     if(!selection.value.startsWith(field+'-'))selection.value=field+'-0';
@@ -534,7 +574,7 @@ const NeuronDiagram=(()=>{
    },
    paint(progress,source,immediate){
     timeline=progress;mapping=source;
-    const qwen=clamp(progress-3);
+    const qwen=clamp(progress-4);
     root.style.visibility=progress>0&&qwen<1?'visible':'hidden';
     root.style.opacity=String(1-ease((qwen-.17)/.83));
     if(immediate){
@@ -545,5 +585,5 @@ const NeuronDiagram=(()=>{
    dispose(){resize.disconnect();cancelAnimationFrame(frame);clearInterval(waveTimer);}
   };
  }
- return {markup,mount,formatValue};
+ return {markup,mount};
 })();

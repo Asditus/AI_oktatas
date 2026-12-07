@@ -18,15 +18,21 @@ function questions(s){
  ],
  networkEffect:[
   'Miért változhat meg több kimenet, amikor csak az A bemenetet állítod?',
-  ['Mert csak az A-hoz legközelebbi gömb számol.','Mert a háló átírja a súlyait.','Mert minden első rétegbeli neuron megkapja A-t, és az eredményét továbbküldi.'],
+  ['Mert egyetlen neuron ugyanazt a számot mind az öt kimenetre küldi.','Mert a háló átírja a súlyait.','Mert mind az öt neuron megkapja A-t, és mindegyik a saját kimenetét számolja.'],
   2,'Kövesd az A bemenetből induló nyilakat!',
-  'Az egyetlen bemenetből induló változás több útvonalon haladhat tovább. A súlyok közben rögzítettek.'
+  'Az A bemenethez öt külön kapcsolat tartozik, egy-egy minden neuronhoz. A súlyok közben rögzítettek.'
+ ],
+ networkLayers:[
+  'Miért hívjuk rejtettnek a középső réteget?',
+  ['Mert a számait a következő réteg használja fel, és közvetlenül nem jelennek meg a háló kimenetén.','Mert a középső réteg csak akkor számol, ha az első réteg minden kimenete nulla.','Mert a középső réteg a bemeneti számokat eltárolja a következő futásig.'],
+  0,'Kövesd a középső gömbökből kiinduló nyilakat! Hová érkeznek a jelek?',
+  'A középső réteg a hálón belül továbbítja eredményeit. A kívül látható öt számot az utolsó réteg számolja ki.'
  ],
  wideConnections:[
-  'Hány bemeneti értéket kap az első réteg egy neuronja, ha éppen csak az elülső síkot szerkeszted?',
+  'A mintában megváltozik egy szám a hátsó sorban. Az első réteg elülső neuronjai hány bemeneti értékből számolnak?',
   ['Ötöt, az elülső síkról.','Tizenötöt, mindhárom síkról.','Negyvenötöt, a háló összes neuronjától.'],
-  1,'Számold össze a bemeneteket a három síkon! A halvány vonalak is kapcsolatokat jelölnek.',
-  'A teljesen összekapcsolt réteg minden neuronja megkapja mind a 15 bemeneti értéket. A síkválasztó a szerkeszthető öt bemenetet emeli ki.'
+  1,'Számold össze a bemeneti táblázat három sorának értékeit!',
+  'A teljesen összekapcsolt rétegben mindegyik neuron mind a 15 bemenetet megkapja. Így a hátsó sor értékei az elülső neuronokra is hatással lehetnek.'
  ],
  qwenBlocks:[
   'Hová jut az első blokk eredménye, és mire használja a modell az utolsó blokkét?',

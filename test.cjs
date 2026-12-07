@@ -24,7 +24,9 @@ assert.deepEqual(lab.reluNeuron(configured.weights,[-2,0,1,1,1]),{sum:-1,gate:0,
 assert.deepEqual(lab.reluNeuron(configured.weights,[0,0,-2,1,1]),{sum:0,gate:1,output:0});
 const layers=lab.denseNetwork(inputs,configured);
 assert.deepEqual(layers.map(layer=>layer.length),[5,5,5]);
-assert.equal(layers[1][2],lab.reluNeuron(configured.weights,layers[0]).output);
+assert.deepEqual(lab.denseNetwork(inputs,configured,1),[layers[0]]);
+assert.equal(layers[0][2],lab.reluNeuron(configured.weights,inputs).output);
+assert(layers.flat().every(output=>output>=0&&Number.isInteger(output)));
 assert.notDeepEqual(lab.denseNetwork([1,0,-1,2,1],configured).at(-1),layers.at(-1));
 const expandedInputs=[1,-1,0,1,0,...inputs,0,1,1,-1,0];
 const expandedLayers=lab.denseNetwork(expandedInputs,configured);
@@ -32,6 +34,10 @@ assert.deepEqual(expandedLayers.map(layer=>layer.length),[15,15,15]);
 assert(expandedLayers.flat().every(output=>output>=0&&Number.isInteger(output)));
 const rearEdited=[2,...expandedInputs.slice(1)];
 assert.notDeepEqual(lab.denseNetwork(rearEdited,configured).at(-1).slice(5,10),expandedLayers.at(-1).slice(5,10));
+assert.deepEqual(lab.wideSample(0),lab.wideSample(97));
+const samples=Array.from({length:97},(_,i)=>lab.wideSample(i));
+assert(samples.every(sample=>sample.length===15&&sample.every(Number.isInteger)));
+assert.equal(new Set(samples.map(sample=>sample.join(','))).size,97);
 assert(!lab.stimulate(0,0,2).fired);
 assert(!lab.stimulate(.49,5000,2).fired);
 assert(lab.stimulate(.88,250,2).fired);
@@ -273,7 +279,10 @@ async function run(){
   };
   const scrollBridge=(progress,chapter='digital')=>story.locator(`[data-bridge="${chapter}"]`).evaluate((el,progress)=>{
    const stage=document.querySelector('.neuron-stage');
-   scrollBy(0,el.getBoundingClientRect().top-parseFloat(getComputedStyle(stage).top)+el.clientHeight*progress);
+   const card=el.nextElementSibling.querySelector('.neuron-panel-text');
+   const top=el.getBoundingClientRect().top-parseFloat(getComputedStyle(stage).top);
+   const distance=card.getBoundingClientRect().top-top-innerHeight/2;
+   scrollBy(0,top+distance*progress);
   },progress);
   await animation.evaluate(()=>scrollTo(0,document.querySelector('.neuron-story').getBoundingClientRect().top+scrollY+4));
   const pinned=await stage.boundingBox();
@@ -289,7 +298,7 @@ async function run(){
   assert(!(await bridge.isVisible()));
   assert(!(await animation.locator('#q-bioActivation').isVisible()));
   const sceneLabels=()=>stage.locator('.neuron-scene-title span').evaluateAll(labels=>labels.map(label=>Number(getComputedStyle(label).opacity)));
-  assert.deepEqual(await sceneLabels(),[1,0,0,0,0]);
+  assert.deepEqual(await sceneLabels(),[1,0,0,0,0,0]);
   const plasticity=chapter('bio').locator('#neuron-plasticity');
   await plasticity.locator('summary').click();
   assert.match(await plasticity.innerText(),/neuroplaszticitás/);
@@ -374,14 +383,18 @@ async function run(){
   await scrollBridge(.55);
   await animation.waitForFunction(()=>Number(document.querySelector('.neuron-story').style.getPropertyValue('--scan-light'))>.2);
   const furtherUp=await incoming.boundingBox();
-  assert(furtherUp.y<fromBottom.y-350&&furtherUp.y>69);
+  assert(furtherUp.y<fromBottom.y-260&&furtherUp.y>720);
   assert(await chapter('digital').isVisible());
   assert.notEqual(await biological.evaluate(el=>getComputedStyle(el).maskImage),'none');
   assert.equal(await biological.getAttribute('data-zoom'),'1.00');
   assert((await sceneLabels()).slice(0,2).every(opacity=>opacity>0&&opacity<1),'titles should crossfade during the morph');
-  await scrollBridge(1.05);
+  await scrollBridge(.98);
+  await story.and(animation.locator('[data-scene=transition]')).waitFor();
+  assert((await incoming.boundingBox()).y>720);
+  await scrollBridge(1.01);
   await checkActive('digital');
-  assert.deepEqual(await sceneLabels(),[0,1,0,0,0]);
+  assert((await incoming.boundingBox()).y>=710&&(await incoming.boundingBox()).y<=720);
+  assert.deepEqual(await sceneLabels(),[0,1,0,0,0,0]);
   const digital=animation.locator('#digital-neuron');
   const digitalVisual=digital.locator('.diagram-viewport');
   const canvas=digital.locator('.diagram-canvas');
@@ -451,12 +464,32 @@ async function run(){
   await animation.waitForFunction(()=>document.querySelector('#digital-neuron').dataset.fanout==='0');
   await scrollBridge(1.05,'network');
   await checkActive('network');
+  assert.equal(await digital.getAttribute('data-nodes'),'5');
+  assert.equal(await digital.getAttribute('data-depth'),'1');
+  assert.equal(await digital.getAttribute('data-dense-links'),'0');
+  async function checkPulse(){
+   const dim=await canvas.evaluate(el=>el.toDataURL());
+   await animation.waitForFunction(image=>document.querySelector('.diagram-canvas').toDataURL()!==image,dim);
+  }
+  await checkPulse();
   assert.equal(await stage.locator('.neuron-backdrop').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),background);
   assert(!(await animation.locator('#q-networkEffect').isVisible()));
   await step(animation,'networkInputs',0,-1);
   assert.match(await chapter('network').locator('[data-neuron-status]').textContent(),/kimenet megváltozott/);
-  assert(!(await animation.locator('[data-bridge=wide]').isVisible()));
+  assert(!(await animation.locator('[data-bridge=layered]').isVisible()));
   await animation.locator('[data-v=networkEffect-2]').click();
+  await scrollBridge(.55,'layered');
+  await story.and(animation.locator('[data-transition=layered]')).waitFor();
+  assert(await digital.evaluate(el=>el.inert));
+  await scrollBridge(1.02,'layered');
+  await checkActive('layered');
+  assert.equal(await digital.getAttribute('data-nodes'),'15');
+  assert.equal(await digital.getAttribute('data-dense-links'),'50');
+  await checkPulse();
+  await animation.locator('[data-diagram-layer="1"]').click();
+  assert.match(await digitalLabel.innerText(),/háló belsejében/);
+  await step(animation,'networkInputs',0,1);
+  await animation.locator('[data-v=networkLayers-0]').click();
   for(let i=0;i<22;i++)await digitalVisual.press('ArrowLeft');
   assert(Number(await digital.getAttribute('data-yaw'))<-Math.PI);
   await scrollBridge(.57,'wide');
@@ -465,14 +498,25 @@ async function run(){
   assert.equal(await digital.getAttribute('data-zoom'),'1.00');
   await scrollBridge(1.05,'wide');
   await checkActive('wide');
+  await checkPulse();
   assert(!(await story.locator('.diagram-network-io').isVisible()));
   assert.deepEqual((await animation.evaluate(()=>[...window.diagramDimensions])).sort(),['3 oszlop','3 réteg','5 sor'].sort());
   await animation.locator('[data-diagram-layer="1"]').click();
   assert.match(await digitalLabel.innerText(),/rejtett rétegben 15/);
   assert(!(await animation.locator('#q-wideConnections').isVisible()));
-  await animation.locator('#wide-input').selectOption('14');
-  await animation.locator('[data-wide-step="1"]').click();
-  assert((await animation.locator('[data-wide-value]').allTextContents()).every(value=>/^\d+$/.test(value)));
+  const liveInputs=animation.locator('[data-wide-input]');
+  const liveOutputs=animation.locator('[data-wide-value]');
+  for(const [cells,pattern] of [[liveInputs,/^-?\d+$/],[liveOutputs,/^\d+$/]]){
+   assert.equal(await cells.count(),15);
+   assert((await cells.allTextContents()).every(value=>pattern.test(value)));
+  }
+  const previousSample=await liveInputs.allTextContents();
+  await animation.waitForFunction(previous=>Array.from(document.querySelectorAll('[data-wide-input]'),el=>el.textContent).some((value,i)=>value!==previous[i]),previousSample);
+  await animation.locator('[data-wide-next]').click();
+  assert(await digital.getByRole('button',{name:'Minták folytatása'}).isVisible());
+  const values=await liveOutputs.allTextContents();
+  assert.deepEqual(values,lab.denseNetwork((await liveInputs.allTextContents()).map(Number),configured).at(-1).map(String));
+  assert(await animation.locator('[data-wide-value][data-changed]').count()>0);
   assert.match(await chapter('wide').locator('[data-neuron-status]').textContent(),/kimenet megváltozott/);
   assert(!(await animation.locator('[data-bridge=qwen]').isVisible()));
   await animation.locator('[data-v=wideConnections-1]').click();
@@ -510,7 +554,7 @@ async function run(){
   await story.and(animation.locator('[data-scene=bio]')).waitFor();
   assert.equal(Number(await biological.getAttribute('data-zoom')),customZoom);
   await animation.close();
-  console.log('Neuron animation and all five checkpoints passed at 2560×1440 in dark mode');
+  console.log('Neuron animation and all six checkpoints passed at 2560×1440 in dark mode');
   const legacy=await browser.newPage({reducedMotion:'reduce'});
   await legacy.addInitScript(()=>localStorage.setItem('TeachAI.1',JSON.stringify({tips:[0,1],w:[1,1,1],q:{pair:{ok:true},clue:{ok:true}}})));
   await legacy.goto(url+'#1');
@@ -642,7 +686,7 @@ async function run(){
    if(process.env.SHOTS)await p.screenshot({path:'.work/neuron-digital'+width+'.png'});
    await answer('neuronWeights');
    await go('network');
-   await p.locator('#digital-neuron[data-nodes="15"][data-dense-links="50"][data-input-links="25"]').waitFor();
+   await p.locator('#digital-neuron[data-nodes="5"][data-dense-links="0"][data-input-links="25"]').waitFor();
    assert(!(await p.locator('.diagram-detail').isVisible()));
    if(width<820){
     const title=await p.locator('.neuron-scene-title').boundingBox();
@@ -650,7 +694,7 @@ async function run(){
     assert(firstInput.y>=title.y+title.height,'the model title should clear the network\'s first row');
    }
    assert(!(await p.locator('#q-networkEffect').isVisible()));
-   await p.locator('[data-diagram-layer="1"]').click();
+   await p.locator('[data-diagram-layer="0"]').click();
    assert.match(await labelling.innerText(),/beállított súlyaidat/);
    const outputs=()=>p.locator('[data-value^="networkOutput-"]').allTextContents();
    const beforeNetwork=await outputs();
@@ -658,10 +702,20 @@ async function run(){
    const editedNetwork=await outputs();
    assert.equal(editedNetwork.length,5);
    assert.notDeepEqual(editedNetwork,beforeNetwork);
+   assert(editedNetwork.every(value=>/^\d+$/.test(value)));
    assert.deepEqual(await p.evaluate(()=>s.configured.weights),configured.weights);
    if(process.env.SHOTS)await p.screenshot({path:'.work/neuron-network'+width+'.png'});
-   assert.match(await p.locator('[data-neuron-chapter=network]').innerText(),/5 × 5 × 3 = 75/);
    await answer('networkEffect');
+   await go('layered');
+   await p.locator('#digital-neuron[data-nodes="15"][data-dense-links="50"][data-input-links="25"]').waitFor();
+   assert.notDeepEqual(await outputs(),editedNetwork);
+   await p.locator('[data-diagram-layer="1"]').click();
+   assert.match(await labelling.innerText(),/háló belsejében/);
+   await p.locator('[data-neuron-chapter=layered] summary').click();
+   assert.match(await p.locator('[data-neuron-chapter=layered]').innerText(),/5 × 5 × 3 = 75/);
+   await p.locator('[data-neuron-chapter=layered] summary').click();
+   await step(p,'networkInputs',0,1);
+   await answer('networkLayers');
    await go('wide');
    await p.locator('#digital-neuron[data-nodes="45"][data-dense-links="450"][data-input-links="225"]').waitFor();
    await p.locator('[data-diagram-layer="0"]').click();
@@ -669,15 +723,10 @@ async function run(){
    await p.locator('[data-diagram-layer="1"]').click();
    assert.match(await labelling.innerText(),/Rejtett réteg/);
    assert(!(await p.locator('.diagram-network-io').isVisible()));
-   assert.equal(await p.locator('[data-wide-input]').textContent(),'0');
-   await p.locator('#wide-input').selectOption('0');
-   assert.equal(await p.locator('[data-wide-input]').textContent(),'1');
-   await p.locator('[data-wide-step="1"]').click();
-   assert.equal(await p.locator('[data-wide-input]').textContent(),'2');
-   assert.equal(await p.evaluate(()=>s.networkInputs[0]),0);
-   await p.locator('#wide-input').selectOption('14');
-   await p.locator('[data-wide-step="1"]').click();
-   assert.equal(await p.locator('[data-wide-input]').textContent(),'1');
+   assert.equal(await p.locator('[data-wide-input]').count(),15);
+   assert.equal(await p.locator('[data-wide-value]').count(),15);
+   await p.locator('[data-wide-next]').click();
+   assert.equal(await p.evaluate(()=>s.networkInputs[0]),1);
    assert((await p.locator('[data-wide-value]').allTextContents()).every(value=>/^\d+$/.test(value)));
    if(process.env.SHOTS)await p.screenshot({path:'.work/neuron-wide'+width+'.png'});
    await answer('wideConnections');
@@ -708,7 +757,7 @@ async function run(){
     assert.equal(await p.evaluate(()=>s.block),24);
     await p.evaluate(()=>scrollTo(0,0));
     await p.locator('.neuron-story[data-scene="bio"]').waitFor();
-    for(const phase of ['digital','network','wide','qwen'])await go(phase);
+    for(const phase of ['digital','network','layered','wide','qwen'])await go(phase);
    }
    await finish('jel-utja');
    assert.equal(await p.locator('[data-level="2"]').getAttribute('data-open'),'true');

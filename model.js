@@ -15,17 +15,20 @@ const Lab = (() => {
     [[1,1,1,1,-1],[2,-1,1,-1,2],[1,1,1,1,1],[-1,2,1,1,-1],[1,1,-1,1,1]],
     [[1,1,1,1,1],[-1,2,1,1,1],[1,1,1,-1,-1],[1,-1,1,2,1],[-1,1,-1,1,2]]
   ];
-  function inputPlanes({networkInputs,sideInputs}){
-    return [sideInputs[0],networkInputs??unitInputs,sideInputs[1]];
+  function wideSample(tick){
+    return Array.from({length:15},(_,index)=>{
+      const seed=Math.imul(tick%97+1,0x9e3779b1)^Math.imul(index+1,0x85ebca6b);
+      return (Math.imul(seed^(seed>>>16),0x45d9f3b)>>>0)%7-3;
+    });
   }
-  function denseNetwork(inputs, configured){
+  function denseNetwork(inputs, configured, layerCount=3){
     const depth=inputs.length===15?3:1;
     const values=[];
     let previous=inputs;
-    for(const [layer,neurons] of denseLayers.entries()){
+    for(const [layer,neurons] of denseLayers.slice(0,layerCount).entries()){
       previous=Array.from({length:depth},(_,plane)=>neurons.map((row,index)=>{
-        const middle=plane===Math.floor(depth/2)&&layer===1&&index===2;
-        const weights=middle&&configured?configured.weights:depth===3?row:row.map(weight=>weight/2);
+        const middle=plane===Math.floor(depth/2)&&layer===0&&index===2;
+        const weights=middle&&configured?configured.weights:row;
         const incoming=Array.from({length:depth},(_,source)=>{
           if(source===plane)return weights;
           return row.map((_,channel)=>(index*3+channel+plane+source+layer)%4<2?-1:1);
@@ -71,7 +74,7 @@ const Lab = (() => {
     return [];
   }
   const buses=(i,revision)=>[(i+revision)%3+1,(i+revision+1)%3+1,(i+revision+2)%3+1];
-  return {unitInputs,neuronControls,neuronTarget,reluNeuron,inputPlanes,denseNetwork,synapticLevel,stimulate,
+  return {unitInputs,neuronControls,neuronTarget,reluNeuron,wideSample,denseNetwork,synapticLevel,stimulate,
     contexts,next,predict,train,choices,buses};
 })();
 if(typeof module!=='undefined')module.exports=Lab;

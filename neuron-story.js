@@ -5,11 +5,11 @@ const NeuronStory=(()=>{
  const narrow=matchMedia('(max-width: 820px)');
  const clamp=value=>Math.max(0,Math.min(1,value));
  const ease=value=>value*value*(3-2*value);
- const chapters=['bio','digital','network','wide','qwen'];
+ const chapters=['bio','digital','network','layered','wide','qwen'];
  const settle=.16;
  let mounted;
 
- function mount(root,onStep,onInspect){
+ function mount(root,onStep,onInspect,onSample){
   if(mounted?.root===root)return;
   mounted?.dispose();
   mounted=null;
@@ -24,7 +24,8 @@ const NeuronStory=(()=>{
   const panels=[...reading.querySelectorAll('[data-neuron-chapter]')];
   const events=new AbortController();
   const options={signal:events.signal};
-  const diagram=NeuronDiagram.mount(root.querySelector('#digital-neuron'),onStep,onInspect,options);
+  const cards=panels.map(panel=>panel.querySelector('.neuron-panel-text'));
+  const diagram=NeuronDiagram.mount(root.querySelector('#digital-neuron'),onStep,onInspect,onSample,options);
   const bioCamera={pose:NeuronScenes.bioPose,restore:NeuronScenes.restoreBio};
   const cameraFor=chapter=>chapter==='bio'?bioCamera:chapter==='qwen'?Architecture:diagram;
   const poses={};
@@ -37,12 +38,15 @@ const NeuronStory=(()=>{
    frame=0;
    if(!root.isConnected)return;
    const top=anchor();
+   const activationLine=Math.max(innerHeight/2,top+18);
    let index=0,travel=0;
    for(const bridge of bridges){
     const bounds=bridge.getBoundingClientRect();
     if(!bounds.height||bounds.top>=top)break;
-    if(bounds.bottom>top&&!reduced.matches){
-     travel=clamp((top-bounds.top)/bounds.height);
+    const scroll=top-bounds.top;
+    const cardTop=cards[index+1].getBoundingClientRect().top;
+    if(cardTop>activationLine){
+     travel=clamp(scroll/(cardTop+scroll-activationLine));
      break;
     }
     index++;
@@ -79,18 +83,18 @@ const NeuronStory=(()=>{
     cameraFor(chapter).restore(poses[chapter],poses[chapter]?0:1);
    }
 
-   const morph=ease(clamp((travel-settle)/(1-2*settle)));
+   const morph=reduced.matches?0:ease(clamp((travel-settle)/(1-2*settle)));
    const progress=index+morph;
    human.style.visibility=progress<1?'visible':'hidden';
-   root.style.setProperty('--wide-art',String(ease(clamp(progress-2))));
+   root.style.setProperty('--wide-art',String(ease(clamp(progress-3))));
    titles.forEach((title,i)=>{
     title.style.opacity=String(1-ease(clamp((Math.abs(progress-i)-.25)/.50)));
    });
-   const scanning=travel>0&&index===0;
+   const scanning=morph>0&&index===0;
    root.style.setProperty('--scan',`calc(${morph} * (100% - var(--neuron-rail) + 70px) - 35px)`);
    root.style.setProperty('--scan-light',String(scanning?Math.sin(morph*Math.PI):0));
    diagram.paint(progress,scanning?NeuronScenes.correspondence():undefined,previous?.phase!==phase);
-   const expansion=clamp(progress-3);
+   const expansion=clamp(progress-4);
    qwen.style.opacity=String(ease(clamp((expansion-.14)/.74)));
    qwen.style.visibility=expansion>.14?'visible':'hidden';
    Architecture.reveal(expansion);
@@ -110,6 +114,10 @@ const NeuronStory=(()=>{
    target.querySelector('button')?.focus({preventScroll:true});
   }
   reading.addEventListener('click',e=>{
+   if(e.target.closest('[data-wide-next]')){
+    diagram.nextSample();
+    return;
+   }
    const go=e.target.closest('[data-neuron-go]');
    if(!go)return;
    const chapter=go.dataset.neuronGo;

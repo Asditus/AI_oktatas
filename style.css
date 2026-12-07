@@ -293,9 +293,6 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 .neuron-checkpoint{margin-top:clamp(25px,5vh,64px)}
 .neuron-checkpoint>p{font-size:.87rem;color:var(--muted)}
 .neuron-bridge{height:max(72px,calc(var(--stage-height) - var(--reading-cutout) - var(--chapter-top)))}
-@media(prefers-reduced-motion:reduce){
- .neuron-bridge{height:1px}
-}
 .bio-annotations{position:absolute;inset:0;pointer-events:none}
 #biological-neuron .bio-tip{
  position:absolute;translate:-50% -50%;pointer-events:auto;
@@ -407,20 +404,18 @@ a.module-card:hover{border-color:#87b9a2;box-shadow:0 12px 30px #132a2228;transf
 }
 .diagram-toolbar button,.qwen-frame button{pointer-events:auto}
 .diagram-toolbar [data-send-neuron]{margin-right:auto;min-width:0}
-.wide-inputs{display:grid;gap:.6rem;margin:.8rem 0}
-.wide-inputs label,.wide-control{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
-.wide-inputs select{
- min-height:42px;padding:.3rem .4rem;border:1px solid var(--line);border-radius:4px;
- color:var(--ink);background:var(--surface);font:inherit
+.wide-readouts{display:grid;justify-items:start;gap:.7rem;margin:.8rem 0}
+.wide-readouts table{
+ width:100%;table-layout:fixed;border-spacing:0;border-collapse:collapse;line-height:1.55;
+ font-size:.8rem;font-variant-numeric:tabular-nums
 }
-.wide-control button{padding:0;width:42px}
-.wide-control output{float:none;min-width:2ch;text-align:center}
-.wide-results{display:flex;gap:.55rem;flex-wrap:wrap;margin:0;color:var(--muted);font-size:.85rem}
-.wide-results div{
- display:grid;justify-items:center;min-width:2.5rem;padding:.15rem .4rem;
- background:var(--soft);border-radius:4px
-}
-.wide-results dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:650}
+.wide-readouts caption{text-align:left;font-weight:650;margin:.15rem 0 .25rem}
+.wide-readouts thead td:first-child{width:26%}
+.wide-readouts th{color:var(--muted);font-weight:550}
+.wide-readouts th,.wide-readouts td{text-align:center;padding:0 .22em}
+.wide-readouts tbody th{text-align:left;padding-left:0}
+.wide-readouts tbody td{min-width:3ch;border-top:1px solid var(--line)}
+.wide-readouts td[data-changed]{background:var(--soft);font-weight:700}
 .diagram-editor{display:none}
 .qwen-model{position:absolute;inset:28px var(--neuron-rail) 61px 0}
 #qwen-scene{
