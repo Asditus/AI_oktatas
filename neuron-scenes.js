@@ -74,6 +74,32 @@ const NeuronScenes=(()=>{
   synapse:{point:mix(receivers[0].branch.points.at(-1),receivers[0].contact,.5),offset:[-19,-50]}
  };
  const outline=[...edges.map(edge=>edge.to),...receivers.flatMap(({branch,terminal})=>[...branch.points,...terminal.points])];
+ function markup(){
+  return `<div class="neuron-viewer">
+  <div class="neuron-viewport">
+   <div class="neuron-frame" aria-hidden="true"></div>
+   <canvas class="neuron-geometry" tabindex="0" aria-label="Forgatható emberi idegsejt. Az 1–5 gomb ingerli az A–E bemenetet. A Page Up és Page Down a sejtrészek között léptet. A nyilak forgatnak, a plusz és mínusz nagyít és kicsinyít."></canvas>
+   <canvas class="neuron-effects" aria-hidden="true"></canvas>
+   <div class="bio-annotations" role="group" aria-label="Ingerelhető dendritvégek">
+    ${letters.map((l,i)=>`<button class="bio-tip" type="button" data-contact="${i}" aria-label="${l} bemenet ingerlése" title="${l} dendritvég"><span>${l}</span></button>`).join('')}
+    <div class="bio-leader" hidden aria-hidden="true"><svg width="100%" height="100%"><path></path><circle r="2.4"></circle></svg></div>
+    <aside class="bio-label" aria-live="polite" hidden><h3></h3><p></p></aside>
+   </div>
+   <label class="neuron-charge">Ingerlés a küszöbhöz képest <progress max="1" value="0"></progress></label>
+  </div>
+  <div class="neuron-stage-controls">
+  <div class="neuron-toolbar">
+   <div class="neuron-camera">
+    <button type="button" data-neuron-camera="-1" aria-label="Neuron kicsinyítése">−</button>
+    <button type="button" data-neuron-camera="1" aria-label="Neuron nagyítása">+</button>
+    <button type="button" data-neuron-camera="home" aria-label="Neuron alapnézete">↺</button>
+   </div>
+  </div>
+  <p class="neuron-status" role="status">Érintsd meg többször egy dendrit végét!</p>
+  </div>
+  </div>`;
+ }
+
  function mount(root,onFire){
   if(active?.root===root)return;
   active?.dispose();
@@ -90,7 +116,7 @@ const NeuronScenes=(()=>{
   const viewport=root.querySelector('.neuron-viewport');
   const frameBounds=root.querySelector('.neuron-frame');
   const homeProject=NeuronProjection.cameraSpace(orbit,17);
-  const homeOutline=outline.map(([x,y,z])=>homeProject([x-pivot,y,z]));
+  const homeOutline=volume.bounds(([x,y,z])=>homeProject([x-pivot,y,z]));
   const status=root.querySelector('.neuron-status');
   const meter=root.querySelector('progress');
   const view={...orbit};
@@ -462,7 +488,7 @@ const NeuronScenes=(()=>{
  }
 
  return {
-  mount,
+  markup,mount,
   bioPose(){return active?.pose();},
   correspondence(){return active?.correspondence();},
   restoreBio(from,progress){active?.restore(from,progress);}

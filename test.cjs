@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const lab=require('./model.js');
 const CourseModule=require('./modules.js');
+const pilot=require('./pilot-test.cjs');
 const fs=require('node:fs');
 const anatomy=require('node:vm').runInNewContext(['neuron-morphology.js','neuron-anatomy.js']
  .map(file=>fs.readFileSync(require('node:path').join(__dirname,file),'utf8')).join('\n')+'\nNeuronAnatomy');
@@ -57,8 +58,26 @@ first.state(records).state.q.pick={ok:true};
 assert(first.canFinish(first.state(records).state));
 first.state(records).completed=true;
 assert(second.isOpen([first,second,extra],records));
+pilot.modelChecks();
 console.log('Model checks passed');
-if(process.argv.includes('--browser')) run().catch(e=>{console.error(e);process.exitCode=1});
+if(process.argv.includes('--browser')) run().then(pilot.browserChecks).catch(e=>{console.error(e);process.exitCode=1});
+function canvasInsets(locator){
+ return locator.evaluate(source=>{
+  const image=document.createElement('canvas');
+  image.width=source.width;image.height=source.height;
+  const context=image.getContext('2d',{willReadFrequently:true});
+  context.drawImage(source,0,0);
+  const {data}=context.getImageData(0,0,image.width,image.height);
+  let left=image.width,right=-1,top=image.height,bottom=-1;
+  for(let offset=3;offset<data.length;offset+=4){
+   if(data[offset]<12)continue;
+   const pixel=(offset-3)/4,x=pixel%image.width,y=Math.floor(pixel/image.width);
+   left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  if(right<0)throw Error('Neuron canvas has no visible pixels');
+  return {left,top,right:image.width-right-1,bottom:image.height-bottom-1};
+ });
+}
 async function run(){
  const {chromium}=require('playwright');
  const browser=await chromium.launch({channel:process.env.CHANNEL||undefined});
@@ -111,6 +130,22 @@ async function run(){
    assert(await page.locator('.hero-human').evaluate(img=>img.complete&&img.naturalWidth>0));
    assert(await page.locator('.hero-network').evaluate(img=>img.complete&&img.naturalWidth>0));
    console.log('Hero passed at '+width+'×'+height);
+   if(width>=3440){
+    await page.goto(url+'#modul/jel-utja');
+    const biology=page.locator('#biological-neuron[data-fit-area]');
+    await biology.waitFor();
+    const bounds=await canvasInsets(biology.locator('.neuron-geometry'));
+    assert(bounds.right>4&&bounds.left>4&&bounds.top>4&&bounds.bottom>4,
+     'biology artwork touches the viewport at '+width+'×'+height+': '+JSON.stringify(bounds));
+    await page.getByRole('button',{name:'C bemenet ingerlése'}).click({clickCount:3});
+    await page.locator('[data-v=bioActivation-0]').click();
+    await page.locator('[data-neuron-go="digital"]').click();
+    await page.locator('.neuron-story[data-scene="digital"]').waitFor();
+    const digital=await canvasInsets(page.locator('.diagram-canvas'));
+    assert(digital.right>4&&digital.left>4&&digital.top>4&&digital.bottom>4,
+     'digital artwork touches the viewport at '+width+'×'+height+': '+JSON.stringify(digital));
+    console.log('Biological and digital neuron artwork fits at '+width+'×'+height);
+   }
    await page.close();
   }
   const motion=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'no-preference'});

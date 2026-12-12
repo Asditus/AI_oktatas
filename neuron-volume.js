@@ -413,6 +413,17 @@ const NeuronVolume=(()=>{
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true});
   const painter=gl?gpu(gl,scene,spec):software(canvas,scene,spec.soma);
   if(!painter)return null;
+  function bounds(project){
+   let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+   for(const {vertices} of scene){
+    for(let i=0;i<vertices.length;i+=6){
+     const {x,y}=project([vertices[i],vertices[i+1],vertices[i+2]]);
+     left=Math.min(left,x);right=Math.max(right,x);
+     top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+   }
+   return [{x:left,y:top},{x:right,y:bottom}];
+  }
   function pick(point,project){
    let hit=null,depth=-Infinity,membrane=null,membraneDepth=-Infinity;
    for(const entry of scene){
@@ -440,7 +451,7 @@ const NeuronVolume=(()=>{
    // The translucent membrane may cover the nucleus visually without blocking access to it.
    return hit?.part==='nucleus'||depth>membraneDepth?hit:membrane;
   }
-  return {...painter,pick,kind:gl?'webgl':'software'};
+  return {...painter,bounds,pick,kind:gl?'webgl':'software'};
  }
  return {attach};
 })();

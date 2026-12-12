@@ -73,7 +73,7 @@ const Lab = (() => {
     return [];
   }
   const buses=(i,revision)=>[(i+revision)%3+1,(i+revision+1)%3+1,(i+revision+2)%3+1];
-  return {unitInputs,neuronControls,neuronTarget,reluNeuron,wideSample,denseNetwork,denseWeights,synapticLevel,stimulate,
+  return {weightedSum:dot,unitInputs,neuronControls,neuronTarget,reluNeuron,wideSample,denseNetwork,denseWeights,synapticLevel,stimulate,
     contexts,next,predict,train,choices,buses};
 })();
 if(typeof module!=='undefined')module.exports=Lab;

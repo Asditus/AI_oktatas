@@ -299,31 +299,6 @@ function neuronCheckpoint(phase,next,label){
   <div class="neuron-proceed" hidden>${onward}</div>
  </div>`;
 }
-function bioViewer(){
- return `<div class="neuron-viewer">
- <div class="neuron-viewport">
-  <div class="neuron-frame" aria-hidden="true"></div>
-  <canvas class="neuron-geometry" tabindex="0" aria-label="Forgatható emberi idegsejt. Az 1–5 gomb ingerli az A–E bemenetet. A Page Up és Page Down a sejtrészek között léptet. A nyilak forgatnak, a plusz és mínusz nagyít és kicsinyít."></canvas>
-  <canvas class="neuron-effects" aria-hidden="true"></canvas>
-  <div class="bio-annotations" role="group" aria-label="Ingerelhető dendritvégek">
-   ${letters.map((l,i)=>`<button class="bio-tip" type="button" data-contact="${i}" aria-label="${l} bemenet ingerlése" title="${l} dendritvég"><span>${l}</span></button>`).join('')}
-   <div class="bio-leader" hidden aria-hidden="true"><svg width="100%" height="100%"><path></path><circle r="2.4"></circle></svg></div>
-   <aside class="bio-label" aria-live="polite" hidden><h3></h3><p></p></aside>
-  </div>
-  <label class="neuron-charge">Ingerlés a küszöbhöz képest <progress max="1" value="0"></progress></label>
- </div>
- <div class="neuron-stage-controls">
- <div class="neuron-toolbar">
-  <div class="neuron-camera">
-   <button type="button" data-neuron-camera="-1" aria-label="Neuron kicsinyítése">−</button>
-   <button type="button" data-neuron-camera="1" aria-label="Neuron nagyítása">+</button>
-   <button type="button" data-neuron-camera="home" aria-label="Neuron alapnézete">↺</button>
-  </div>
- </div>
- <p class="neuron-status" role="status">Érintsd meg többször egy dendrit végét!</p>
- </div>
- </div>`;
-}
 function wideReadouts(){
  return `<div class="wide-readouts">
   ${[['input','Bemenet · 5 × 3'],['value','Kimenet · 5 × 3']].map(([key,title])=>`
@@ -353,7 +328,7 @@ function networkActivity(state){
    <span>A neurális háló</span><span>Úton a bonyolult hálók felé</span>
    <span>A térbeli háló</span><span>A Qwen felépítése</span>
   </p>
-  <div class="neuron-experiment bio-section" id="biological-neuron" data-phase="idle">${bioViewer()}</div>
+  <div class="neuron-experiment bio-section" id="biological-neuron" data-phase="idle">${NeuronScenes.markup()}</div>
   <div class="neuron-experiment" id="digital-neuron" inert>${NeuronDiagram.markup()}</div>
   <div class="neuron-scan" aria-hidden="true"></div>
   <div class="neuron-experiment qwen-frame" id="qwen-neuron" inert>
