@@ -2,7 +2,7 @@
 
 **Cél.** Négy szintbe rendezett, szinten belül tetszőleges sorrendű önálló tanóra.
 
-**Terv.** A jóváhagyott tananyag és az osztály szerződése a [MODULOK.md](../../../MODULOK.md) fájlban szerepel.
+**Terv.** A jóváhagyott tananyag és az osztály szerződése a [MODULOK.md](../../MODULOK.md) fájlban szerepel. Ez a 2026. december 6-i terv az azóta LearnAI néven elérhető képeskönyvhöz tartozik.
 
 ## 1. Sablon, állapot és navigáció
 

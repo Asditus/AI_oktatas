@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f4ed">
+  <title>Hogyan tanítunk meg egy gépet dönteni? · TeachAI</title>
+  <meta name="description" content="Közös, 30 perces kísérlet. Az idegsejttől a válogatógépig és a tanuló hálózatig.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="../shared/style.css?v=1.15.0">
+  <link rel="stylesheet" href="lesson.css?v=1.15.0">
+  <script defer src="../shared/model.js?v=1.15.0"></script>
+  <script defer src="../shared/brain/brain-mesh.js?v=1.15.0"></script>
+  <script defer src="../shared/brain/brain-material.js?v=1.15.0"></script>
+  <script defer src="../shared/brain/brain-render.js?v=1.15.0"></script>
+  <script defer src="../shared/brain/brain-markup.js?v=1.15.0"></script>
+  <script defer src="../shared/brain/brain-view.js?v=1.15.0"></script>
+  <script defer src="../shared/neuron/neuron-morphology.js?v=1.15.0"></script>
+  <script defer src="../shared/neuron/neuron-anatomy.js?v=1.15.0"></script>
+  <script defer src="../shared/neuron/neuron-volume.js?v=1.15.0"></script>
+  <script defer src="../shared/neuron/neuron-scenes.js?v=1.15.0"></script>
+  <script defer src="../shared/neuron/neuron-projection.js?v=1.15.0"></script>
+  <script defer src="../shared/neuron/neuron-diagram.js?v=1.15.0"></script>
+  <script defer src="../shared/neuron/neuron-story.js?v=1.15.0"></script>
+  <script defer src="../shared/vendor/three.min.js?v=1.15.0"></script>
+  <script defer src="content.js?v=1.15.0"></script>
+  <script defer src="pilot-model.js?v=1.15.0"></script>
+  <script defer src="session.js?v=1.15.0"></script>
+  <script defer src="cards.js?v=1.15.0"></script>
+  <script defer src="assets/reflex-mesh.js?v=1.15.0"></script>
+  <script defer src="3d/workshop.js?v=1.15.0"></script>
+  <script defer src="3d/software.js?v=1.15.0"></script>
+  <script defer src="3d/viewport.js?v=1.15.0"></script>
+  <script defer src="3d/sorter.js?v=1.15.0"></script>
+  <script defer src="3d/reflex.js?v=1.15.0"></script>
+  <script defer src="3d/decision-table.js?v=1.15.0"></script>
+  <script defer src="3d/training.js?v=1.15.0"></script>
+  <script defer src="stage.js?v=1.15.0"></script>
+  <script defer src="lesson.js?v=1.15.0"></script>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="branding">
+      <a class="brand" href="#ora/indulas" aria-label="TeachAI kezdőlap"><img src="mark.svg" alt="">Teach<span>AI</span></a>
+      <a class="other-app" href="../LearnAI/index.html" aria-label="LearnAI · saját tempójú képeskönyv">LearnAI <span aria-hidden="true">↗</span></a>
+    </div>
+    <nav class="step-nav" aria-label="Állomások">
+      <button data-nav="-1" aria-label="Előző állomás">←</button>
+      <button id="chapters" data-open="chapters"><span id="counter"></span><span id="current"></span>⌄</button>
+      <button data-nav="1" aria-label="Következő állomás">→</button>
+    </nav>
+    <div class="more">
+      <button data-clock aria-label="30 perces óra indítása">30:00</button>
+      <button data-open="qr" id="join">QR</button>
+      <button data-open="tools" aria-label="Óra beállításai" id="tools">•••</button>
+    </div>
+  </div>
+  <div id="progress"></div>
+</header>
+<main id="classroom" class="neuron-story">
+  <noscript>Az interaktív órához engedélyezd a JavaScriptet.</noscript>
+  <section class="neuron-stage" aria-label="Interaktív kísérlet">
+    <div class="neuron-backdrop"></div>
+    <div class="neuron-stage-content">
+      <div class="hero neuron-experiment" id="opening" inert></div>
+      <div class="neuron-experiment" id="mechanism" hidden>
+        <canvas tabindex="0"></canvas>
+        <div class="model-notes"></div>
+      </div>
+      <div id="biological-neuron" class="neuron-experiment bio-section" inert></div>
+      <div id="digital-neuron" class="neuron-experiment" inert></div>
+      <div class="neuron-scan"></div>
+      <h1 class="neuron-scene-title"></h1>
+      <div class="stage-footer">
+        <div class="evidence" role="status" aria-atomic="true"></div>
+        <div class="model-camera neuron-camera">
+          <button data-camera="0.84" aria-label="Modell kicsinyítése">−</button>
+          <button data-camera="1.19" aria-label="Modell nagyítása">+</button>
+          <button data-camera="home" aria-label="Modell alapnézete">↺</button>
+          <button data-camera="top" aria-label="Felülnézet">⊞</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="neuron-reading"></div>
+</main>
+<footer>TeachAI &nbsp; / &nbsp; 1.15.0 &nbsp; · &nbsp; <button data-open="sources">Források és mentés</button> · <a href="../LearnAI/index.html">LearnAI képeskönyv</a></footer>
+<dialog id="modal" aria-labelledby="modal-heading">
+  <form method="dialog"><button aria-label="Bezárás">×</button></form>
+  <div id="dialog-content"></div>
+</dialog>
+<div id="announcements" class="sr" role="status"></div>
+</body>
+</html>

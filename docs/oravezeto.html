@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="hu">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeachAI · Óravezető a gépi döntéshez</title>
+<link rel="icon" href="../TeachAI/mark.svg">
+<style>
+*{box-sizing:border-box}
+:root{color:#152f2b;background:#e8eee8;font:17px/1.43 "Segoe UI",Arial,sans-serif}
+body{max-width:970px;margin:2.5rem auto;background:#fff;padding:3rem;box-shadow:0 12px 55px #18342d14}
+a{color:#105640;text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #995315;outline-offset:3px}
+header{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1.6em}
+.brand{font-weight:700;color:#165441;letter-spacing:.07em;text-transform:uppercase;font-size:.81em;display:flex;align-items:center;gap:.6em}
+.brand img{width:2em}
+h1,h2{font:normal 2.45em/1.04 Georgia,serif;letter-spacing:-.043em;margin:.23em 0;color:#163d34}
+h1{max-width:20ch}
+h2{font-size:1.41em;letter-spacing:-.02em}
+p{margin:.25em 0}
+.qr{text-align:center;width:8.45em;font-size:.96em}
+.qr img{display:block;width:100%;height:auto}
+.qr span{font-size:.87em}
+.intro{font-size:.94em}
+ol{list-style:none;padding:0;border-top:2px solid #164738;margin:1.2em 0 .8em}
+li{display:grid;grid-template-columns:4.7em 9.5em 1fr;gap:.9em;padding:.71em 0;border-bottom:1px solid #cad7cc;align-items:baseline}
+li a{font-weight:650}
+time{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.01em}
+li small{display:block;color:#54685e;font-weight:500;line-height:1.3}
+.phone{color:#8e411d}
+li b{font-weight:650}
+li p{margin:0}
+aside{background:#edf4ee;padding:.75em 1em;border-left:3px solid #18634b;font-size:.91em}
+footer{display:flex;justify-content:space-between;align-items:center;gap:1em;font-size:.82em;margin-top:1.2em}
+section{margin:2em 0 0;padding-top:1.1em;border-top:1px solid #90ab9c}
+form{display:flex;gap:.9em;align-items:end;flex-wrap:wrap;margin:1em 0}
+label{display:grid;flex:1;gap:.3em}
+input,button{padding:.51em;border:1px solid #80968c;border-radius:4px;color:inherit;background:white;font:inherit;width:100%;min-width:6em}
+button{background:#145340;color:white;cursor:pointer;width:auto}
+output{display:block;color:#174338;font-weight:650}
+@media screen and (max-width:700px){
+ body{margin:0;padding:1.2rem;font-size:16px}
+ header{gap:.65em}
+ h1{font-size:1.85em}
+ .brand{font-size:.69em;flex-wrap:wrap}
+ .qr{width:6.5em}
+ li{grid-template-columns:3.9em 1fr;gap:.45em}
+ li p{grid-column:1/-1}
+ li small{display:inline;margin-left:.5em}
+ footer{flex-wrap:wrap}
+ .intro{overflow-wrap:anywhere}
+}
+@page{size:A4;margin:13mm 14mm 12mm}
+@media print{
+ :root{background:white;font:11pt/1.33 "Segoe UI",Arial,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body{padding:0;margin:0;box-shadow:none}
+ li{padding:.59em 0;grid-template-columns:4.33em 8.86em 1fr;gap:.84em;break-inside:avoid}
+ ol{margin:.9em 0}
+ .qr{width:9em}
+ a{text-decoration:none}
+ section,.web{display:none}
+}
+</style>
+<header>
+ <div>
+  <div class="brand"><img src="../TeachAI/mark.svg" alt="">TeachAI · Óravezető · 11–12. évfolyam</div>
+  <h1>Hogyan tanítunk meg egy gépet dönteni?</h1>
+  <p class="intro"><strong>30 perc</strong> · <a href="../TeachAI/index.html#ora/indulas">Előadói nézet</a> · Diákoknak <a href="https://asditus.github.io/AI_oktatas/d/">asditus.github.io/AI_oktatas/d/</a></p>
+ </div>
+ <a class="qr" href="https://asditus.github.io/AI_oktatas/d/"><img src="../assets/pilot/qr-indulas.svg" alt="Diákok belépési QR-kódja"><span>Diákbelépés</span></a>
+</header>
+<ol>
+ <li><time>00–02</time><div><a href="../TeachAI/index.html#ora/indulas">Indulás</a><small>Telefon · QR</small></div>
+ <p>Indítsd el az órát a <b>30:00</b> gombbal. Páronként elég egy telefon. „A hálóban érints meg egy pontot. Mihez kapcsolódik?”</p></li>
+ <li><time>02–04</time><div><a href="../TeachAI/index.html#ora/robot">Két érzékelő</a><small>Kivetítő</small></div>
+ <p>„Ugyanakkora a két alma. Hová küldi őket a robot?” Indítsd el az <b>A2</b> és a <b>B2</b> mintát. Méret alapján mindkettő B. Próbáld ki a második programot is.</p></li>
+ <li><time>04–07</time><div><a href="../TeachAI/index.html#ora/reflex">Reflexív</a><small>Kivetítő</small></div>
+ <p>„Mitől mozdul el a kéz?” Ingereld az ujjat a modellen. Kapcsold ki külön az agyi, majd az izomágat. <b>A gerincvelőből már elindulhat a mozgásparancs.</b></p></li>
+ <li><time>07–11</time><div><a href="../TeachAI/index.html#ora/idegsejt">Idegsejt</a><small class="phone">Telefon · A</small></div>
+ <p>„Érd el az ötöt két jellel. Hagyd őket bekapcsolva, és gátold a tüzelést. Hogyan indítanád újra?” <b>A+B = 5</b>, C-vel 3, E-vel ismét 5. Kérj magyarázatot.</p></li>
+ <li><time>11–16</time><div><a href="../TeachAI/index.html#ora/neuron">Súly és jel</a><small class="phone">Telefon · B</small></div>
+ <p>„A C jel kiesésekor 6 helyett 4 az eredmény. Mekkora a súlya?” Egy lehetséges súlysor <b>1, 1, 2, 1, 1</b>. C = 2 esetén 8. A kétágú kapun emeld B súlyát −1-ről 0-ra. Egyenlőségnél már kapcsol.</p></li>
+ <li><time>16–22</time><div><a href="../TeachAI/index.html#ora/valogato">Válogató</a><small class="phone">Telefon · C</small></div>
+ <p>„Hat jó döntés után megbíznál a gépben?” Mentsétek az <b>1, 1 és T = 4</b> szabályt, majd állítsatok T = 5-öt. Mindkettő 6/6. A szalagon az Ú2 (2, 2) előbb B, majd A. A gyári címke B.</p></li>
+ <li><time>22–25</time><div><a href="../TeachAI/index.html#ora/tanulas">Tanulás</a><small>Kivetítő</small></div>
+ <p>„Melyik súly csökken?” Az első mintánál 0 és −3 lesz a két súly, T = 1. Mutass egy visszaesést is. <b>19 kör, 46 javítás</b> után a súlyok 3 és 3, T = 10. Új méréskor rögzítve maradnak.</p></li>
+ <li><time>25–27</time><div><a href="../TeachAI/index.html#ora/halozat">Kizáró VAGY</a><small>Kivetítő</small></div>
+ <p>„Csak a 01 és a 10 menjen át.” Egy egyenes legfeljebb 3/4-et talál el. Kapcsold össze a neuronokat. Az <b>ÉS ág −1-es súlya</b> kizárja a 11-et. Ellenőrizd a négy esetet.</p></li>
+ <li><time>27–29</time><div><a href="../TeachAI/index.html#ora/zaro">Zárópróba</a><small class="phone">Telefon · Z</small></div>
+ <p>Kérj indoklást. <b>Nulla súly</b> mellett a változás 0. Tanuláskor a hiba módosítja a paramétereket. Az XOR-hoz két küszöbös részszabály kombinálható.</p></li>
+ <li><time>29–30</time><div><strong>Lezárás</strong><small>Telefon le</small></div>
+ <p>„Mi változik, ha új alma érkezik? És ha megmutatjuk a hibát?” Kérj egy mondatot egy másik alkalmazásról is.</p></li>
+</ol>
+<aside><b>Ha elakad a csoport</b> · Kézfeltartással mérj. 60% alatt mutass közös lépést, 60–80% között adj tippet, efölött kérj ellenpéldát. Csúszáskor rövidítsd az XOR-t 30 másodpercre. Hálózat nélkül a helyi gépen dolgozzatok együtt. A telefonok eredményei helyben maradnak.</aside>
+<footer><span>TeachAI · 2026. december 15. · Tanári példány</span><a class="web" href="./oravezeto.pdf">Nyomtatható PDF</a><span>Az állomások nevei megnyitják a kísérleteket.</span></footer>
+<section aria-labelledby="tally-title">
+ <h2 id="tally-title">Gyors helyzetkép kézfeltartással</h2>
+ <p>Számolj egyformán párokat vagy diákokat. A „kész” jelzés után kérj egy indoklást is. Az irányszámok a következő tanári lépéshez adnak támpontot. A lap nem kapcsolódik a telefonokhoz, a számokat nem menti.</p>
+ <form autocomplete="off">
+  <label>Összes pár vagy diák<input type="number" inputmode="numeric" min="1" step="1" required name="total"></label>
+  <label>Elkészültek<input type="number" inputmode="numeric" min="0" step="1" required name="ready"></label>
+  <button type="reset">Törlés</button>
+ </form>
+ <output aria-live="polite">Írd be a két létszámot.</output>
+</section>
+<script>
+ const form=document.querySelector('form'),result=document.querySelector('output');
+ form.onsubmit=event=>event.preventDefault();
+ form.onreset=()=>{result.value='Írd be a két létszámot.';};
+ form.oninput=()=>{
+   const all=form.elements.total.valueAsNumber,ready=form.elements.ready.valueAsNumber;
+   if(!form.checkValidity()){form.onreset();return;}
+   if(ready>all){result.value='Az elkészültek száma nem lehet több a teljes létszámnál.';return;}
+   const q=100*ready/all;
+   result.value=q.toLocaleString('hu-HU',{maximumFractionDigits:1})+'% kész. '+(q<60?'Mutass meg egy közös lépést.':q<=80?'Adj egy tippet, majd kérj új próbát.':'Kérj ellenpéldát, majd lépj tovább.');
+ };
+</script>
+</html>

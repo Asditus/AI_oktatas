@@ -5,7 +5,7 @@ Optional HF check: python tools/tokens.py --check-hf (requires tokenizers).
 import io, struct, sys, json, re, hashlib
 from pathlib import Path
 
-out = Path(__file__).resolve().parents[1] / 'tokens.js'
+out = Path(__file__).resolve().parents[1] / 'LearnAI' / 'tokens.js'
 samples = ['torta', 'tortákról', 'Torta!', 'Luca tortája.', 'csokoládétorta', 'gyertya', 'Luca énekel.', 'Az ég kék.', 'A macska alszik.']
 if sys.argv[1] == '--check-hf':
     from tokenizers import Tokenizer

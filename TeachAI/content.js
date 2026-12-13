@@ -1,0 +1,56 @@
+'use strict';
+
+const LessonContent={
+  publicUrl:'https://asditus.github.io/AI_oktatas/TeachAI/',
+  joinUrl:'https://asditus.github.io/AI_oktatas/d/',
+  scenes:[
+    {id:'indulas',start:0,end:2,short:'Indulás',title:'Hogyan tanítunk meg egy gépet dönteni?',
+      instruction:'Forgasd el az agyat. Válassz ki egy pontot a hálóban.'},
+    {id:'robot',start:2,end:4,short:'A két érzékelő',title:'Ugyanakkora. Mégis más?',
+      instruction:'Indítsd el az egyik gyümölcsöt, majd a másikat.'},
+    {id:'reflex',start:4,end:7,short:'A reflexív',title:'Mi indítja el a mozdulatot?',
+      instruction:'Érintsd meg az ujjat. Az ágak külön kikapcsolhatók.'},
+    {id:'idegsejt',start:7,end:11,short:'Az idegsejt',task:'A',title:'Mikor indul el a jel?',
+      instruction:'Érintsd meg az A–E jelű dendritvégeket.',
+      hints:['A tüzeléshez most legalább 5 egység kell. Melyik a legerősebb bemenet?',
+        'A két pozitív jel maradjon bekapcsolva. A C hatása negatív.',
+        'Az A és a B együtt 5. A C ebből kettőt levon. Az E éppen ennyit tud pótolni.']},
+    {id:'neuron',start:11,end:16,short:'A digitális neuron',task:'B',title:'Mit árul el egy kieső jel?',
+      instruction:'Húzd fel vagy le a súlyokat. A C bemenet érintéssel kapcsolható.',
+      hints:['Először kapcsold ki a C bemenetet. A maradék négy szorzat összege legyen 4.',
+        'Ha a C értéke 0-ról 1-re változik, a kimenetnek kettővel kell nőnie. Ezt a C súlya határozza meg.',
+        'Lehetséges súlysor az 1, 1, 2, 1, 1. Ellenőrizd a C bemenet mindkét állásában.']},
+    {id:'valogato',start:16,end:22,short:'A válogató',task:'C',title:'Hol húznád meg a határt?',
+      instruction:'Forgasd a tárcsákat húzással. A fal a küszöböt állítja.',
+      hints:['Érintsd meg a hibás pontokat. A2 és B2 mérete egyformán 3. Miben térnek el?',
+        'Ha a második súly 0, a színt a robot teljesen figyelmen kívül hagyja. Vajon elég így a méret?',
+        'Mindkét súlyt állítsd 1-re. Melyik küszöb kerül a 3 és az 5 pontos gyümölcsök közé?']},
+    {id:'tanulas',start:22,end:25,short:'Tanulás',title:'Melyik súly változik?',
+      instruction:'A gyümölcs egy lépést indít. A cső a következő hibáig léptet.'},
+    {id:'halozat',start:25,end:27,short:'A hálózat',title:'Egy határ elég?',
+      instruction:'Próbáld a négy sarkot egyetlen egyenessel szétválasztani.'},
+    {id:'zaro',start:27,end:29,short:'Zárópróba',task:'Z',title:'Megállja a helyét a szabály?',
+      instruction:'Végezz mérést a padon, majd értelmezd az eredményt.'}
+  ],
+  exit:[
+    {title:'Nagyobb jel, nagyobb hatás?',
+      text:'Az első bemenet 2-ről 9-re ugrik. Az első súly 0, a második 2. A második bemenet változatlan. Mennyivel nő az összeg?',
+      choices:['7-tel','0-val','14-gyel'],
+      feedback:['A 7 a bemenet változása. Még szoroznod kell a saját súlyával.',
+        'A változás (9 − 2) × 0 = 0. Az első út most minden jelet lenulláz.',
+        'A 2 a másik vezeték súlya. Kövesd az első jelet a saját szorzójáig.']},
+    {title:'Tanult a robot?',
+      text:'Két új mérés két különböző rekeszbe kerül. Melyik megfigyelés bizonyítaná, hogy a gép közben a hibájából tanult?',
+      choices:['Más a kimenet.','Új bemeneti értéket kapott.','A címkével összevetett jóslat hibája módosította a súlyokat.'],
+      feedback:['Ugyanaz a szabály különböző bemenetekből más kimenetet adhat.',
+        'Egy új bemenetet a rögzített szabállyal is feldolgozhat.',
+        'A tanulás itt paramétermódosítás. A padon csak új adat érkezik, a 3, 3 és 10 rögzített.']},
+    {title:'Miért kellenek a kapuk?',
+      text:'A 01 és a 10 jelet át kell engedni, a 00 és a 11 jelet kizárni. Melyik változtatás működhet?',
+      choices:['Két küszöbös részszabály kombinálása.','Az összes súly és a küszöb megduplázása.','Több egymás utáni súlyozott összeg, aktiváció nélkül.'],
+      feedback:['Az egyik kapu jelzi, hogy van jel, a másik kizárja a kettős jelet. Így működik a kizáró VAGY.',
+        'A pozitív szorzó a döntési egyenes helyét is változatlanul hagyja.',
+        'Az egymás utáni lineáris műveletek egyetlen lineáris műveletté vonhatók össze.']}
+  ]
+};
+if(typeof module!=='undefined')module.exports=LessonContent;

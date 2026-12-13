@@ -1,3 +1,10 @@
 .work/
+.codex-state/
 node_modules/
 __pycache__/
+
+# Private drafts and historical, local handovers
+/*_Handoff_*.md
+/*_tanulságok.md
+/docs/history/
+/docs/*-handoff.md

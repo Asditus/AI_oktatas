@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.webp binary
+*.pdf binary
+# Preserve upstream shader strings exactly as bundled.
+shared/vendor/three.min.js -whitespace linguist-generated=true
