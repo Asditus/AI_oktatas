@@ -175,9 +175,10 @@ async function browserChecks() {
       await t.go(s.id);
       if(s.task||s.id==='indulas'){
         await t.press(p.locator('#join'));
-        const url=publicUrl+'#diak'+(s.task?'/'+s.id:'');
+        const url=publicUrl+'#diak/'+s.id;
         assert.equal(await p.locator('dialog .join').getAttribute('href'),url);
         // Decode the actual rasterized SVG, not just its advertised hyperlink.
+        await p.locator('dialog img').evaluate(img=>img.decode());
         const qr=await p.locator('dialog img').screenshot();
         const pixels=await p.evaluate(async data=>{
           const img=new Image();img.src='data:image/png;base64,'+data;
@@ -255,7 +256,7 @@ async function browserChecks() {
     for(const width of [390,320]){
       const d=await driver(browser,{width,height:width===320?568:844,student:true,dark:width===320});
       const q=d.page;
-      await q.goto(new URL((local?'d/index.html':'d/'),base).href);
+      await q.goto(new URL('TeachAI/pilot.html#diak',base).href);
       await d.wait('indulas');
       assert.equal(await q.locator('[data-station]').count(),5);
       await d.go('valogato');await d.cmd('hint');await d.check(/A2 és B2/);

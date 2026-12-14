@@ -7,7 +7,7 @@ const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 const {scenes}=require('../TeachAI/content.js');
 const base=process.env.TEACHAI_TEST_URL||pathToFileURL(path.resolve('.')+path.sep).href;
-const lesson=new URL(base.startsWith('file:')?'TeachAI/index.html':'TeachAI/',base).href;
+const lesson=new URL('TeachAI/pilot.html',base).href;
 const local=base.startsWith('file:');
 function launch(cpu=false){
   return chromium.launch({channel:process.env.CHANNEL||undefined,args:cpu?['--disable-webgl']:[]});

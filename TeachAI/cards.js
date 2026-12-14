@@ -14,10 +14,10 @@ const LessonCards=(()=>{
     return `${inputs[0]} × (${p.weights[0]}) + ${inputs[1]} × (${p.weights[1]}) = <b>${r.sum}</b> ${r.output?'≥':'&lt;'} ${p.threshold} · ${classOf(r.output)}`;
   };
   function qr(id){
-    const target=id==='indulas'?'':'/'+id;
+    const target='/'+id;
     const url=LessonContent.publicUrl+'#diak'+target;
-    return `<a class="join" href="${url}"><img width="220" height="220" alt="QR-kód a telefonos feladathoz" src="../assets/pilot/qr-${id}.svg?v=1.15.0">
-      <span>${LessonContent.joinUrl.replace('https://','')}</span></a>`;
+    return `<a class="join" href="${url}"><img width="220" height="220" alt="QR-kód a telefonos feladathoz" src="../assets/pilot/qr-${id}.svg?v=1.16.0">
+      <span>${url.replace('https://','')}</span></a>`;
   }
   function opening(s,student){
     if(student)return `<h2>Készen állsz?</h2>

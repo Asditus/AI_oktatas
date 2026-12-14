@@ -1,8 +1,8 @@
 # Hogyan tanítunk meg egy gépet dönteni?
 
-**TeachAI · 2026. december 15. · 11–12. évfolyam · 30 perc**
+**TeachAI · Korábbi gyümölcsválogató · 11–12. évfolyam · 30 perc**
 
-[Előadói képernyő](https://asditus.github.io/AI_oktatas/TeachAI/#ora/indulas) · [Diákbelépés](https://asditus.github.io/AI_oktatas/d/) · [Óravezető kézi összesítéssel](oravezeto.html) · [Egyoldalas PDF](oravezeto.pdf)
+[Előadói képernyő](https://asditus.github.io/AI_oktatas/TeachAI/#ora/indulas) · [Diákbelépés](https://asditus.github.io/AI_oktatas/TeachAI/#diak/indulas) · [Óravezető kézi összesítéssel](oravezeto.html) · [Egyoldalas PDF](oravezeto.pdf)
 
 Az óra végén kérj választ egy új helyzetre. „A gyárban lecserélték a színérzékelőt. A robot azóta több gyümölcsöt küld B-be. Bizonyítja ez, hogy tanult?” A diák nevezze meg, mi változott, és milyen összehasonlítással ellenőrizné a feltételezését. Azonos bemenetek mellett ellenőrizné a súlyokat és a küszöböt. Eltérő kimenetet már a szenzor megváltozott mérése is okozhat.
 
@@ -10,7 +10,7 @@ Az óra végén kérj választ egy új helyzetre. „A gyárban lecserélték a 
 
 1. A tanári gépen nyisd meg a fenti előadói képernyőt új lapon. Az óra a **30:00** gombra indul és ismét megnyomva szünetel. A **•••** menüben visszaállíthatod a teljes időt. A számláló nem léptet automatikusan. Újratöltésnél a visszaszámlálás újra 30 percet mutat.
 2. Próbáld ki az **Állomások** menüt középen, majd a nyilakat. A modellen kívül a bal és jobb nyíl léptet, a modellen a nézetet mozgatja. Az **Alaphelyzet** csak a beállított szerep aktuális kísérletét kezdi újra. A feladatok állapota a böngészőlapon újratöltéskor megmarad, ha a böngésző engedi a munkamenet mentését.
-3. Nagyítsd ki a QR-kódot. Ellenőrizd a hátsó sorból, az iskola hálózatán és valódi telefonon. A QR az aktuális telefonos feladatra is vihet. A rövid cím mindig a diákkezdőre visz. Későn érkezőknek elég bemondani az A, B, C vagy Z jelet. Egy párosnál az egyik diák jósol, a másik kezel, majd szerepet cserélnek.
+3. Nagyítsd ki a QR-kódot. Ellenőrizd a hátsó sorból, az iskola hálózatán és valódi telefonon. A QR az aktuális telefonos feladatra is vihet. A gyümölcsválogató diákbelépője a fenti külön hivatkozás. Későn érkezőknek elég bemondani az A, B, C vagy Z jelet. Egy párosnál az egyik diák jósol, a másik kezel, majd szerepet cserélnek.
 4. Csomagold ki az offline ZIP-et. A `START.html` helyben nyitja az órát és a tartalék képeket. A nyomtatott lap és az offline QR-kódok hivatkozásai az internetes oldalra mutatnak. Ha a hálózat leáll, a tanári gépen indítsd a helyi változatot.
 
 ## Menetrend és döntési pontok

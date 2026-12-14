@@ -13,7 +13,7 @@ TASKS = re.findall(r"id:'([^']+)'[^}]+task:'[ABCZ]'", CONTENT)
 OUT = ROOT / "assets" / "pilot"
 
 
-def write_qr(scene, suffix):
+def write_qr(scene, suffix, dest=None):
     code = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M)
     code.add_data(f"{BASE}#diak{suffix}")
     matrix = code.get_matrix()
@@ -24,7 +24,7 @@ def write_qr(scene, suffix):
         for x, dark in enumerate(row)
         if dark
     )
-    (OUT / f"qr-{scene}.svg").write_text(
+    (dest or OUT / f"qr-{scene}.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" '
         f'shape-rendering="crispEdges"><rect width="{size}" height="{size}" fill="#fff"/>'
         f'<path d="{marks}" fill="#141b17"/></svg>\n',
@@ -35,6 +35,7 @@ def write_qr(scene, suffix):
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    write_qr("indulas", "")
+    write_qr("vision", "", OUT.parent / "qr-vision.svg")
+    write_qr("indulas", "/indulas")
     for task in TASKS:
         write_qr(task, f"/{task}")

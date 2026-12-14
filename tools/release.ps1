@@ -257,6 +257,7 @@ try {
     try {
         Invoke-Check 'node' $check
         Invoke-Check 'node' @('test.cjs', '--browser')
+        Invoke-Check 'node' @('tests/vision.cjs')
         Invoke-Check 'node' @('tests/classroom.cjs')
         Invoke-Check 'node' @('tests/guide.cjs')
         Invoke-Check 'node' @('tests/gestures.cjs')
@@ -267,6 +268,7 @@ try {
         $env:TEACHAI_TEST_URL = ([Uri]::new($kit + [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
         $env:TEACHAI_PILOT_SHOTS = $null
         Invoke-Check 'node' @('tests/guide.cjs')
+        Invoke-Check 'node' @('tests/vision.cjs')
         Invoke-Check 'node' @('tests/rehearsal.cjs')
         $env:TEACHAI_TEST_URL = $null
     } finally { Pop-Location }
@@ -311,7 +313,7 @@ try {
             tag_name = $tag
             target_commitish = $releaseCommit
             name = "TeachAI és LearnAI $tag"
-            body = "$Message`n`n[Tanóra]($($pages.html_url)TeachAI/#ora/indulas) · [Diákbelépés]($($pages.html_url)d/) · [Képeskönyv]($($pages.html_url)LearnAI/) · [Óravezető]($($pages.html_url)docs/oravezeto.pdf)`n`nAz offline ZIP kicsomagolása után nyisd meg a START.html fájlt."
+            body = "$Message`n`n[Tanóra]($($pages.html_url)TeachAI/#ora/kep) · [Diákbelépés]($($pages.html_url)d/) · [Képeskönyv]($($pages.html_url)LearnAI/) · [Óravezető]($($pages.html_url)docs/tananyag/oravezeto.pdf)`n`nAz offline ZIP kicsomagolása után nyisd meg a START.html fájlt."
         }
     }
     Publish-OfflineKit $release

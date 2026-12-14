@@ -2,6 +2,10 @@
 
 A tanteremben elegendő egy böngésző és a kicsomagolt kiadás. A fejlesztői lépésekhez a parancsokat a tároló gyökeréből futtasd. A példák PowerShell 7-ben használhatók. A csomagverziókat a [zárolt függőséglista](../package-lock.json) rögzíti.
 
+## Kézírásóra · v1.16.0
+
+A `tests/vision.cjs` mind a kilenc feladatot ellenőrzi 390 és 320 képpontos diáknézetben és 1366 képpontos tanári nézetben. A QR-kódot a ténylegesen kirajzolt képről olvassa. Az időmérőt gyorsított böngészőórával vizsgálja. A `node tools/vision-guide.cjs` a perctervből egyoldalas PDF-et készít. A `tests/rehearsal.cjs`, a korábbi időjegyzőkönyv és a kézi számláló a gyümölcsválogatóhoz tartozik. A kézírásórán a diákok megoldási idejét külön kell mérni.
+
 ## Helyi teszt
 
 ```powershell
@@ -11,6 +15,7 @@ npm ci
 $env:CHANNEL = 'chrome'
 $env:TEACHAI_PILOT_SHOTS = '.work/pilot-shots'
 node test.cjs --browser
+node tests/vision.cjs
 node tests/classroom.cjs
 node tests/gestures.cjs
 node tests/gestures.cjs --cpu
@@ -61,7 +66,7 @@ python tools/pilot_pack.py --shots .work/pilot-shots --out .work/ora.zip
 Get-FileHash -LiteralPath .work/ora.zip -Algorithm SHA256
 ```
 
-A csomag a `site` és az `offline` listán szereplő fájlokat, a `START.html` indítót és 16 rögzített nevű képet tartalmaz. Az előállító újraolvassa és összehasonlítja az összes bejegyzést. A QR-ek az internetes példányra mutatnak. Teljes hálózatkimaradáskor a helyi tanári változat és a képek használhatók.
+A csomag a `site` és az `offline` listán szereplő fájlokat, a `START.html` indítót és 25 rögzített nevű képet tartalmaz. Az előállító újraolvassa és összehasonlítja az összes bejegyzést. A QR-ek az internetes példányra mutatnak. Teljes hálózatkimaradáskor a helyi tanári változat és a képek használhatók.
 
 ## Verziózott publikálás
 
@@ -88,6 +93,7 @@ $env:TEACHAI_RECEIPT = $null
 $env:TEACHAI_TEST_URL = 'https://asditus.github.io/AI_oktatas/'
 node tests/site.cjs --live
 node test.cjs --browser
+node tests/vision.cjs
 node tests/gestures.cjs
 node tests/guide.cjs
 $env:TEACHAI_TEST_URL = $null

@@ -43,6 +43,7 @@ function validateSite(){
   }
   assert.equal(scenes.map(s=>s.task||'').join(''),'ABCZ');
   assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length);
+  const vision=new Set('kep agy sejt suly el halok tanitas iras qwen'.split(' '));
   const routes=new Set(scenes.map(s=>s.id));
   const contact=new Set(scenes.filter(s=>s.task).map(s=>s.id));
   function link(from,href){
@@ -53,7 +54,7 @@ function validateSite(){
     if(!manifest.development.includes(from))assert(!manifest.development.includes(target),'Offline reference '+target);
     if(hash&&target==='TeachAI/index.html'){
       const [role,id]=hash.split('/');
-      assert(role==='ora'?routes.has(id):role==='diak'&&(!id||contact.has(id)),'Unknown route '+href);
+      assert(role==='ora'?routes.has(id)||vision.has(id):role==='diak'&&(!id||vision.has(id)||contact.has(id)),'Unknown route '+href);
     }
   }
   for(const name of allowed){
@@ -86,6 +87,10 @@ function validateSite(){
   for(const id of ['indulas',...contact])assert(manifest.site.includes('assets/pilot/qr-'+id+'.svg'));
   assert.equal(manifest.site.filter(s=>s.startsWith('assets/pilot/')).length,5);
   assert.equal(new URL('../d/',publicUrl).href,joinUrl);
+  const guide=bytes('docs/tananyag/oravezeto.pdf').toString('latin1');
+  assert.equal(guide.match(/\/Type\s*\/Page\b/g)?.length,1);
+  assert(!guide.includes('file:///'));
+  for(const id of vision)assert(guide.includes('#ora/'+id),'Missing teacher link '+id);
   const pdf=bytes('docs/oravezeto.pdf').toString('latin1');
   assert.equal(pdf.match(/\/Type\s*\/Page\b/g)?.length,1);
   assert(!pdf.includes('file:///'));

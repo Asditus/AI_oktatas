@@ -63,7 +63,7 @@ async function pupils(browser){
     await first.press(link);
     await first.wait(id);
   }
-  await p.goto(new URL(local?'d/index.html':'d/',base).href);
+  await p.goto(new URL('TeachAI/pilot.html#diak',base).href);
   await first.wait('indulas');
   await first.press(p.locator('#chapters'));
   assert.equal(await p.locator('dialog nav a').count(),5);

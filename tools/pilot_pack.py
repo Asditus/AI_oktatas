@@ -11,6 +11,15 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 MANIFEST = json.loads((ROOT / "tools/release.json").read_text(encoding="utf-8"))
 SHOTS = {
+    "vision-kep": "Képpontok",
+    "vision-agy": "Az agy kapcsolatai",
+    "vision-sejt": "Akciós potenciál",
+    "vision-suly": "A zaj kiszűrése",
+    "vision-el": "Élkeresés",
+    "vision-halok": "Két érzékelő együtt",
+    "vision-tanitas": "A hiba csökkentése",
+    "vision-iras": "A kettes felismerése",
+    "vision-qwen": "A Qwen 24 blokkja",
     "indulas": "Indulás és csatlakozás",
     "robot": "Két érzékelő a gyártósoron",
     "reflex": "A reflexív",
@@ -49,13 +58,13 @@ nav a:first-child{{background:#15523c;color:white}}a:focus-visible{{outline:3px 
 figure{{margin:0 0 1.4rem;flex:1 1 27rem}}img{{width:100%;border-radius:8px}}
 </style>
 <b>TeachAI · {VERSION} · Helyi példány</b>
-<h1>Hogyan tanítunk meg egy gépet dönteni?</h1>
+<h1>Hogyan olvas a gép?</h1>
 <p>Az órához a teljes kicsomagolt mappát tartsd együtt. A tanári nézet internet nélkül is működik.
-A QR-kódok a nyilvános oldalra vezetnek. Hálózat nélkül kísérletezzetek közösen a kivetítőn.</p>
-<nav><a href="TeachAI/index.html#ora/indulas">Tanóra indítása</a><a href="docs/oravezeto.html">Tanári segédlet</a>
-<a href="docs/oravezeto.pdf">Nyomtatható PDF</a><a href="TeachAI/index.html#diak">Diákfeladatok</a>
-<a href="LearnAI/index.html">LearnAI képeskönyv</a></nav>
-<h2>Tartalék képek</h2><p>Kattints a kívánt képre. Nagyítva is megnyitható, ha az élő modell nem működik.</p>
+A QR-kódok a nyilvános oldalra vezetnek. Hálózat nélkül a helyi diákoldalt használjátok a kicsomagolt mappából.</p>
+<nav><a href="TeachAI/index.html#ora/kep">Tanóra indítása</a><a href="docs/tananyag/oramenet.md">Óramenet</a>
+<a href="docs/tananyag/oravezeto.pdf">Nyomtatható PDF</a><a href="TeachAI/index.html#diak">Diákfeladatok</a>
+<a href="LearnAI/index.html">LearnAI képeskönyv</a><a href="TeachAI/pilot.html#ora/indulas">Korábbi gyümölcsválogató</a></nav>
+<h2>Tartalék képek</h2><p>Az első kilenc kép a kézírásórához, a többi a gyümölcsválogatóhoz tartozik. Kattints a kívánt képre. Nagyítva is megnyitható, ha az élő modell nem működik.</p>
 <main>{images}</main>
 <a href="docs/sources.md">Források és licencek</a></html>
 """.encode("utf-8")

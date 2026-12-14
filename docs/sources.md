@@ -23,3 +23,7 @@ A projekt saját kódjának feltételei a [MIT-licencben](../LICENSE) olvasható
 A Three.js r187 könyvtár és a RoundedBoxGeometry kiválasztott részeit a `tools/build-three.cjs` csomagolja a statikus oldalba. A [Three.js MIT-licence](../shared/vendor/THREE-LICENSE.txt) a csomag része. A [Raycaster](https://threejs.org/docs/pages/Raycaster.html) a kattintás helyén a térbeli objektumot keresi. A saját szoftveres rajzoló ugyanazt a geometriát és feladatállapotot kapja. Az eredeti agy, idegsejt és digitális neuron saját megjelenítője megmaradt.
 
 A QR-kódokat a Python `qrcode` 8.2 könyvtárral generáljuk, az eredményt böngészőben raszterizálva jsQR-rel olvassuk vissza. A fejlesztői függőségeket a `package-lock.json` rögzíti. A tanórai alkalmazásokhoz ezek telepítése nem szükséges.
+
+## TeachAI · Hogyan olvas a gép?
+
+A számjegyminták forrása E. Alpaydin és C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49), UCI Machine Learning Repository. [CC BY 4.0 licenc](https://creativecommons.org/licenses/by/4.0/). A mezők intenzitását átskáláztuk, a tesztképekből válogatást közlünk, a feladatokban egyes mezők módosíthatók. A licenc a mintákra is vonatkozik. A 64–24–10 háló helyben tanított modell. A felosztás, a mért eredmények és a korlátok az [óramenetben](tananyag/oramenet.md) olvashatók. A nyelvi modell ábrája a [Qwen2.5-0.5B-Instruct konfigurációján](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json) alapul.

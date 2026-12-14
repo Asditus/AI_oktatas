@@ -1,0 +1,102 @@
+:root{--margin:clamp(16px,3vw,54px);--header:64px}
+body{background:var(--paper)}
+.bar nav,.cam,#actions,#actions>div,.end{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bar nav{flex-wrap:nowrap}
+.bar button,.cam button,#actions button,.end button{padding:.49rem .72rem;border-radius:9px}
+.bar button{background:transparent;min-width:42px}
+button:disabled{opacity:.45;cursor:default}
+#menu{gap:12px}
+#progress{height:3px;background:#27977a;transition:width .25s}
+#lab{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(365px,1fr);gap:clamp(24px,4vw,82px);max-width:1550px;margin:auto;padding:28px var(--margin) 50px;align-items:start}
+#studio{--neuron-rail:0px;position:sticky;top:calc(var(--header) + 22px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:clamp(470px,calc(100svh - 126px),900px);border-radius:24px;overflow:hidden;color:#e3faf0;background:radial-gradient(ellipse at 42% 42%,#234a49,#102f31 62%,#092023);box-shadow:0 12px 30px #172f2620}
+#caption,#meterline{padding:14px 20px;font-weight:600;position:relative;font-size:.86rem}
+#studio #caption{position:relative;inset:auto;display:block;text-align:left;font-family:inherit;text-transform:uppercase;letter-spacing:.13em;color:#a8e1cd;font-size:.74rem}
+#meterline{font-variant-numeric:tabular-nums;text-align:center;border-top:1px solid #85bda342}
+#stage{position:relative;min-width:0;overflow:hidden}
+.view{display:block;width:100%;height:calc(100% - 48px);cursor:grab;touch-action:none}
+.cam{position:absolute;inset:auto 0 5px;justify-content:center}
+.cam button{min-width:44px;background:#204545;color:#e3faf0;border-color:#487073;font-size:.85rem}
+.cam button:hover{background:#35605d}
+#lab article{min-width:0;padding:clamp(4px,2vh,36px) 0}
+.meta,.end{display:flex;justify-content:space-between;align-items:center}
+.meta{font-weight:650;color:var(--accent);font-size:.84rem}
+#result{color:var(--muted);font-weight:500}
+#result[data-done=true]{color:var(--accent);font-weight:bold}
+h1{font-size:clamp(2rem,3.8vw,4.2rem);margin:.35em 0;line-height:1.04}
+#intro{color:#344940}
+#task{margin-top:1rem}
+#task strong{font-weight:630;line-height:1.42;display:block}
+#actions{margin-top:.7rem}
+#actions label{display:flex;align-items:center;gap:10px;width:100%;font-size:.92rem}
+#actions input{flex:1;min-width:0;accent-color:var(--accent)}
+#actions button[aria-pressed=true]{background:var(--accent);color:white}
+#actions .pairs{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#actions .pairs button{padding:.25rem}
+#actions .write{width:100%;align-items:center;justify-content:space-around;gap:12px}
+#ink{width:min(51%,204px);aspect-ratio:1;background:white;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+#ranking{flex:1;font-size:.84rem}
+#ranking b{font-size:1.12rem;margin-right:8px}
+#ranking i{display:block;background:var(--accent);height:4px;border-radius:4px}
+#feedback{font-size:.92rem;line-height:1.45;border-left:3px solid #498f78;padding:.65rem .82rem;background:#e4efe8;margin:1rem 0}
+details{border-top:1px solid var(--line);padding:.56rem 0;font-size:.93rem}
+summary{font-weight:600;color:var(--accent);cursor:pointer}
+.end{margin-top:.65rem}
+#panel img{display:block;max-width:100%;width:310px;margin:12px auto}
+#panel h2{margin:.5rem 0 1.1rem}
+#panel button{width:100%;justify-content:flex-start;gap:12px;margin:2px 0}
+#panel span{color:var(--muted);font-size:.82rem}
+#panel a{overflow-wrap:anywhere}
+#opening{position:absolute;inset:0;min-height:0;background:transparent}
+#opening .hero-subject{inset:0 0 58px;pointer-events:auto}
+#opening .hero-bottom{position:absolute;bottom:0;left:0;right:0;margin:0 0 8px}
+#opening .brain-hint{display:none}
+#opening .neuron-panel{max-height:80%;overflow:auto;top:6px}
+#opening .enlarged img{transform:scale(1.45)}
+body:is([data-station=sejt],[data-station=suly],[data-station=qwen]) #studio{background:radial-gradient(ellipse at center,#fbfffc,#dceae6);color:#163d34;border:1px solid #c6dbd3}
+body:is([data-station=sejt],[data-station=suly],[data-station=qwen]) #studio #caption{color:#26574c}
+#studio .neuron-frame{inset:10px 12px 95px}
+#studio .neuron-stage-controls{bottom:0}
+#studio .neuron-status{font-size:.8rem;line-height:1.25}
+#studio .neuron-geometry,#studio .diagram-viewport,#studio #qwen-scene{touch-action:none}
+#biological-neuron .bio-tip{width:38px;height:38px}
+#biological-neuron .bio-tip span{width:22px;height:22px;font-size:.78rem}
+#studio .qwen-model{inset:1rem 0}
+#studio .diagram-toolbar{bottom:6px}
+@media(max-width:900px){
+ #lab{display:block;max-width:690px;padding:12px 14px 28px}
+ #studio{position:relative;top:0;height:clamp(310px,44svh,540px);border-radius:16px}
+ #caption,#meterline{padding:8px 10px;font-size:.76rem}
+ #caption{font-size:.65rem}
+ #lab article{padding:14px 3px 0;line-height:1.42}
+ h1{font-size:clamp(1.8rem,6.5vw,2.4rem)}
+ #task{margin-top:.68rem}
+ #actions button{font-size:.85rem;padding:.45rem .54rem}
+ #studio .neuron-frame{inset:10px 7px 84px}
+ #studio .neuron-status{font-size:.72rem}
+ #studio .diagram-editor{bottom:48px}
+ #studio .diagram-viewport{bottom:94px}
+ #studio .diagram-toolbar button,#studio .neuron-camera button{min-height:38px}
+ #studio .diagram-wire-value{font-size:.62rem;padding:.05rem .1rem}
+ #studio .diagram-number,#studio .diagram-glyph{font-size:.73rem;padding:0}
+ #opening .hero-controls{gap:4px}
+ #opening .hero-controls button{min-height:40px;padding:.35rem;width:auto;min-width:38px}
+ #opening .hero-toggle{font-size:.77rem}
+ #current{display:none}
+}
+@media(max-width:560px){
+ :root{--header:54px}
+ .bar .brand{font-size:0}
+ .brand img{width:30px;margin:0}
+ .bar nav,.bar .tools{gap:3px}
+ .bar button{font-size:.84rem;min-height:40px;min-width:36px;padding:4px 7px}
+ #menu{gap:5px}
+ #lab{padding:8px 9px 24px}
+ #lab article{padding-inline:6px}
+ #studio .neuron-stage-controls{left:10px;width:calc(100% - 20px)}
+ #studio .diagram-editor{gap:4px}
+ [data-station=suly] #studio,[data-station=sejt] #studio{min-height:360px}
+}
+@media(max-width:355px){.bar .brand{display:none}#meterline{font-size:.69rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#studio #digital-neuron[data-hint] :is(.diagram-step,[data-edit-step]){animation:none}
+#studio #digital-neuron[data-hint] [data-edit-step]{border-color:#257460}

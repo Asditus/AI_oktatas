@@ -1,42 +1,34 @@
 # TeachAI és LearnAI
 
-Két magyar nyelvű alkalmazás középiskolásoknak. **TeachAI** a tanár által vezetett, 30 perces foglalkozás. **LearnAI** az önálló, saját tempóban bejárható digitális képeskönyv.
+## TeachAI · Hogyan olvas a gép?
 
-| Ki használja? | Indítás |
+30 perces, telefonon játszható óra a 11–12. évfolyamnak. Ugyanazt a kézzel írt kettest először emberként nézzük meg, végül egy valódi, helyben futó hálóval is felismertetjük.
+
+| Kinek? | Belépés |
 |---|---|
-| Tanár a kivetítőn | [TeachAI · Hogyan tanítunk meg egy gépet dönteni?](https://asditus.github.io/AI_oktatas/TeachAI/#ora/indulas) |
-| Diák telefonon | [Csatlakozás](https://asditus.github.io/AI_oktatas/d/) · [A · Idegsejt](https://asditus.github.io/AI_oktatas/TeachAI/#diak/idegsejt) · [B · Neuron](https://asditus.github.io/AI_oktatas/TeachAI/#diak/neuron) · [C · Válogató](https://asditus.github.io/AI_oktatas/TeachAI/#diak/valogato) · [Z · Kilépő](https://asditus.github.io/AI_oktatas/TeachAI/#diak/zaro) |
-| Óravezető a saját képernyőjén | [Percek és kézi összesítés](https://asditus.github.io/AI_oktatas/docs/oravezeto.html) · [Nyomtatható lap](https://asditus.github.io/AI_oktatas/docs/oravezeto.pdf) · [Kérdések, megoldások és rövidítések](docs/pilot-ora.md) |
-| Önállóan tanuló diák | [LearnAI · Modultérkép](https://asditus.github.io/AI_oktatas/LearnAI/) · [A digitális neuron](https://asditus.github.io/AI_oktatas/LearnAI/#modul/jel-utja) |
+| Tanár | [Tanóra és megoldások](https://asditus.github.io/AI_oktatas/TeachAI/#ora/kep) · [Nyomtatható QR-kód és óravezető](https://asditus.github.io/AI_oktatas/docs/tananyag/oravezeto.pdf) |
+| Diák | [Telefonos belépés](https://asditus.github.io/AI_oktatas/d/) · [Közvetlenül a kísérlethez](https://asditus.github.io/AI_oktatas/TeachAI/#diak) |
+| Felkészülés | [Óramenet, válaszok és a modell korlátai](docs/tananyag/oramenet.md) · [Későbbi feladatok](docs/tananyag/TODO.md) |
+| Önálló tanulás | [LearnAI képeskönyv](https://asditus.github.io/AI_oktatas/LearnAI/) · [A digitális neuron](https://asditus.github.io/AI_oktatas/LearnAI/#modul/jel-utja) |
+| Korábbi óra | [Gyümölcsválogató](https://asditus.github.io/AI_oktatas/TeachAI/pilot.html#ora/indulas) · [A régi óra diákjai](https://asditus.github.io/AI_oktatas/TeachAI/pilot.html#diak) · [Korábbi óravezető](docs/pilot-ora.md) |
 
-**Internet nélküli órához** töltsd le a [v1.15.0 offline csomagot](https://github.com/Asditus/AI_oktatas/releases/download/v1.15.0/TeachAI-1.15.0-offline.zip), csomagold ki, majd nyisd meg a `START.html` fájlt. Az órát a kivetítőn közösen is végig lehet játszani. A ZIP-ben 16 tartalék kép van. A QR-kódok a nyilvános weboldalt nyitják meg, a diákok telefonján ehhez internet kell.
+**Órakezdés.** A diákok a QR-kódról vagy a rövid címről belépnek. A tanári nézetben indítsd a 30 perces időmérőt. Mindkét nézetben ugyanaz a kilenc feladat látszik, a tanár kérdéseket és megoldásokat is kap. A számlálóval bármelyik állomáshoz ugorhatsz. A diákok a saját telefonjukon dolgoznak, vetítés nélkül. Kérj kézjelet, és szóban jelezd a közös váltást. Az oldalak nem szinkronizálódnak. A rajz és az állomások állapota újratöltésig a böngészőben marad.
 
-## Gyorsindítás a 2026. december 15-i órához
+**Internet nélkül.** A [v1.16.0 offline csomagot](https://github.com/Asditus/AI_oktatas/releases/download/v1.16.0/TeachAI-1.16.0-offline.zip) csomagold ki, majd nyisd meg a `START.html` fájlt. A csomagban mindkét óra és 25 tartalék kép van. A QR-kód a nyilvános oldalra vezet. Hálózat nélkül minden használt eszközön előre ki kell próbálni a helyi példányt.
 
-1. A kivetítőn nyisd meg a [tanári kezdőképernyőt](https://asditus.github.io/AI_oktatas/TeachAI/#ora/indulas). A **30:00** gomb indítja és szünetelteti az órát. A számláló lejártakor is te döntesz a továbblépésről.
-2. Nagyítsd ki a **QR**-kódot. A rövid diákcím [asditus.github.io/AI_oktatas/d/](https://asditus.github.io/AI_oktatas/d/). Egy telefon elég két diáknak. A később érkezők rögtön az aktuális feladatot választhatják.
-3. Az **Állomások** menüből bármelyik kísérlethez ugorhatsz. A tanári és a diákoldal egymástól függetlenül halad. Mondd be az A, B, C vagy Z jelet, vagy mutasd meg az adott feladat QR-kódját.
+## Percterv
 
-## TeachAI · kilenc állomás 30 percben
-
-| Perc | Közvetlenül megnyitható tanári állomás | Mit próbáljatok ki? |
+| Perc | Állomás | Mit kérdezz és mit figyelj? |
 |---|---|---|
-| 00–02 | [Indulás](https://asditus.github.io/AI_oktatas/TeachAI/#ora/indulas) | Forgasd el az agyat, válassz egy pontot a hálóban. |
-| 02–04 | [A két érzékelő](https://asditus.github.io/AI_oktatas/TeachAI/#ora/robot) | Indíts két azonos méretű gyümölcsöt, majd kapcsold be a színérzékelőt. |
-| 04–07 | [Reflexív](https://asditus.github.io/AI_oktatas/TeachAI/#ora/reflex) | Ingereld a modell ujját, majd szakítsd meg külön a két jelutat. |
-| 07–11 | [A · Idegsejt](https://asditus.github.io/AI_oktatas/TeachAI/#ora/idegsejt) | Indítsd újra a tüzelést úgy, hogy a gátlás aktív maradjon. |
-| 11–16 | [B · Digitális neuron](https://asditus.github.io/AI_oktatas/TeachAI/#ora/neuron) | Következtess egy súlyra két mérésből. |
-| 16–22 | [C · Gyümölcsválogató](https://asditus.github.io/AI_oktatas/TeachAI/#ora/valogato) | Keress két hibátlan szabályt, majd ütköztesd őket egy új almán. |
-| 22–25 | [Tanítás](https://asditus.github.io/AI_oktatas/TeachAI/#ora/tanulas) | Figyeld meg, mikor ront egy hibajavítás más döntéseken. |
-| 25–27 | [Hálózat](https://asditus.github.io/AI_oktatas/TeachAI/#ora/halozat) | Kapcsolj össze két kaput az XOR megoldásához. |
-| 27–29 | [Z · Zárópróba](https://asditus.github.io/AI_oktatas/TeachAI/#ora/zaro) | Ellenőrizz három állítást a mérőpadon. |
-| 29–30 | Összegzés és tartalék | Ha érzékelőcsere után máshogy dönt a gép, tanult is? |
-
-A gép két azonos méretű gyümölcsöt kap, mégis különböző rekeszbe kell küldenie őket. Milyen jel hiányzik? Hogyan döntjük el, mennyit számítson? A diákok először maguk állítják be a gépet, utána ugyanazokon a példákon figyelik meg az automatikus tanítást. Két hibátlan szabály egy új almán eltérő döntést hozhat.
-
-**Időkeret.** A három telefonos kísérletre és a zárópróbára összesen 17 perc jut. A 30 perces technikai próba végigment két külön böngészőnézettel. A párok tényleges megoldási idejét és az indoklások minőségét az órán kell mérni.
-
-A tanár a fejlécben elindíthatja és megállíthatja az órát. A görgetés, az állomásválasztó és a nyilak szabadon léptetnek. A modell forgatható, a részei közvetlenül kezelhetők. A diákok újratöltés után is folytathatják a feladatukat, ha a böngésző engedi a munkamenet tárolását. A szerepek és az eszközök egymástól függetlenek. A tanár kézfeltartással mérheti fel az elkészült párok arányát. Nincs központi eredményküldés.
+| 00–03 | [Képpontok](https://asditus.github.io/AI_oktatas/TeachAI/#ora/kep) | Mit olvasol ki belőle? A hiányzó vonást 255-ről 0-ra sötétítik. A magasság a fényesség. A gép tippjét még ne áruld el. |
+| 03–05 | [Agy](https://asditus.github.io/AI_oktatas/TeachAI/#ora/agy) | Te mivel ismerted fel? Háló bekapcsolása, nagyítás. A pontok szemléltetnek, a kapcsolatok nem mért adatok. |
+| 05–08 | [Idegsejt](https://asditus.github.io/AI_oktatas/TeachAI/#ora/sejt) | Elég egy inger? Egyszer, majd gyorsan többször érintsék a C dendritvéget. A hatások összeadódnak, küszöbátlépés után jel fut az axonon. |
+| 08–12 | [Súlyok](https://asditus.github.io/AI_oktatas/TeachAI/#ora/suly) | Melyik érzékelő ingadozik? Csak C súlyát emeljék −1-ről 0-ra. A többi négy jel együtt 6. A digitális neuron értéket ad tovább. |
+| 12–15 | [Élkeresés](https://asditus.github.io/AI_oktatas/TeachAI/#ora/el) | A bal oldalt kivonjuk a jobból. A 6. sor 4. párján 0-ról 175-re nő a fényesség. Miért marad sötét a fordított él? |
+| 15–19 | [Háló](https://asditus.github.io/AI_oktatas/TeachAI/#ora/halok) | B a fordított különbség. ReLU ki, majd be. A két különbség kioltja egymást, de a negatív válaszok levágása után mindkét él látszik. |
+| 19–24 | [Tanítás](https://asditus.github.io/AI_oktatas/TeachAI/#ora/tanitas) | Kézzel csökkentsék a hibát. Iránypróba B, majd közepes lépés. Miért lehet rossz a nagy lépés? A gradiens az emelkedést mutatja, ezért ellenkező irányba lépünk. |
+| 24–28 | [Felismerés](https://asditus.github.io/AI_oktatas/TeachAI/#ora/iras) | Saját szám, majd Téves kettes. A 2. sor 3. mezőjét besötétítve 1-ről 2-re vált a tipp. A bemenet változott, a súlyok maradtak. |
+| 28–30 | [Kitekintés](https://asditus.github.io/AI_oktatas/TeachAI/#ora/qwen) | Két nagyítás és egy blokk kiválasztása. A Qwen következő tokent pontoz. A paraméterek száma nem a neuronok száma. Zárásként különítsék el a tanítást és a kép javítását. |
 
 ## LearnAI · nyolc modul négy szinten
 
@@ -66,7 +58,7 @@ A 12 perces **A digitális neuron** modul hat állomáson mutatja be a jel útj�
 
 | Hely | Tartalom |
 |---|---|
-| `TeachAI/` | Óramenet és szöveg a `content.js` fájlban. A `pilot-model.js` számol, a `session.js` kezeli a kísérleteket, a `cards.js` és a `stage.js` ugyanazt az állapotot mutatja. A `3d/` mappában vannak a térbeli műszerek és a szoftveres megjelenítő. |
+| `TeachAI/` | A kézírásórát a `vision.js` vezérli, a `vision-stage.js` rajzol, a `vision-model.js` a `digits.js` súlyaival számol. A korábbi óra a `pilot.html` és `content.js` fájlokat használja. A `pilot-model.js` számol, a `session.js` kezeli a kísérleteket, a `cards.js` és a `stage.js` ugyanazt az állapotot mutatja. A `3d/` mappában vannak a térbeli műszerek és a szoftveres megjelenítő. |
 | `LearnAI/` | A nyolc modul, a térkép, az értékelés, a Qwen-minták és a saját haladás kezelése. A korábbi `TeachAI.modules.1` mentés megmarad. |
 | `shared/` | Közös matematikai modell, stílus, `brain/` és `neuron/` megjelenítők, valamint a helyben futó Three.js. |
 | `index.html`, `lesson.html`, `d/` | A korábbi képeskönyv- és óralinkek átirányítása, illetve a rövid diákcím. |
@@ -77,6 +69,9 @@ A két alkalmazás szerver nélkül is elindítható a saját `index.html` fájl
 ```powershell
 node test.cjs
 node tests/site.cjs
+# Playwright és Chrome telepítése után
+$env:CHANNEL = "chrome"
+node tests/vision.cjs
 ```
 
 [Tervezési döntések és nyitott feladatok](docs/pilot-audit.md) · [UX és elfogadási szabályok](docs/ux.md) · [Tesztek és kiadás](docs/kiadas.md) · [Források és modellhatárok](docs/sources.md) · [Eredeti képeskönyvterv](docs/TERV.md) · [MIT-licenc](LICENSE)
