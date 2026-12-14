@@ -1,5 +1,12 @@
 # Kiadások és döntések
 
+## v2.0.0 · A tollvonástól a felismerésig
+
+- A nyitó kettes, a mozgó szűrő és a beköthető háló közös képet használ. A 12 × 12 mezőn látható világosodás és sötétedés miatt érthetőbb a két ellentétes súlypár.
+- A tanóra önálló nagyítós agymodellt kapott. Megmaradt a dendrit ingerlése és a saját rajz helyi felismerése. A digitális neuron stabilitását három zajpróba méri.
+- A hibafelületen a kézi próba után azonos rajtról lehet lépésméretet választani. A Qwen két rögzített számsora megmutatja, hogyan számít az előzmény.
+- A telefonos nyíl a megoldás után nyílik meg, az állomáslista szabadon használható. A tanári óravezető és a [percterv](tananyag/oramenet.md) ugyanazokat a feladatokat követi.
+
 ## v1.17.0 · Két alkalmazás, egy tanóra
 
 - A [főcím](https://asditus.github.io/AI_oktatas/) a tanári órát, a [rövid diákcím](https://asditus.github.io/AI_oktatas/d/) a telefonos feladatokat nyitja. A [LearnAI](https://asditus.github.io/AI_oktatas/LearnAI/) önálló maradt. A korábbi képeskönyv mélyhivatkozásai tovább működnek.

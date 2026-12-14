@@ -9,13 +9,13 @@ const ids='kep agy sejt suly el halok tanitas iras qwen'.split(' ');
 const times=[0,3,5,8,12,15,19,24,28,30];
 const pageUrl=new URL('TeachAI/index.html',base).href;
 function models(){
- assert.equal(M.grey[M.hole],0);assert.deepEqual(M.scores,[0,0,0,175,80,0,0]);
+ assert.equal(M.grey[M.hole],0);assert.deepEqual(M.scores,[0,0,0,0,0,0,98,151,6,0,0]);
  const s=M.initial();
- assert.equal(M.noisy([1,1,0,1,1]),false);
+ assert.equal(M.stable([1,1,0,1,1]),true);
  s.partner='B';
- for(let j=0;j<64;j++){
+ for(let j=0;j<M.grey.length;j++){
    s.relu=false;assert.equal(M.map(j,s),0);
-   s.relu=true;assert.equal(M.map(j,s),j%8===7?0:Math.abs(M.grey[j+1]-M.grey[j]));
+   s.relu=true;assert.equal(M.map(j,s),j%12===11?0:Math.abs(M.grey[j+1]-M.grey[j]));
  }
  for(const rate of [0,1,2]){
    const t=M.initial();t.rate=rate;M.learn(t);
@@ -23,7 +23,7 @@ function models(){
  }
  assert.equal(D.correct,1706);assert.equal(D.total,1797);
  for(const sample of D.samples)assert.equal(M.infer(sample.x).ranked[0][0],sample.guess);
- assert.equal(M.infer(s.image).ranked[0][0],1);
+ s.image=M.sample.x.slice();assert.equal(M.infer(s.image).ranked[0][0],1);
  s.image[M.repair]=1;assert.equal(M.infer(s.image).ranked[0][0],2);
  assert.equal([...D.a,...D.b].flat().length,1810);
 }
@@ -67,42 +67,39 @@ async function walkthrough(browser,width,teacher){
        assert.match(await at('#clock').innerText(),/^(28:59|29:00)$/);
        await press('#clock');
      }
-     await action('light',1);await unsolved();
-     if(teacher){
-       await action('flat');
-       const r=await at('.view').boundingBox(),u=Math.min(r.width/10.8,r.height/10.6);
-       const x=r.x+r.width/2-u/2,y=r.y+r.height/2+u*1.5;
-       await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+90,{steps:10});await p.mouse.up();
-     }else await action('light',0);
+     await press('[data-pick="grid"]');await action('sample',M.grey.indexOf(98));await action('copy');await unsolved();
+     await action('sample',M.grey.indexOf(0));await press('[data-pick="copy"]');
    }
-   if(id==='agy'){await press('.hero-toggle');await action('focus');}
+   if(id==='agy'){
+     await press('[data-pick="focus"][aria-label^="Nagyítás"]');await unsolved();
+     await press('[data-pick="focus"][aria-label^="A kiemelt"]');
+   }
    if(id==='sejt'){
      const tip='[data-contact="2"]';await press(tip);await unsolved();
      for(let j=0;j<6;j++)await press(tip);
    }
    if(id==='suly'){
+     await action('sensor',0);await unsolved();await action('sensor',2);await action('trial');await unsolved();
      if(await at('.diagram-editor').isVisible()){
        await at('.diagram-editor select').selectOption('unitWeights-2');await press('[data-edit-step="1"]');
      }else await press('[data-step=unitWeights][data-index="2"][data-delta="1"]');
-     assert.match(await at('#meterline').innerText(),/Ki\s+6/);
+     await unsolved();await action('trial');assert.match(await at('#meterline').innerText(),/Kimenet 6/);
    }
    if(id==='el'){
-     await action('check');await unsolved();await action('column',3);await action('check');
-     assert.match(await at('#meterline').innerText(),/175/);
-     if(teacher)await p.waitForTimeout(1600);
+     await action('check');await unsolved();
+     for(let j=0;j<7;j++)await action('shift',1);
+     await action('check');assert.match(await at('#meterline').innerText(),/151/);
+     if(teacher)await p.waitForTimeout(1500);
    }
    if(id==='halok'){
-     await action('plug','C');await unsolved();
-     if(!teacher){
-       await at('.view').evaluate(el=>el.scrollIntoView({block:'center'}));const r=await at('.view').boundingBox();await p.touchscreen.tap(r.x+r.width*.29,r.y+r.height-38);
-     }else await action('plug','B');
-     await action('relu');await unsolved();assert.match(await at('#meterline').innerText(),/0 pozitív/);
-     await action('relu');
+     await action('plug','A');await unsolved();await press('[data-pick="plug:B"]');
+     await action('relu');await unsolved();assert.match(await at('#meterline').innerText(),/Összeg 0/);
+     await action('relu');await unsolved();await action('test',1);
    }
    if(id==='tanitas'){
      await action('lower');await action('choose');await action('direction',2);await unsolved();await action('direction',1);
      await action('rate',2);await action('learn');await unsolved();await action('again');
-     await action('rate',1);await action('learn');
+     await action('rate',1);await action('run');
    }
    if(id==='iras'){
      assert(await at('[data-do=example]').isDisabled());
@@ -112,9 +109,10 @@ async function walkthrough(browser,width,teacher){
      assert.match(await at('#meterline').innerText(),/Saját rajz/);
      await action('example');assert.match(await at('#meterline').innerText(),/tipp 1/);
      await action('repair');assert.match(await at('#meterline').innerText(),/tipp 2/);
-     await action('answer','A');await unsolved();await action('answer','B');
+     await action('answer','weights');await unsolved();await action('answer','input');
    }
-   if(id==='qwen'){await action('zoom');await action('zoom');await action('block',24);}
+   if(id==='qwen'){await action('predict',5);await action('sequence');await action('predict',3);
+     await action('answer','weights');await unsolved();await action('answer','context');}
    if(process.env.TEACHAI_TRACE)console.log(width,id,await at('#meterline').innerText());
    await solved();
    assert.deepEqual(errors,[]);

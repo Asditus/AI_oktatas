@@ -57,7 +57,7 @@ function validateSite(){
   for(const name of ['LearnAI','TeachAI']){
     const html=read(name+'/index.html');
     assert(html.includes('<footer>'+name+' &nbsp; / &nbsp; '+version+' '),'Version mismatch '+name);
-    for(const src of ['brain/brain-view','neuron/neuron-scenes','neuron/neuron-diagram','neuron/neuron-story','model']){
+    for(const src of ['brain/brain-render','neuron/neuron-scenes','neuron/neuron-diagram','model',...(name==='LearnAI'?['brain/brain-view','neuron/neuron-story']:['vendor/three.min'])]){
       assert(html.includes('../shared/'+src+'.js?v='+version),name+' must share '+src);
     }
   }

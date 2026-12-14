@@ -58,7 +58,7 @@ const ModelViewport=(()=>{
       spec.tick?.(state()[id],0,0,true,true);
       const home={yaw:spec.yaw??-.55,pitch:spec.pitch??.45,zoom:1};
       const entry={id,variant,orbit,model,spec,home,view:{...home},labels,labelRoot};
-      // Freeze the fit envelope at rest. Moving fruit and muscle contraction
+      // Freeze the fit envelope at rest. Moving parts
       // must not cause the camera to "breathe". Include explicit end stops.
       model.updateWorldMatrix(true,true);
       const box=new T.Box3(),corner=new T.Vector3(),points=[];
@@ -181,19 +181,21 @@ const ModelViewport=(()=>{
       else if(key==='top')move(0,1.56,1);
       else move(yaw,pitch,zoom*Number(key));
     }
-    function pick(e){
+    function pick(e,surfaceOnly=false){
       if(!main)return;
-      if(e.target.dataset.pick)return e.target.dataset.pick;
+      if(!surfaceOnly&&e.target.dataset.pick)return e.target.dataset.pick;
       const b=canvas.getBoundingClientRect();
       pointer.set((e.clientX-b.left)/w*2-1,1-(e.clientY-b.top)/h*2);
       ray.setFromCamera(pointer,camera);
-      for(const {object} of ray.intersectObject(main.model,true)){
+      for(const {object,point} of ray.intersectObject(main.model,true)){
         let id,visible=true;
         for(let o=object;o&&o!==main.orbit;o=o.parent){
           if(!o.visible){visible=false;break;}
           if(!id&&o.userData.pick)id=o.userData.pick;
         }
-        if(visible&&id)return id;
+        if(surfaceOnly){
+          if(visible&&id==='surface')return main.model.worldToLocal(point);
+        }else if(visible&&id)return id;
       }
     }
     function invoke(key,delta){
@@ -220,6 +222,11 @@ const ModelViewport=(()=>{
       if(e.pointerId!==drag.id)return;
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(!NeuronProjection.isModelDrag(drag,e,6))return;
+      if(main.spec.place&&['ball','surface'].includes(drag.key)){
+        const point=pick(e,true);
+        if(point)main.spec.place(point);
+        return;
+      }
       const steps=main.spec.drag?.(drag.key,dx,dy,main.view,main.fit.k*main.view.zoom);
       if(Number.isFinite(steps)){
         if(steps!==drag.steps){invoke(drag.key,steps-drag.steps);drag.steps=steps;}
@@ -227,7 +234,10 @@ const ModelViewport=(()=>{
     });
     root.addEventListener('pointerup',e=>{
       if(drag?.id!==e.pointerId)return;
-      if(!drag.moved&&drag.key)invoke(drag.key);
+      if(!drag.moved&&drag.key==='surface'&&main?.spec.place){
+        const point=pick(e,true);
+        if(point)main.spec.place(point);
+      }else if(!drag.moved&&drag.key)invoke(drag.key);
       drag=null;
     });
     for(const event of ['pointercancel','lostpointercapture'])root.addEventListener(event,e=>{
