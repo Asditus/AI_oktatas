@@ -219,7 +219,7 @@ const VisionStage=(()=>{
       }
       if(!pointer)return;
       const p=pointer,dx=at[0]-p.x,dy=at[1]-p.y;
-      if(Math.hypot(dx,dy)<4&&!p.moved)return;
+      if(!NeuronProjection.isModelDrag(p,e,4))return;
       p.moved=true;p.at=at;
       if(p.key==='height'&&p.n===M.hole){act('level',clamp(Math.round(p.level-dy*3),0,255));}
       else if(p.key==='image'&&i===4){const cell=closest(at,'image');if(cell)act('column',Math.min(6,cell.n%8));}

@@ -1,7 +1,6 @@
 const assert=require('node:assert/strict');
 const lab=require('../shared/model.js');
 const CourseModule=require('../LearnAI/modules.js');
-const pilot=require('./pilot-test.cjs');
 const fs=require('node:fs');
 const anatomy=require('node:vm').runInNewContext(['neuron-morphology.js','neuron-anatomy.js']
  .map(file=>fs.readFileSync(require('node:path').join(__dirname,'../shared/neuron',file),'utf8')).join('\n')+'\nNeuronAnatomy');
@@ -58,9 +57,8 @@ first.state(records).state.q.pick={ok:true};
 assert(first.canFinish(first.state(records).state));
 first.state(records).completed=true;
 assert(second.isOpen([first,second,extra],records));
-pilot.modelChecks();
 console.log('Model checks passed');
-if(process.argv.includes('--browser')) run().then(process.argv.includes('--book-only')?undefined:pilot.browserChecks).catch(e=>{console.error(e);process.exitCode=1});
+if(process.argv.includes('--browser')) run().catch(e=>{console.error(e);process.exitCode=1});
 function canvasInsets(locator){
  return locator.evaluate(source=>{
   const image=document.createElement('canvas');

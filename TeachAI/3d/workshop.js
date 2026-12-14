@@ -122,25 +122,6 @@ const Workshop=(()=>{
     m.rotation.x=-π/2;m.userData.ignoreFit=true;
     return m;
   }
-  function apple(parent,at,inputs,scale=1){
-    const obj=group(parent,at);
-    obj.scale.setScalar(scale*(.78+inputs[0]*.105));
-    const profile=[[0,-.31],[.13,-.39],[.26,-.37],[.36,-.28],[.44,-.13],[.49,.08],
-      [.48,.2],[.44,.28],[.39,.35],[.30,.4],[.23,.41],[.12,.39],[.04,.32],[0,.31]];
-    const geo=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),36);
-    const p=geo.attributes.position;
-    for(let i=0;i<p.count;i++){
-      const a=Math.atan2(p.getX(i),p.getZ(i)),flute=Math.cos(5*a);
-      const f=1+.026*flute;
-      p.setXYZ(i,p.getX(i)*f,p.getY(i)*(1+.035*flute),p.getZ(i)*f);
-    }
-    geo.computeVertexNormals();
-    mesh(obj,geo,[0,0,0],[0x9ebd54,0xd3c155,0xf3a047,0xe76740,0xb53539][inputs[1]]);
-    wire(obj,[[0,.3,0],[.016,.46,.014],[.086,.576,.01]],.026,0x68462c,'rubber',9);
-    const leaf=sphere(obj,[-.09,.515,.02],[.18,.034,.081],0x50854b,'wax',14);
-    leaf.rotation.z=-.42;leaf.rotation.x=.52;
-    return obj;
-  }
   function brain(parent,at,scale){
     const {shell}=BrainRender.geometry();
     const geometry=new T.BufferGeometry();
@@ -172,5 +153,5 @@ const Workshop=(()=>{
   }
   const stations={};
   return {T,V,π,clamp,smooth,mix,colors,material,tint,group,mesh,place,box,sphere,drum,ring,rod,
-    align,wire,lamp,travel,badge,hit,shadow,apple,brain,dial,stations};
+    align,wire,lamp,travel,badge,hit,shadow,brain,dial,stations};
 })();

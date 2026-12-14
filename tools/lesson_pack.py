@@ -20,22 +20,6 @@ SHOTS = {
     "vision-tanitas": "A hiba csökkentése",
     "vision-iras": "A kettes felismerése",
     "vision-qwen": "A Qwen 24 blokkja",
-    "indulas": "Indulás és csatlakozás",
-    "robot": "Két érzékelő a gyártósoron",
-    "reflex": "A reflexív",
-    "reflex-blokkolt": "A mozgatóág megszakítása",
-    "idegsejt": "Öt szinaptikus hatás",
-    "idegsejt-jel": "Gátlással együtt is elérhető a küszöb",
-    "neuron": "Az ötágú neuron",
-    "neuron-kapu": "Két bemenet és egy küszöb",
-    "valogato": "Két téves döntés a hatból",
-    "valogato-ket-szabaly": "Két hibátlan szabály",
-    "valogato-proba-1366": "Új minta a szalagon",
-    "tanulas": "Az első tanítási példa",
-    "tanulas-kesz": "Rögzített paraméterek",
-    "halozat": "Négy pont és egyetlen határ",
-    "halozat-kapuk": "Két küszöbös kapu",
-    "zaro": "Zárópróba",
 }
 
 
@@ -63,8 +47,8 @@ figure{{margin:0 0 1.4rem;flex:1 1 27rem}}img{{width:100%;border-radius:8px}}
 A QR-kódok a nyilvános oldalra vezetnek. Hálózat nélkül a helyi diákoldalt használjátok a kicsomagolt mappából.</p>
 <nav><a href="TeachAI/index.html#ora/kep">Tanóra indítása</a><a href="docs/tananyag/oramenet.md">Óramenet</a>
 <a href="docs/tananyag/oravezeto.pdf">Nyomtatható PDF</a><a href="TeachAI/index.html#diak">Diákfeladatok</a>
-<a href="LearnAI/index.html">LearnAI képeskönyv</a><a href="TeachAI/pilot.html#ora/indulas">Korábbi gyümölcsválogató</a></nav>
-<h2>Tartalék képek</h2><p>Az első kilenc kép a kézírásórához, a többi a gyümölcsválogatóhoz tartozik. Kattints a kívánt képre. Nagyítva is megnyitható, ha az élő modell nem működik.</p>
+<a href="LearnAI/index.html">LearnAI képeskönyv</a></nav>
+<h2>Tartalék képek</h2><p>Kattints a kívánt képre. Nagyítva is megnyitható, ha az élő modell nem működik.</p>
 <main>{images}</main>
 <a href="docs/sources.md">Források és licencek</a></html>
 """.encode("utf-8")
@@ -101,6 +85,6 @@ def build(archive, shots):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / f".work/TeachAI-{VERSION}-offline.zip")
-    parser.add_argument("--shots", type=Path, default=ROOT / ".work/pilot-shots")
+    parser.add_argument("--shots", type=Path, default=ROOT / ".work/lesson-shots")
     args = parser.parse_args()
     build(args.out, args.shots)

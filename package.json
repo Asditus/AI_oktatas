@@ -1,19 +1,16 @@
 {
   "name": "teachai-learnai",
   "private": true,
-  "version": "1.16.0",
+  "version": "1.17.0",
   "scripts": {
     "test": "node test.cjs",
     "test:browser": "node test.cjs --browser",
-    "test:lesson": "node tests/pilot-test.cjs --browser",
-    "test:ux": "node tests/ux.cjs",
+    "test:lesson": "node tests/vision.cjs",
     "test:vision": "node tests/vision.cjs",
     "test:site": "node tests/site.cjs",
     "test:gestures": "node tests/gestures.cjs",
-    "test:learner": "node tests/learner.cjs",
     "test:guide": "node tests/guide.cjs",
-    "rehearse": "node tests/rehearsal.cjs",
-    "guide": "node tests/guide.cjs --print",
+    "guide": "node tools/vision-guide.cjs",
     "build:three": "node tools/build-three.cjs"
   },
   "devDependencies": {

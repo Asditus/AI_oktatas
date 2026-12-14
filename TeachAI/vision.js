@@ -59,9 +59,6 @@ function fresh(){return {...M.initial(),mode:'manual',tick:0,pixel:M.hole};}
 function go(k){location.hash=role+'/'+ids[k];}
 function route(){
  const [r,id]=location.hash.slice(1).split('/');
- if(['indulas','robot','reflex','idegsejt','neuron','valogato','tanulas','halozat','zaro'].includes(id)){
-   location.replace('pilot.html'+location.search+location.hash);return;
- }
  if(modal.open)modal.close();
  role=r==='diak'?'diak':'ora';i=Math.max(0,ids.indexOf(id));
  show();
@@ -91,6 +88,7 @@ function show(reset=false){
  if([0,4,5,6,7].includes(i)){
    stage.innerHTML=`<canvas class="view" tabindex="0" aria-label="${heading} Forgatás húzással, nagyítás két ujjal vagy a plusz és mínusz billentyűvel."></canvas>
    <div class="cam">${i===0||i===4?btn('flat','Felülnézet'):''}${btn('out','−')+btn('in','+')+btn('home','↺')}</div>`;
+   for(const [key,name] of Object.entries({in:'Nagyítás',out:'Kicsinyítés',home:'Alapnézet'}))$('.cam [data-do='+key+']').setAttribute('aria-label',name);
    renderer=VisionStage.mount($('.view'),i,s,act);
  }
  if(i===0)actions.innerHTML=`<label>Fényesség <input id="light" type="range" min="0" max="255" value="${s.level}"></label>`+list('light',['Fekete','Szürke','Fehér']);
@@ -137,9 +135,23 @@ function show(reset=false){
 
 function handwriting(actions){
  actions.innerHTML=`<div class="write"><canvas id="ink" width="224" height="224" aria-label="Rajzolj ide egy számjegyet"></canvas><div id="ranking"></div></div>
- ${btn('clear','Törlés')+btn('example','Téves kettes')+btn('repair','Mező besötétítése')}
+ ${btn('clear','Új rajz')+btn('example','Téves kettes')+btn('repair','Mező besötétítése')}
  <div id="answers">Mit módosítottál? ${btn('answer','A súlyokat','A')+btn('answer','A bemenetet','B')}</div>`;
  const pad=$('#ink'),ctx=pad.getContext('2d');
+ if(!s.tried&&!s.drawing){s.drawing=true;s.image=Array(64).fill(0);}
+ pad.tabIndex=0;
+ let px=3,py=3;
+ pad.onkeydown=e=>{
+   if(!s.drawing){if(e.key==='Enter')act('repair');return;}
+   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;
+   e.preventDefault();
+   px=M.clamp(px+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),0,7);
+   py=M.clamp(py+(e.key==='ArrowDown')-(e.key==='ArrowUp'),0,7);
+   if(e.key===' '||e.key==='Enter'){
+     ctx.fillStyle='#102d29';ctx.fillRect(px*28,py*28,28,28);s.image=M.normalise(pad);s.tried=true;update();
+   }
+   meter.textContent=(py+1)+'. sor · '+(px+1)+'. oszlop · Szóköz a rajzoláshoz';
+ };
  let pen=null;
  function point(e){
    const b=pad.getBoundingClientRect();
@@ -154,8 +166,8 @@ function handwriting(actions){
    if(e.button!==0||pen!==null)return;
    if(!s.drawing){
      const [x,y]=point(e);
-     if(Math.floor(x/28)+8*Math.floor(y/28)===M.repair&&s.tried){act('repair');return;}
-     act('clear');
+     if(Math.floor(x/28)+8*Math.floor(y/28)===M.repair&&s.tried)act('repair');
+     return;
    }
    pen=e.pointerId;pad.setPointerCapture(pen);
    ctx.beginPath();ctx.lineWidth=26;ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle='#102d29';
@@ -178,7 +190,8 @@ function drawImage(){
  $('#ranking').innerHTML=blank?'Rajzolj a négyzetbe!':'Modellpontszám'+top.map(([d,p])=>`<div><b>${d}</b> ${pct(p)}<i style="width:${p*100}%"></i></div>`).join('');
  meter.textContent=blank?'Üres rajz':(s.drawing?'Saját rajz':'Címke 2')+'   ·   Első tipp '+top[0][0];
  $('#answers').hidden=!s.repaired;
- $('[data-do=repair]').disabled=s.drawing||s.repaired;
+ $('[data-do=example]').disabled=!s.tried;
+ $('[data-do=repair]').hidden=s.drawing||s.repaired;
 }
 function act(a,n){
  if(['home','in','out','flat'].includes(a)){renderer.camera(a);return;}
@@ -261,11 +274,11 @@ function update(){
    for(const id of ['manual','choose','auto'])$('#'+id).hidden=s.mode!==id;
    $('[data-do=choose]').disabled=loss>=1;$('[data-do=learn]').disabled=s.step>=12;
    meter.textContent='Súlyok '+s.weights2.map(num).join(' és ')+'   /   Hiba '+num(loss);
-   tip=s.mode==='manual'?loss<1?'Csökkent a hiba! Indítsd az iránypróbát.':'Kezdeti hiba 1. A fehér karika a cél.':s.mode==='choose'?s.direction==='C'?'Kifelé nőne a hiba, 2,25-re.':s.direction==='A'?'Helyben maradva a hiba is marad 1.':'Melyik nyíl vinne lejjebb?':s.step===0?'B csökkenti a hibát. Most válassz lépésméretet, és indíts tanítási lépést!':loss>=1?'Túllőttél. Indulj újra közepes lépéssel!':'A hiba csökkent a rajthoz képest. Hasonlítsd össze más lépésmérettel is!';
+   tip=s.mode==='manual'?loss<1?'Csökkent a hiba! Indítsd az iránypróbát.':'Kezdeti hiba 1. A fehér karika a cél.':s.mode==='choose'?s.direction==='C'?'Kifelé nőne a hiba, 2,25-re.':s.direction==='A'?'Helyben maradva a hiba is marad 1.':'Melyik nyíl vinne lejjebb?':s.step===0?'B csökkenti a hibát. Most válassz lépésméretet, és indíts tanítási lépést!':loss>=s.previous?'Nőtt a hiba ('+num(s.previous)+' → '+num(loss)+'). Túl nagy volt a lépés. Próbálj kisebbet!':'A hiba csökkent ('+num(s.previous)+' → '+num(loss)+'). Hasonlítsd össze más lépésmérettel is!';
  }
  if(i===7){
    drawImage();
-   tip=s.answer==='B'?'A háló nem tanult újra. Egyetlen megváltozott képrészlet megfordította a döntését.':s.answer?'A súlyokat a tanítás rögzítette. Most csak a képet szerkesztetted.':s.repaired?'Az első tipp 1-ről 2-re váltott.':s.drawing?'A rajz a telefonodon marad. Próbáld ki a Téves kettes mintát is!':'Rajzolj a minta helyére, vagy vizsgáld meg a hibát! A javítás a 2. sor 3. mezőjét érinti.';
+   tip=s.answer==='B'?'A háló nem tanult újra. Egyetlen megváltozott képrészlet megfordította a döntését.':s.answer?'A súlyokat a tanítás rögzítette. Most csak a képet szerkesztetted.':s.repaired?'Az első tipp 1-ről 2-re váltott.':s.drawing?(s.tried?'A rajz a telefonodon marad. Próbáld ki a Téves kettes mintát is!':'Rajzolj a fehér mezőre! Billentyűzettel nyilak és szóköz.'):'Érintsd meg a 2. sor 3. mezőjét a keretben!';
  }
  if(i===8){
    Architecture.reveal([.35,.67,1][s.scale]);Architecture.select(s.block);
@@ -301,8 +314,8 @@ document.addEventListener('input',e=>{if(e.target.id==='light')act('level',+e.ta
 $('#menu').onclick=()=>menu();
 $('#tools').onclick=()=>panel('Tanóra',`<p>Mindkét nézetben ugyanazt a kilenc kísérletet találod. A haladás csak ezen az oldalon, újratöltésig marad meg. A tanár szóban jelzi a váltást.</p>
 <p><a href="#${role==='ora'?'diak':'ora'}/${ids[i]}">${role==='ora'?'Diáknézet':'Tanári nézet'}</a></p>
-<p><a href="../docs/tananyag/oravezeto.pdf">Óravezető · PDF</a></p><a href="pilot.html#${role}/indulas">Korábbi gyümölcsválogató</a>`);
-$('#join').onclick=()=>panel('Diákbelépés',`<img src="../assets/qr-vision.svg" alt="Diákbelépés QR-kódja"><a href="https://asditus.github.io/AI_oktatas/TeachAI/#diak">asditus.github.io/AI_oktatas/d/</a><p>A diákok a saját telefonjukon dolgoznak. Kérj kézjelet, majd együtt lépjetek tovább.</p>`);
+<p><a href="../docs/tananyag/oravezeto.pdf">Óravezető · PDF</a></p><a href="../LearnAI/index.html">LearnAI képeskönyv</a>`);
+$('#join').onclick=()=>panel('Diákbelépés',`<img src="../assets/qr-vision.svg" alt="Diákbelépés QR-kódja"><a href="https://asditus.github.io/AI_oktatas/d/">asditus.github.io/AI_oktatas/d/</a><p>A diákok a saját telefonjukon dolgoznak. Kérj kézjelet, majd együtt lépjetek tovább.</p>`);
 $('#reset').onclick=()=>show(true);
 $('#next').onclick=()=>i===8?menu(true):go(i+1);
 $('#prev').onclick=()=>go(i-1);$('#nxt').onclick=()=>go(i+1);

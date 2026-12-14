@@ -6,21 +6,20 @@
 
 | Kinek? | Belépés |
 |---|---|
-| Tanár | [Tanóra és megoldások](https://asditus.github.io/AI_oktatas/TeachAI/#ora/kep) · [Nyomtatható QR-kód és óravezető](https://asditus.github.io/AI_oktatas/docs/tananyag/oravezeto.pdf) |
+| Tanár | [Tanóra és megoldások](https://asditus.github.io/AI_oktatas/TeachAI/) · [Nyomtatható QR-kód és óravezető](https://asditus.github.io/AI_oktatas/docs/tananyag/oravezeto.pdf) |
 | Diák | [Telefonos belépés](https://asditus.github.io/AI_oktatas/d/) · [Közvetlenül a kísérlethez](https://asditus.github.io/AI_oktatas/TeachAI/#diak) |
 | Felkészülés | [Óramenet, válaszok és a modell korlátai](docs/tananyag/oramenet.md) · [Későbbi feladatok](docs/tananyag/TODO.md) |
 | Önálló tanulás | [LearnAI képeskönyv](https://asditus.github.io/AI_oktatas/LearnAI/) · [A digitális neuron](https://asditus.github.io/AI_oktatas/LearnAI/#modul/jel-utja) |
-| Korábbi óra | [Gyümölcsválogató](https://asditus.github.io/AI_oktatas/TeachAI/pilot.html#ora/indulas) · [A régi óra diákjai](https://asditus.github.io/AI_oktatas/TeachAI/pilot.html#diak) · [Korábbi óravezető](docs/pilot-ora.md) |
 
 **Órakezdés.** A diákok a QR-kódról vagy a rövid címről belépnek. A tanári nézetben indítsd a 30 perces időmérőt. Mindkét nézetben ugyanaz a kilenc feladat látszik, a tanár kérdéseket és megoldásokat is kap. A számlálóval bármelyik állomáshoz ugorhatsz. A diákok a saját telefonjukon dolgoznak, vetítés nélkül. Kérj kézjelet, és szóban jelezd a közös váltást. Az oldalak nem szinkronizálódnak. A rajz és az állomások állapota újratöltésig a böngészőben marad.
 
-**Internet nélkül.** A [v1.16.0 offline csomagot](https://github.com/Asditus/AI_oktatas/releases/download/v1.16.0/TeachAI-1.16.0-offline.zip) csomagold ki, majd nyisd meg a `START.html` fájlt. A csomagban mindkét óra és 25 tartalék kép van. A QR-kód a nyilvános oldalra vezet. Hálózat nélkül minden használt eszközön előre ki kell próbálni a helyi példányt.
+**Internet nélkül.** A [v1.17.0 offline csomagot](https://github.com/Asditus/AI_oktatas/releases/download/v1.17.0/TeachAI-1.17.0-offline.zip) csomagold ki, majd nyisd meg a `START.html` fájlt. A csomagban a két alkalmazás és 9 tartalék kép van. A QR-kód a nyilvános oldalra vezet. Hálózat nélkül minden használt eszközön előre ki kell próbálni a helyi példányt.
 
 ## Percterv
 
 | Perc | Állomás | Mit kérdezz és mit figyelj? |
 |---|---|---|
-| 00–03 | [Képpontok](https://asditus.github.io/AI_oktatas/TeachAI/#ora/kep) | Mit olvasol ki belőle? A hiányzó vonást 255-ről 0-ra sötétítik. A magasság a fényesség. A gép tippjét még ne áruld el. |
+| 00–03 | [Képpontok](https://asditus.github.io/AI_oktatas/TeachAI/) | Mit olvasol ki belőle? A hiányzó vonást 255-ről 0-ra sötétítik. A magasság a fényesség. A gép tippjét még ne áruld el. |
 | 03–05 | [Agy](https://asditus.github.io/AI_oktatas/TeachAI/#ora/agy) | Te mivel ismerted fel? Háló bekapcsolása, nagyítás. A pontok szemléltetnek, a kapcsolatok nem mért adatok. |
 | 05–08 | [Idegsejt](https://asditus.github.io/AI_oktatas/TeachAI/#ora/sejt) | Elég egy inger? Egyszer, majd gyorsan többször érintsék a C dendritvéget. A hatások összeadódnak, küszöbátlépés után jel fut az axonon. |
 | 08–12 | [Súlyok](https://asditus.github.io/AI_oktatas/TeachAI/#ora/suly) | Melyik érzékelő ingadozik? Csak C súlyát emeljék −1-ről 0-ra. A többi négy jel együtt 6. A digitális neuron értéket ad tovább. |
@@ -58,7 +57,7 @@ A 12 perces **A digitális neuron** modul hat állomáson mutatja be a jel útj�
 
 | Hely | Tartalom |
 |---|---|
-| `TeachAI/` | A kézírásórát a `vision.js` vezérli, a `vision-stage.js` rajzol, a `vision-model.js` a `digits.js` súlyaival számol. A korábbi óra a `pilot.html` és `content.js` fájlokat használja. A `pilot-model.js` számol, a `session.js` kezeli a kísérleteket, a `cards.js` és a `stage.js` ugyanazt az állapotot mutatja. A `3d/` mappában vannak a térbeli műszerek és a szoftveres megjelenítő. |
+| `TeachAI/` | A kézírásórát a `vision.js` vezérli, a `vision-stage.js` rajzol, a `vision-model.js` a `digits.js` súlyaival számol. A `3d/` mappában vannak a térbeli műszerek és a szoftveres megjelenítő. |
 | `LearnAI/` | A nyolc modul, a térkép, az értékelés, a Qwen-minták és a saját haladás kezelése. A korábbi `TeachAI.modules.1` mentés megmarad. |
 | `shared/` | Közös matematikai modell, stílus, `brain/` és `neuron/` megjelenítők, valamint a helyben futó Three.js. |
 | `index.html`, `lesson.html`, `d/` | A korábbi képeskönyv- és óralinkek átirányítása, illetve a rövid diákcím. |
@@ -74,4 +73,4 @@ $env:CHANNEL = "chrome"
 node tests/vision.cjs
 ```
 
-[Tervezési döntések és nyitott feladatok](docs/pilot-audit.md) · [UX és elfogadási szabályok](docs/ux.md) · [Tesztek és kiadás](docs/kiadas.md) · [Források és modellhatárok](docs/sources.md) · [Eredeti képeskönyvterv](docs/TERV.md) · [MIT-licenc](LICENSE)
+[Kiadások és döntések](docs/valtozasok.md) · [UX és elfogadási szabályok](docs/ux.md) · [Tesztek és kiadás](docs/kiadas.md) · [Források és modellhatárok](docs/sources.md) · [Eredeti képeskönyvterv](docs/TERV.md) · [MIT-licenc](LICENSE)

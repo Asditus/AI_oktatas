@@ -11,7 +11,6 @@ param(
     [string] $Message,
 
     [string[]] $Files,
-    [string] $Receipt,
     [switch] $BrowserTests,
     [ValidateRange(1, 20)]
     [int] $TimeoutMinutes = 8
@@ -159,10 +158,6 @@ foreach ($file in $releaseFiles) {
     }
 }
 $check = @('tests/site.cjs')
-if ($Receipt) {
-    $receiptFile = (Resolve-Path -LiteralPath $Receipt).Path
-    $check += @('--receipt', $receiptFile)
-}
 Push-Location -LiteralPath $root
 try { Invoke-Check 'node' $check } finally { Pop-Location }
 if (-not $PSCmdlet.ShouldProcess("origin/main, $tag, Pages and offline kit", "Test and publish $releaseVersion")) { return }
@@ -185,7 +180,7 @@ $oldNodePath = $env:NODE_PATH
 $env:GIT_TERMINAL_PROMPT = '0'
 $env:GCM_INTERACTIVE = 'Never'
 $oldTest = $env:TEACHAI_TEST_URL
-$oldShots = $env:TEACHAI_PILOT_SHOTS
+$oldShots = $env:TEACHAI_SHOTS
 $tempDir = $null
 try {
     if ($repository -ne 'Asditus/AI_oktatas') { throw "Unexpected deployment repository: $repository" }
@@ -252,24 +247,27 @@ try {
     Invoke-Git archive --format=zip -o $archive $publishTree
     [IO.Compression.ZipFile]::ExtractToDirectory($archive, $testRoot)
     $env:NODE_PATH = (@((Join-Path $root 'node_modules'), $oldNodePath) | Where-Object { $_ }) -join [IO.Path]::PathSeparator
-    $env:TEACHAI_PILOT_SHOTS = Join-Path $tempDir 'shots'
+    $env:TEACHAI_SHOTS = Join-Path $tempDir 'shots'
     Push-Location -LiteralPath $testRoot
     try {
         Invoke-Check 'node' $check
         Invoke-Check 'node' @('test.cjs', '--browser')
         Invoke-Check 'node' @('tests/vision.cjs')
-        Invoke-Check 'node' @('tests/classroom.cjs')
         Invoke-Check 'node' @('tests/guide.cjs')
         Invoke-Check 'node' @('tests/gestures.cjs')
-        if ($BrowserTests) { Invoke-Check 'node' @('tests/gestures.cjs', '--cpu') }
-        Invoke-Check 'python' @('tools/pilot_pack.py', '--shots', $env:TEACHAI_PILOT_SHOTS, '--out', $assetPath)
+        if ($BrowserTests) {
+            $savedShots = $env:TEACHAI_SHOTS
+            $env:TEACHAI_SHOTS = $null
+            Invoke-Check 'node' @('tests/vision.cjs', '--cpu')
+            $env:TEACHAI_SHOTS = $savedShots
+        }
+        Invoke-Check 'python' @('tools/lesson_pack.py', '--shots', $env:TEACHAI_SHOTS, '--out', $assetPath)
         $kit = Join-Path $tempDir 'kit'
         [IO.Compression.ZipFile]::ExtractToDirectory($assetPath, $kit)
         $env:TEACHAI_TEST_URL = ([Uri]::new($kit + [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
-        $env:TEACHAI_PILOT_SHOTS = $null
+        $env:TEACHAI_SHOTS = $null
         Invoke-Check 'node' @('tests/guide.cjs')
         Invoke-Check 'node' @('tests/vision.cjs')
-        Invoke-Check 'node' @('tests/rehearsal.cjs')
         $env:TEACHAI_TEST_URL = $null
     } finally { Pop-Location }
 
@@ -313,7 +311,7 @@ try {
             tag_name = $tag
             target_commitish = $releaseCommit
             name = "TeachAI és LearnAI $tag"
-            body = "$Message`n`n[Tanóra]($($pages.html_url)TeachAI/#ora/kep) · [Diákbelépés]($($pages.html_url)d/) · [Képeskönyv]($($pages.html_url)LearnAI/) · [Óravezető]($($pages.html_url)docs/tananyag/oravezeto.pdf)`n`nAz offline ZIP kicsomagolása után nyisd meg a START.html fájlt."
+            body = "$Message`n`n[Tanóra]($($pages.html_url)TeachAI/) · [Diákbelépés]($($pages.html_url)d/) · [Képeskönyv]($($pages.html_url)LearnAI/) · [Óravezető]($($pages.html_url)docs/tananyag/oravezeto.pdf) · [Változások](https://github.com/$repository/blob/$tag/docs/valtozasok.md)`n`nAz offline ZIP kicsomagolása után nyisd meg a START.html fájlt."
         }
     }
     Publish-OfflineKit $release
@@ -326,5 +324,5 @@ finally {
     $env:GCM_INTERACTIVE = $oldInteractive
     $env:NODE_PATH = $oldNodePath
     $env:TEACHAI_TEST_URL = $oldTest
-    $env:TEACHAI_PILOT_SHOTS = $oldShots
+    $env:TEACHAI_SHOTS = $oldShots
 }

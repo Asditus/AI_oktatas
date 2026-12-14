@@ -1,6 +1,6 @@
 # TeachAI modulok
 
-> **Történeti terv, v1.4.0.** Az önálló könyv jelenlegi neve LearnAI. A digitális neuron bővítése óta 48 percnyi modul és 2 perc váltás a tervezett idő. Az élő, 30 perces foglalkozáshoz lásd az [óravázlatot](pilot-ora.md).
+> **Történeti terv, v1.4.0.** Az önálló könyv jelenlegi neve LearnAI. A digitális neuron bővítése óta 48 percnyi modul és 2 perc váltás a tervezett idő. Az élő, 30 perces foglalkozáshoz lásd az [óravázlatot](tananyag/oramenet.md).
 
 A magyar nyelvű, önálló tanóra célideje 45 perc. A modulok egy iskolai fesztivál különálló helyzeteiből indulnak. Mindegyikben szerepel a szükséges előzmény, adat és fogalom. A szinten belül szabad a sorrend. A következő szintet az előző szint összes alapmodulja nyitja.
 

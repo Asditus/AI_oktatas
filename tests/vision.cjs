@@ -39,7 +39,7 @@ async function walkthrough(browser,width,teacher){
  const action=(a,n)=>press('[data-do="'+a+'"]'+(n===undefined?'':'[data-n="'+n+'"]'));
  const solved=async()=>at('#result[data-done=true]').waitFor();
  const unsolved=async()=>assert.equal(await at('#result').getAttribute('data-done'),'false');
- const shots=process.env.TEACHAI_PILOT_SHOTS;
+ const shots=process.env.TEACHAI_SHOTS;
  if(teacher)await p.clock.install();
  await p.goto(teacher?pageUrl+'#ora':new URL('d/index.html',base).href);
  for(const [k,id] of ids.entries()){
@@ -61,7 +61,7 @@ async function walkthrough(browser,width,teacher){
          await img.decode();const c=document.createElement('canvas');c.width=c.height=420;
          const g=c.getContext('2d');g.drawImage(img,0,0,420,420);return Array.from(g.getImageData(0,0,420,420).data);
        },png.toString('base64'));
-       assert.equal(jsQR(Uint8ClampedArray.from(pixels),420,420)?.data,'https://asditus.github.io/AI_oktatas/TeachAI/#diak');
+       assert.equal(jsQR(Uint8ClampedArray.from(pixels),420,420)?.data,'https://asditus.github.io/AI_oktatas/d/');
        await p.keyboard.press('Escape');
        await press('#clock');await p.clock.fastForward(60000);
        assert.match(await at('#clock').innerText(),/^(28:59|29:00)$/);
@@ -105,6 +105,7 @@ async function walkthrough(browser,width,teacher){
      await action('rate',1);await action('learn');
    }
    if(id==='iras'){
+     assert(await at('[data-do=example]').isDisabled());
      await action('clear');await at('#ink').scrollIntoViewIfNeeded();
      const r=await at('#ink').boundingBox();
      await p.mouse.move(r.x+22,r.y+20);await p.mouse.down();await p.mouse.move(r.x+80,r.y+110,{steps:7});await p.mouse.up();

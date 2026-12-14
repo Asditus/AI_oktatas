@@ -2,9 +2,10 @@
 <html lang="hu">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LearnAI · Digitális képeskönyv</title>
+<title>TeachAI · Interaktív tanóra</title>
 <script>
-  const page = 'LearnAI/' + (location.protocol === 'file:' ? 'index.html' : '');
+  const book = location.hash && !/^#(ora|diak)(\/|$)/.test(location.hash);
+  const page = (book ? 'LearnAI/' : 'TeachAI/') + (location.protocol === 'file:' ? 'index.html' : '');
   location.replace(page + location.search + location.hash);
 </script>
 <p><a href="LearnAI/index.html">LearnAI · Digitális képeskönyv</a></p>

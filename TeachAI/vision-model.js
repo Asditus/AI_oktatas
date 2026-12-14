@@ -8,7 +8,7 @@ const VisionModel=(()=>{
   const initial=()=>({level:255,network:false,focused:false,fired:false,
     weights:[1,1,-1,1,1],column:0,found:false,partner:'',relu:true,cancelled:false,joined:false,
     weights2:[0,0],direction:'',rate:1,step:0,answer:'',block:0,scale:0,
-    image:sample.x.slice(),drawing:false,repaired:false});
+    image:sample.x.slice(),drawing:false,repaired:false,tried:false});
   const signal=tick=>[2,1,[1,5,2,6,3,7,2,4][tick%8],1,2];
   const noisy=weights=>weights.some((w,i)=>w!==[1,1,0,1,1][i]);
   function edge(i,branch='A',relu=true){
@@ -20,7 +20,7 @@ const VisionModel=(()=>{
   const scores=Array.from({length:7},(_,i)=>edge(8*row+i));
   const best=scores.indexOf(Math.max(...scores));
   function map(i,s){
-    if(!s.partner)return edge(i);
+    if(!s.partner)return edge(i,'A',s.relu);
     return edge(i,'A',s.relu)+edge(i,s.partner,s.relu);
   }
   // Two training pairs: the hidden units respond (1,0) and (0,1).
@@ -28,6 +28,7 @@ const VisionModel=(()=>{
   function loss([a,b]){return ((1-a)**2+(1-b)**2)/2;}
   const rates=[.08,.65,2.1],directions=[[0,0],[1,1],[-1,-1]];
   function learn(s){
+    s.previous=loss(s.weights2);
     s.weights2=s.weights2.map(w=>w-rates[s.rate]*(w-1));
     s.step++;
   }
@@ -58,7 +59,7 @@ const VisionModel=(()=>{
     return empty;
   }
   const solved=(i,s)=>[s.level===0,s.focused,s.fired,!noisy(s.weights),s.found,s.joined,
-    s.direction==='B'&&s.step>0&&loss(s.weights2)<1,s.repaired&&s.answer==='B',s.scale===2&&!!s.block][i];
+    s.direction==='B'&&s.step>0&&loss(s.weights2)<s.previous&&loss(s.weights2)<1,s.tried&&s.repaired&&s.answer==='B',s.scale===2&&!!s.block][i];
   return {clamp,grey,hole,repair,row,sample,initial,signal,noisy,edge,scores,best,map,loss,rates,directions,learn,infer,normalise,solved};
 })();
 if(typeof module!=='undefined')module.exports=VisionModel;

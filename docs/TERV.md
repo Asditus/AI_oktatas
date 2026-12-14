@@ -1,6 +1,6 @@
 # TeachAI fejlesztési és oktatási terv
 
-> **Az eredeti feladat és termékvízió.** Az önálló tananyag ma LearnAI néven érhető el. Az alábbi 45 perc a kezdeti célidő. A jelenlegi [állapot és fejlesztési sorrend](pilot-audit.md) és a [30 perces tanóra](pilot-ora.md) külön követhető.
+> **Az eredeti feladat és termékvízió.** Az önálló tananyag ma LearnAI néven érhető el. Az alábbi 45 perc a kezdeti célidő. A jelenlegi [állapot és fejlesztési sorrend](valtozasok.md) és a [30 perces tanóra](tananyag/oramenet.md) külön követhető.
 
 Önálló magyar tanóra gimnazistáknak. A célidő 45 perc, nincs időzár. A megértést új példák ellenőrzik. Az alapút nem igényel előzetes matematikát, regisztrációt, tanárt vagy élő modellhívást.
 
