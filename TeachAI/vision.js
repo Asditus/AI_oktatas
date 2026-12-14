@@ -1,147 +1,117 @@
 'use strict';
 (()=>{
-  const M=VisionModel,steps=LessonData,$=selector=>document.querySelector(selector);
-  const icons={
-    left:'M20 12H4m7-7-7 7 7 7',right:'M4 12h16m-7-7 7 7-7 7',down:'m6 9 6 6 6-6',
-    close:'M6 6l12 12M6 18 18 6',minus:'M5 12h14',plus:'M5 12h14M12 5v14',
-    home:'M4 5v6h6M4 11a8 8 0 1 1 2 7',more:'M4 12h.2M12 12h.2M20 12h.2',
-    qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h2v3h5m-7 4h3m4 0v-.3M21 14h-.3',
-    check:'m4 12 5 5L20 6'
-  };
-  const icon=key=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="${key==='more'?4:1.75}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[key]}"/></svg>`;
-  document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);});
-  const pad=n=>String(n).padStart(2,'0');
-  const times=k=>pad(steps[k].minute)+'–'+pad(steps[k+1]?.minute??30)+' perc';
-  const states={ora:{},diak:{}},modal=$('#modal');
-  let role,i,id,s,experiment,viewport,timer=0,elapsed=0;
-  const done=step=>!!states[role][step.id]&&M.solved(step.id,states[role][step.id]);
-  function go(k){
-    if(steps[k])location.hash=role+'/'+steps[k].id;
-  }
-  function route(){
-    const [r,station]=location.hash.slice(1).split('/');
-    if(modal.open)modal.close();
-    role=r==='diak'?'diak':'ora';
-    i=Math.max(0,steps.findIndex(x=>x.id===station));
-    show();
-  }
-  function show(reset=false){
-    experiment?.dispose();
-    experiment=null;
-    const step=steps[i],teacher=role==='ora';
-    id=step.id;
-    if(reset||!states[role][id])states[role][id]=M.initial();
-    s=states[role][id];
-    document.body.dataset.role=role;
-    document.body.dataset.station=id;
-    document.title=step.title+' · TeachAI';
-    $('.brand').href='#'+role+'/kep';
-    $('#counter').textContent=pad(i+1)+' / '+pad(steps.length);
-    $('#current').textContent=step.title;
-    $('#menu').setAttribute('aria-label',`Óramenet · ${i+1}. ${step.title}`);
-    $('#progress').style.width=((i+1)/steps.length*100)+'%';
-    $('#prev').disabled=!i;
-    $('#clock').hidden=$('#join').hidden=$('#guide').hidden=!teacher;
-    $('#time').textContent=(teacher?'Tanár':'Diák')+'  ·  '+times(i);
-    $('#name').textContent=step.name;
-    $('#intro').textContent=step.intro;
-    $('#caption').textContent=step.heading;
-    $('#guide p').textContent=step.guide;
-    $('#reason p').textContent=step.why;
-    $('#guide').open=$('#reason').open=false;
-    $('#next').innerHTML=(steps[i+1]?.title||'Összegzés')+icon('right');
-    $('#actions').replaceChildren();$('#special').replaceChildren();
-    const model=!!Workshop.stations[id];
-    $('#special').hidden=model;
-    $('.cam').hidden=!model&&id!=='iras';
-    if(model){
-      viewport??=ModelViewport.mount($('#workshop'),()=>states[role],(station,key,n)=>{
-        if(station===id)experiment?.act(key,n);
-      });
-      viewport.show([{id}],id);
-      viewport.cameraControl('home');
-    }else viewport?.show([],id);
-    experiment=Activities.mount({id,s,render,icon});
-    render();
-    window.scrollTo({top:0,behavior:'instant'});
-    $('#caption').focus({preventScroll:true});
-  }
-  function render(){
-    if(!experiment)return;
-    const ok=done(steps[i]),locked=role==='diak'&&!ok;
-    const info=experiment.read();
-    for(const [selector,value] of [
-      ['#phase',info.phase],['#instruction',info.task],['#meterline',info.meter],['#feedback',info.tip]
-    ]){
-      if($(selector).textContent!==value)$(selector).textContent=value;
-    }
-    const result=$('#result');
-    if(result.dataset.done!==String(ok)){
-      result.dataset.done=String(ok);
-      result.innerHTML=ok?icon('check')+'Megoldva':'Kísérlet';
-    }
-    $('#feedback').dataset.tone=ok?'done':info.warn?'warn':'hint';
-    $('#next').disabled=locked;
-    $('#nxt').disabled=locked||!steps[i+1];
-    if(Workshop.stations[id])viewport.refresh();
-  }
-  function panel(title,html){
-    $('#panel').innerHTML='<h2 id="dialog-title">'+title+'</h2>'+html;
-    modal.showModal();
-  }
-  function menu(summary=false){
-    panel(summary?'Mit tanultunk?':'Óramenet',(summary?
-      '<p><b>Észlelés.</b> A képpontokból súlyozott jelek, majd pontszámok lettek.</p>'+
-      '<p><b>Tanítás.</b> A hibából tanulva a súlyokat módosítjuk. Amikor a kettest javítottad, csak a bemenet változott.</p>'+
-      '<p>Miért kaphatsz két különböző tippet ugyanazokkal a súlyokkal?</p><b>'+steps.filter(done).length+' / 9 megoldva ezen az eszközön</b>':
-      '<p>Ha lemaradtál, válaszd ki a tanárod által mondott állomást.</p>')+
-      steps.map((step,k)=>`<button data-do="go" data-n="${k}" ${k===i?'aria-current="step"':''}>
-        <span>${times(k)}</span> ${k+1}. ${step.title} ${done(step)?icon('check'):''}</button>`).join(''));
-  }
-  function theme(dark){
-    document.documentElement.dataset.theme=dark?'dark':'light';
-    document.querySelector('meta[name=theme-color]').content=dark?'#101914':'#f4f4ed';
-    experiment?.theme?.();
-  }
-  theme(matchMedia('(prefers-color-scheme: dark)').matches);
-  document.addEventListener('click',e=>{
-    const b=e.target.closest('[data-do]');
-    if(!b||b.disabled)return;
-    const a=b.dataset.do,n=b.dataset.n;
-    if(a==='go'){modal.close();go(+n);return;}
-    if(a==='theme'){theme(document.documentElement.dataset.theme!=='dark');modal.close();return;}
-    if(['home','in','out'].includes(a)){
-      if(id==='iras')experiment.camera(a);
-      else viewport.cameraControl(a==='home'?'home':a==='in'?1.2:1/1.2);
-      return;
-    }
-    experiment.act(a,/^-?\d+$/.test(n)?+n:n);
-  });
-  $('#menu').onclick=()=>menu();
-  $('#tools').onclick=()=>panel('Tanóra',`<p>Mindkét nézetben ugyanazt a kilenc kísérletet találod. A haladás ezen a lapon, újratöltésig marad meg. A tanár szóban jelzi a váltást.</p>
-    <p><a href="#${role==='ora'?'diak':'ora'}/${id}">${role==='ora'?'Diáknézet':'Tanári nézet'}</a></p>
-    <p><a href="../docs/tananyag/oravezeto.pdf">Óravezető · PDF</a></p>
-    <p><a href="../LearnAI/index.html">LearnAI képeskönyv</a></p>
-    <button data-do="theme">${document.documentElement.dataset.theme==='dark'?'Világos':'Sötét'} megjelenés</button>`);
-  $('#join').onclick=()=>panel('Diákbelépés',`<img src="../assets/qr-vision.svg" alt="Diákbelépés QR-kódja"><a href="https://asditus.github.io/AI_oktatas/d/">asditus.github.io/AI_oktatas/d/</a><p>A diákok a saját telefonjukon dolgoznak. Kérj kézjelet, majd együtt lépjetek tovább.</p>`);
-  $('#reset').onclick=()=>show(true);
-  $('#next').onclick=()=>i===steps.length-1?menu(true):go(i+1);
-  $('#prev').onclick=()=>go(i-1);$('#nxt').onclick=()=>go(i+1);
-  function clock(){
-    const left=Math.max(0,1800-Math.floor((elapsed+(timer?Date.now()-timer:0))/1000));
-    const el=$('#clock');
-    el.textContent=pad(Math.floor(left/60))+':'+pad(left%60);
-    el.setAttribute('aria-label',timer?'Időmérő szüneteltetése':'Időmérő indítása');
-    if(!left){timer=elapsed=0;el.setAttribute('aria-label','Időmérő újraindítása');}
-    el.dataset.running=String(!!timer);
-  }
-  $('#clock').onclick=()=>{
-    if(timer){elapsed+=Date.now()-timer;timer=0;}else timer=Date.now();
-    clock();
-  };
-  clock();
-  setInterval(()=>{if(timer)clock();},500);
-  window.addEventListener('hashchange',route);
-  route();
+ const {$,icon,modal,panel,pad,prepare}=VisionStage;
+ const {chapters,frames,games}=LessonData;
+ let index=-1,controller,started=null,elapsed=0;
+ const stage=$('#special'),drawing={strokes:[]};
+ const ranges=chapters.map((c,i)=>pad(c.minute)+'–'+pad(chapters[i+1]?.minute??26)+' perc');
+ const qr=`<div class="qr"><img width="340" height="340" src="../assets/qr-vision.svg" alt="Diákoldal QR-kódja">
+   <a href="../d/index.html" target="_blank" rel="noopener">asditus.github.io/AI_oktatas/d/</a></div>`;
+ const modelState={agy:{micro:0,projection:true},tanitas:{weights2:[0,0],step:0,path:[],mode:'auto'}};
+ let viewport;
+ function showModel(id,settings){
+   Object.assign(modelState[id],settings);
+   if(id!=='tanitas')stage.hidden=true;
+   const work=$('#workshop');
+   work.hidden=false;
+   viewport??=ModelViewport.mount(work,()=>modelState,()=>{});
+   viewport.show([{id}],id);
+   if(id==='agy'||settings.reset)viewport.cameraControl('home');
+   viewport.refresh();
+ }
+ function move(next){
+   if(!frames[next])return;
+   history.replaceState(null,'',frames[next].route);
+   show(next);
+ }
+ function route(){
+   if(/^#diak(\/|$)/.test(location.hash)){
+     location.replace('../d/'+(location.protocol==='file:'?'index.html':'')+location.search+location.hash);return;
+   }
+   const [,chapter,id]=location.hash.split('/');
+   const alias={sejt:'sejt',el:'bekotes',qwen:'rajz'}[chapter];
+   const k=frames.findIndex(f=>f.id===(id||alias)&&(!id||f.chapter.id===chapter));
+   const first=frames.findIndex(f=>f.chapter.id===chapter);
+   show(k<0?Math.max(0,first):k);
+ }
+ function show(next){
+   if(next===index)return;
+   modal.close();
+   controller?.abort();controller=new AbortController();
+   viewport?.show([],null);
+   prepare();
+   const frame=frames[next],{id,title,chapter,phone,k}=frame;
+   const forward=next===index+1;
+   index=next;
+   document.body.dataset.station=chapter.id;
+   document.body.dataset.frame=id;
+   document.title=title+' · TeachAI';
+   $('#caption').textContent=title;
+   $('#counter').textContent=pad(frame.index+1)+' / 07';
+   $('#current').textContent=chapter.title;
+   $('#prev').disabled=!index;
+   $('#next').hidden=next===frames.length-1;
+   const game=games.findIndex(g=>g.id===phone);
+   const cue=phone?`<span data-game="${phone}">Telefon · ${pad(game+1)} &nbsp; ${games[game].title}</span>`:
+     id==='bekotes'?'Tegyétek le a telefont!':id==='belepes'?'Léptetés a szóközzel':ranges[frame.index];
+   $('#cue').innerHTML=`<span>${cue}</span><div class="dots" aria-label="${k+1}. lépés / ${chapter.steps.length}">${chapter.steps.map((_,j)=>`<i class="${k===j?'here':k>j?'past':''}"></i>`).join('')}</div>`;
+   const args={stage,signal:controller.signal,frame,forward,showModel,qr};
+   if(id==='rajz')VisionStage.handwriting(stage,drawing,controller.signal,true);
+   else Projection.play(args);
+   window.scrollTo(0,0);
+ }
+ function menu(){
+   panel('Az óra menete',chapters.map((c,i)=>
+     `<a class="jump" ${frames[index].chapter===c?'aria-current="step"':''} href="#ora/${c.id}"><small>${ranges[i]}</small>${c.title}${icon('right')}</a>`).join('')+
+     '<a href="#ora/iras/rajz" class="jump last"><small>R</small>Ugrás az élő rajzhoz '+icon('right')+'</a>');
+ }
+ function guide(){
+   const f=frames[index];
+   panel(f.chapter.title,`<p>${f.chapter.note}</p>
+     <p><a href="../docs/tananyag/oramenet.md" target="_blank" rel="noopener">A teljes tanári leirat (Markdown)</a></p>
+     <div class="shortcuts"><span>Szóköz / →</span> Tovább <span>←</span> Vissza <span>F</span> Teljes képernyő <span>Q</span> QR-kód <span>T</span> Óra indítása / szünet <span>R</span> Élő rajz</div>
+     <button id="restart">Időmérő nullázása</button>`);
+   $('#restart').onclick=()=>{elapsed=0;started=null;clock();modal.close();};
+ }
+ function clock(){
+   const used=elapsed+(started===null?0:Date.now()-started);
+   const left=Math.max(0,1800-Math.floor(used/1000));
+   $('#clock').textContent=pad(Math.floor(left/60))+':'+pad(left%60);
+   $('#clock').setAttribute('aria-pressed',String(started!==null&&left>0));
+   $('#clock').classList.toggle('late',left<=300);
+ }
+ $('#clock').onclick=()=>{
+   if(started===null)started=Date.now();
+   else{elapsed+=Date.now()-started;started=null;}
+   clock();
+ };
+ setInterval(clock,500);
+ $('#menu').onclick=menu;$('#guide').onclick=guide;
+ $('#join').onclick=()=>panel('Csatlakozz a telefonoddal!',qr,'join');
+ $('#full').hidden=!document.fullscreenEnabled;
+ $('#full').onclick=async()=>{
+   try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
+   catch{panel('Teljes képernyő','<p>A böngészőben az F11 gombbal is válthatsz.</p>');}
+ };
+ document.addEventListener('fullscreenchange',()=>{$('#full').innerHTML=icon(document.fullscreenElement?'shrink':'expand');});
+ $('#prev').onclick=()=>move(index-1);$('#next').onclick=()=>move(index+1);
+ document.addEventListener('keydown',e=>{
+   if(modal.open||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
+   const key=e.key.toLowerCase();
+   if(key===' '&&e.target.matches('button:focus-visible'))return;
+   if([' ','arrowright','pagedown'].includes(key))move(index+1);
+   else if(['arrowleft','pageup'].includes(key))move(index-1);
+   else if(key==='home')move(0);
+   else if(['end','r'].includes(key))move(frames.length-1);
+   else if(key==='j')guide();
+   else if(key==='m')menu();
+   else if(['f','t','q'].includes(key))$({f:'#full',t:'#clock',q:'#join'}[key]).click();
+   else return;
+   e.preventDefault();
+ });
+ document.addEventListener('click',e=>{
+   if(e.detail&&e.target.closest('button'))e.target.closest('button').blur();
+ });
+ window.addEventListener('hashchange',route);
+ route();
 })();

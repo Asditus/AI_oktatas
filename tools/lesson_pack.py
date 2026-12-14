@@ -11,15 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 MANIFEST = json.loads((ROOT / "tools/release.json").read_text(encoding="utf-8"))
 SHOTS = {
-    "vision-kep": "Képpontok",
-    "vision-agy": "Az agy kapcsolatai",
-    "vision-sejt": "Akciós potenciál",
-    "vision-suly": "A zaj kiszűrése",
-    "vision-el": "Élkeresés",
-    "vision-halok": "Két érzékelő együtt",
+    "vision-kep": "A hibátlan kettes",
+    "vision-rekesz": "Két kézírás, egy számjegy",
+    "vision-agy": "Ingerület az idegsejten",
+    "vision-suly": "A hibás érzékelő",
+    "vision-halok": "Két élből közös jel",
     "vision-tanitas": "A hiba csökkentése",
-    "vision-iras": "A kettes felismerése",
-    "vision-qwen": "A Qwen 24 blokkja",
+    "vision-iras": "A számjegyolvasó háló",
 }
 
 
@@ -42,11 +40,11 @@ nav a:first-child{{background:#15523c;color:white}}a:focus-visible{{outline:3px 
 figure{{margin:0 0 1.4rem;flex:1 1 27rem}}img{{width:100%;border-radius:8px}}
 </style>
 <b>TeachAI · {VERSION} · Helyi példány</b>
-<h1>Hogyan olvas a gép?</h1>
+<h1>A digitális neuron</h1>
 <p>Az órához a teljes kicsomagolt mappát tartsd együtt. A tanári nézet internet nélkül is működik.
-A QR-kódok a nyilvános oldalra vezetnek. Hálózat nélkül a helyi diákoldalt használjátok a kicsomagolt mappából.</p>
-<nav><a href="TeachAI/index.html#ora/kep">Tanóra indítása</a><a href="docs/tananyag/oramenet.md">Óramenet</a>
-<a href="docs/tananyag/oravezeto.pdf">Nyomtatható PDF</a><a href="TeachAI/index.html#diak">Diákfeladatok</a>
+A QR-kód a nyilvános diákoldalra vezet. Hálózat nélkül a helyi diákoldalt használjátok a kicsomagolt mappából.</p>
+<nav><a href="TeachAI/index.html#ora/kep">Tanóra indítása</a><a href="docs/tananyag/oramenet.md">Tanári leirat (Markdown)</a>
+<a href="docs/tananyag/oravezeto.pdf">Nyomtatható PDF</a><a href="d/index.html">Diákfeladatok</a>
 <a href="LearnAI/index.html">LearnAI képeskönyv</a></nav>
 <h2>Tartalék képek</h2><p>Kattints a kívánt képre. Nagyítva is megnyitható, ha az élő modell nem működik.</p>
 <main>{images}</main>

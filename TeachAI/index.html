@@ -2,93 +2,74 @@
 <html lang="hu">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f4ed">
-  <title>Hogyan olvas a gép? · TeachAI</title>
-  <meta name="description" content="Az idegsejttől a kézírás-felismerésig. Kilenc telefonos kísérlet 30 percben.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5ee">
+  <title>A digitális neuron · Tanári vetítés · TeachAI</title>
+  <meta name="description" content="A digitális neuron. A képpontoktól a saját kézírásod felismeréséig. Tanári vetítés.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="../shared/style.css?v=2.0.0">
-  <link rel="stylesheet" href="vision.css?v=2.0.0">
-  <script defer src="../shared/model.js?v=2.0.0"></script>
-  <script defer src="../shared/brain/brain-mesh.js?v=2.0.0"></script>
-  <script defer src="../shared/brain/brain-material.js?v=2.0.0"></script>
-  <script defer src="../shared/brain/brain-render.js?v=2.0.0"></script>
-  <script defer src="../shared/neuron/neuron-morphology.js?v=2.0.0"></script>
-  <script defer src="../shared/neuron/neuron-anatomy.js?v=2.0.0"></script>
-  <script defer src="../shared/neuron/neuron-volume.js?v=2.0.0"></script>
-  <script defer src="../shared/neuron/neuron-scenes.js?v=2.0.0"></script>
-  <script defer src="../shared/neuron/neuron-projection.js?v=2.0.0"></script>
-  <script defer src="../shared/neuron/neuron-diagram.js?v=2.0.0"></script>
-  <script defer src="../shared/vendor/three.min.js?v=2.0.0"></script>
-  <script defer src="digits.js?v=2.0.0"></script>
-  <script defer src="vision-model.js?v=2.0.0"></script>
-  <script defer src="lesson-data.js?v=2.0.0"></script>
-  <script defer src="3d/workshop.js?v=2.0.0"></script>
-  <script defer src="3d/software.js?v=2.0.0"></script>
-  <script defer src="3d/viewport.js?v=2.0.0"></script>
-  <script defer src="3d/optics.js?v=2.0.0"></script>
-  <script defer src="3d/microscope.js?v=2.0.0"></script>
-  <script defer src="3d/circuit.js?v=2.0.0"></script>
-  <script defer src="3d/terrain.js?v=2.0.0"></script>
-  <script defer src="3d/tokens.js?v=2.0.0"></script>
-  <script defer src="vision-stage.js?v=2.0.0"></script>
-  <script defer src="activities.js?v=2.0.0"></script>
-  <script defer src="vision.js?v=2.0.0"></script>
+  <script>
+    if(/^#diak(\/|$)/.test(location.hash))location.replace('../d/'+(location.protocol==='file:'?'index.html':'')+location.search+location.hash);
+  </script>
+  <link rel="stylesheet" href="../shared/style.css?v=2.1.0">
+  <link rel="stylesheet" href="vision.css?v=2.1.0">
+  <script defer src="../shared/model.js?v=2.1.0"></script>
+  <script defer src="../shared/brain/brain-mesh.js?v=2.1.0"></script>
+  <script defer src="../shared/brain/brain-material.js?v=2.1.0"></script>
+  <script defer src="../shared/brain/brain-render.js?v=2.1.0"></script>
+  <script defer src="../shared/neuron/neuron-morphology.js?v=2.1.0"></script>
+  <script defer src="../shared/neuron/neuron-anatomy.js?v=2.1.0"></script>
+  <script defer src="../shared/neuron/neuron-volume.js?v=2.1.0"></script>
+  <script defer src="../shared/neuron/neuron-scenes.js?v=2.1.0"></script>
+  <script defer src="../shared/neuron/neuron-projection.js?v=2.1.0"></script>
+  <script defer src="../shared/neuron/neuron-diagram.js?v=2.1.0"></script>
+  <script defer src="../shared/vendor/three.min.js?v=2.1.0"></script>
+  <script defer src="digits.js?v=2.1.0"></script>
+  <script defer src="vision-model.js?v=2.1.0"></script>
+  <script defer src="lesson-data.js?v=2.1.0"></script>
+  <script defer src="3d/workshop.js?v=2.1.0"></script>
+  <script defer src="3d/software.js?v=2.1.0"></script>
+  <script defer src="3d/viewport.js?v=2.1.0"></script>
+  <script defer src="3d/microscope.js?v=2.1.0"></script>
+  <script defer src="vision-stage.js?v=2.1.0"></script>
+  <script defer src="handwriting.js?v=2.1.0"></script>
+  <script defer src="3d/terrain.js?v=2.1.0"></script>
+  <script defer src="edges.js?v=2.1.0"></script>
+  <script defer src="training-data.js?v=2.1.0"></script>
+  <script defer src="training.js?v=2.1.0"></script>
+  <script defer src="recognition.js?v=2.1.0"></script>
+  <script defer src="demonstrations.js?v=2.1.0"></script>
+  <script defer src="projection.js?v=2.1.0"></script>
+  <script defer src="vision.js?v=2.1.0"></script>
 </head>
-<body>
-<header>
-  <div class="bar">
-    <div class="identity">
-      <a aria-label="TeachAI kezdőállomás" class="brand" href="#ora/kep"><img src="mark.svg" alt="">Teach<span>AI</span></a>
-      <a class="other-app" href="../LearnAI/index.html">LearnAI ↗</a>
-    </div>
-    <nav aria-label="Óramenet">
-      <button id="prev" aria-label="Előző állomás" data-icon="left">←</button>
-      <button id="menu" aria-haspopup="dialog"><span id="counter"></span><span id="current"></span><i data-icon="down"></i></button>
-      <button id="nxt" aria-label="Következő állomás" data-icon="right">→</button>
-    </nav>
-    <div class="tools">
-      <button id="clock" hidden>30:00</button>
-      <button id="join" aria-label="QR-kód a diákoknak" hidden><i data-icon="qr"></i>QR</button>
-      <button id="tools" aria-label="Tanóra és beállítások" data-icon="more">•••</button>
-    </div>
+<body data-role="ora">
+<header class="bar">
+  <a class="wordmark" href="#ora/kep" aria-label="TeachAI kezdőlap"><img src="mark.svg" alt="">Teach<span>AI</span></a>
+  <button id="menu" aria-haspopup="dialog"><span id="counter"></span><span id="current"></span><i data-icon="down"></i></button>
+  <div class="tools">
+    <button id="clock" aria-label="Óra indítása vagy szüneteltetése" title="Indítás vagy szünet · T">30:00</button>
+    <button id="join" aria-label="Diákok QR-kódja" title="Csatlakozás · Q" data-icon="qr"></button>
+    <button id="guide" title="Tanári jegyzet · J" aria-label="Tanári jegyzet" data-icon="notes"></button>
+    <button id="full" aria-label="Teljes képernyő" title="Teljes képernyő · F" data-icon="expand"></button>
   </div>
-  <div id="progress"></div>
 </header>
 <main id="lab">
+  <div id="heading"><h1 id="caption" tabindex="-1"></h1><p id="prompt"></p></div>
   <div id="studio" class="neuron-story neuron-stage-content">
-    <h1 id="caption" class="neuron-scene-title" tabindex="-1"></h1>
-    <div id="stage">
-      <div id="workshop" hidden><canvas tabindex="0"></canvas><div class="model-notes"></div></div>
-      <div id="special" hidden></div>
-    </div>
-    <div class="readout">
-      <span id="meterline"></span>
-      <div class="cam" role="group" aria-label="Nézet">
-        <button data-do="out" aria-label="Kicsinyítés" data-icon="minus">−</button>
-        <button data-do="in" aria-label="Nagyítás" data-icon="plus">+</button>
-        <button data-do="home" aria-label="Alapnézet" data-icon="home">↺</button>
-      </div>
-    </div>
+    <div id="workshop" hidden><canvas tabindex="0"></canvas><div class="model-notes"></div></div>
+    <div id="special"></div>
   </div>
-  <article aria-labelledby="name">
-    <div class="meta"><span id="time"></span><b id="result" role="status"></b></div>
-    <h2 id="name"></h2>
-    <p id="intro"></p>
-    <section id="task" aria-labelledby="instruction">
-      <div id="phase"></div><strong id="instruction"></strong>
-      <div id="actions"></div>
-      <div id="feedback" aria-live="polite" aria-atomic="true"></div>
-    </section>
-    <details id="reason"><summary>Mi a magyarázat?</summary><p></p></details>
-    <details id="guide" hidden><summary>Tanári kérdés és megoldás</summary><p></p></details>
-    <div class="end"><button id="reset"><i data-icon="home"></i>Újrakezdés</button><button id="next" class="primary"></button></div>
-  </article>
+  <div id="actions"></div>
   <noscript>A kísérletekhez engedélyezd a JavaScriptet.</noscript>
 </main>
-<footer>TeachAI &nbsp; / &nbsp; 2.0.0 &nbsp; · &nbsp; <a href="../LearnAI/index.html">LearnAI képeskönyv</a></footer>
+<nav id="dock" aria-label="Léptetés">
+  <button id="prev" title="Vissza" aria-label="Vissza" data-icon="left"></button>
+  <div id="cue"></div>
+  <button id="next" class="primary">Tovább<i data-icon="right"></i></button>
+</nav>
 <dialog id="modal" aria-labelledby="dialog-title">
-  <form method="dialog"><button aria-label="Bezárás" data-icon="close">×</button></form>
+  <form method="dialog"><button aria-label="Bezárás" data-icon="close"></button></form>
   <div id="panel"></div>
+  <footer>TeachAI &nbsp; / &nbsp; 2.1.0 &nbsp; · &nbsp; <a href="../LearnAI/index.html">LearnAI képeskönyv</a></footer>
 </dialog>
-</body></html>
+</body>
+</html>

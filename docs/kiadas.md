@@ -18,11 +18,11 @@ $env:TEACHAI_SHOTS = $null
 node tests/vision.cjs --cpu
 ```
 
-- A `tests/site.cjs` ellenőrzi a [kiadási fájllistát](../tools/release.json), a helyi linkeket, a verziókat és a kilenc PDF-hivatkozást.
+- A `tests/site.cjs` ellenőrzi a [kiadási fájllistát](../tools/release.json), a helyi linkeket, a verziókat és a hét fejezet PDF-hivatkozásait és a rajz közvetlen címét.
 - A `test.cjs --browser` a képeskönyv nyolc modulját és a neuron hat állomását járja be. A `tests/guide.cjs` a régi és rövid címeket, tanári segítséget, szerepeket és a kicsomagolt indítót vizsgálja.
-- A `tests/vision.cjs` az óra helyes és téves válaszait, a QR tényleges tartalmát, az időzítőt, valamint a 320, 390 és 1366 képpontos bejárásokat vizsgálja. A `--cpu` kikapcsolja a WebGL-t. A `tests/gestures.cjs` a mozdulatokat és a képernyőn maradó modellt ellenőrzi.
+- A `tests/vision.cjs` a 73 tanári lépést, az élő rajzot, a QR tartalmát, az időzítőt és a 320, 390, illetve 1280 képpontos bejárásokat vizsgálja. A `--cpu` kikapcsolja a WebGL-t. A `tests/gestures.cjs` a mozdulatokat és a képernyőn maradó modellt ellenőrzi.
 - Az óra gyorsított böngészőideje technikai ellenőrzés. A tanulók megoldási idejét, az olvashatóságot valódi készüléken és az osztály tempóját külön kell felmérni. Lásd az [UX-feltételeket](ux.md).
-- A `node tools/vision-guide.cjs` a [perctervből](tananyag/oramenet.md) készít nyomtatható lapot. A `python tools/lesson_qr.py` a QR-kódot állítja elő a `qrcode==8.2` könyvtárral. A `npm run build:three` helyben készíti a Three.js csomagot és a licencet.
+- A `node tools/vision-guide.cjs` a [kézirat](tananyag/oramenet.md) percjelzéseiből és a fejezetek jegyzeteiből készít nyomtatható lapot. A `python tools/lesson_qr.py` a QR-kódot állítja elő a `qrcode==8.2` könyvtárral. A `npm run build:three` helyben készíti a Three.js csomagot és a licencet.
 - A ZIP ellenőrzött listából, rögzített sorrendben és időbélyegekkel készül, a program újraolvassa a bejegyzéseket. Az animációkról külön futásban készült képek eltérhetnek.
 
 ## GitHub Pages és GitHub Release

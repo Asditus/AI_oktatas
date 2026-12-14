@@ -21,7 +21,7 @@
    geometry.computeVertexNormals();
    return geometry;
  }
- stations.agy=({root,label})=>{
+ stations.agy=({root,label,state})=>{
    const atlas=hit(group(root),'focus'),cells=group(root),geometry=tree();
    const organ=brain(atlas,[0,.25,0],[2.88,2.88,2.88]);
    organ.rotation.y=1.38;organ.material.color.set(0xa6c9bf);
@@ -35,6 +35,22 @@
    sphere(glass,[0,0,0],[.68,.68,.13],'sea','glass');
    rod(glass,[.55,-.55,0],[1.68,-1.68,0],.13,'deep');
    const scope=label(glass,'focus','＋',{className:'call round',name:'Nagyítás az agyszövetbe'});
+   // Pick real surface vertices, so even the projected activity follows
+   // the relief as the specimen turns. These lights are illustrative only.
+   const lights=[];
+   if(state().projection){
+     glass.visible=false;
+     const a=organ.geometry.attributes.position.array;
+     for(let i=0;i<8;i++){
+       const angle=π*i/4,dy=i%2?.28:.82;
+       let best=-Infinity,vertex;
+       for(let j=0;j<a.length;j+=3){
+         const score=a[j]*Math.sin(angle)+a[j+1]*dy+a[j+2]*Math.cos(angle);
+         if(score>best){best=score;vertex=[a[j],a[j+1],a[j+2]];}
+       }
+       lights.push(lamp(organ,vertex,.047,'gold'));
+     }
+   }
    const neighbours=group(cells),flow=[];
    function neuron(parent,p,size,angle,main){
      const g=group(parent,p);
@@ -67,7 +83,15 @@
      tick(s,t,dt,reduce){
        if(last!==s.micro){last=s.micro;age=0;}
        age+=dt;
-       atlas.visible=scope.shown=!s.micro;
+       atlas.visible=!s.micro;scope.shown=!s.micro&&!s.projection;
+       if(s.projection){
+         organ.rotation.y=1.38+(reduce?0:t*.18);
+         lights.forEach((point,i)=>{
+           const pulse=reduce?.7:(.5+.5*Math.cos(t*2.7-i*1.14))**3;
+           point.scale.setScalar(.046*(.15+pulse));
+           point.children[0].scale.setScalar(2.1+pulse*1.2);
+         });
+       }
        cells.visible=!!s.micro;neighbours.visible=choose.shown=s.micro===1;
        axon.shown=dend.shown=s.micro===2;
        cells.scale.setScalar((s.micro===2?1.32:1)*(reduce?1:1-.37*Math.max(0,1-age*3)**2));

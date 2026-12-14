@@ -100,7 +100,7 @@ const NeuronScenes=(()=>{
   </div>`;
  }
 
- function mount(root,onFire,experiment){
+ function mount(root,onFire,experiment,playbackRate=1){
   if(active?.root===root)return;
   active?.dispose();
   active=null;
@@ -200,7 +200,7 @@ const NeuronScenes=(()=>{
    gauge.style.left=w/2+'px';
    gauge.style.top=clamp(lowest+14,center.y+35,h-90)+'px';
    placeAnnotations(w,h);
-   animate(performance.now());
+   animate(performance.now()*playbackRate);
   }
   function cacheFlash(){
    if(!flashPaint)return;
@@ -350,6 +350,10 @@ const NeuronScenes=(()=>{
      release(spike+duration+1);
     }else if(pulses.length){
      halo(fx,project(pulses.at(-1).tip.point),12,'#de9d63a2');
+     if(!experiment){
+      meter.value=Lab.synapticLevel(level,now-lastInput);
+      if(meter.value>.004)frame=requestAnimationFrame(t=>animate(t*playbackRate));
+     }
     }
     return;
    }
@@ -362,14 +366,14 @@ const NeuronScenes=(()=>{
     pulse(tip.path,t/225,experiment?.gains[tip.pin]<0?'#ab5681':'#d79865');
    }
    const firing=Number.isFinite(spike)&&(release(now)||now<spike);
-   if(firing||pulses.length>0||charge>.004)frame=requestAnimationFrame(animate);
+   if(firing||pulses.length>0||charge>.004)frame=requestAnimationFrame(t=>animate(t*playbackRate));
   }
   // The classroom compares independent simultaneous input sets. The book keeps
   // its time-dependent summation and original refractory animation.
   function trial(animateTrial=true){
    if(!experiment)return;
    const {active,sum,threshold,fired}=experiment.read();
-   const now=performance.now();
+   const now=performance.now()*playbackRate;
    spike=fired&&animateTrial?now+210:-Infinity;
    pulses=[];
    reported=false;
@@ -384,7 +388,7 @@ const NeuronScenes=(()=>{
    animate(now);
   }
   function stimulate(tip){
-   const now=performance.now();
+   const now=performance.now()*playbackRate;
    if(experiment){
     if(tip.pin<0){showPart('dendrite',tip.point);return;}
     selected=tip.pin;
@@ -523,6 +527,7 @@ const NeuronScenes=(()=>{
   const correspondence=()=>project?{
    inputs:featured.map(tip=>project(tip.point)),
    body:project(soma),
+   parts:Object.fromEntries(Object.entries(anatomyLabels).map(([id,a])=>[id,project(a.point)])),
    output:project(trunk.points.at(-1))
   }:undefined;
   function restore(from=orbit,progress=1){

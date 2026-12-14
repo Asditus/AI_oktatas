@@ -1,5 +1,13 @@
 # Kiadások és döntések
 
+## v2.1.0 · A digitális neuron, 2026. december 14.
+
+- A [kiegészített kézirat](tananyag/oramenet.md) lett az óra alapja. A vetítés hét fejezete 73 rövid lépésből áll. Az időt a tanár osztja be, a fejezetmenü és az R gyorsbillentyű védi a rajzolásra szánt időt.
+- A [telefon](../d/index.html) külön oldal. Négy alkalommal kérünk beavatkozást. A belenagyítás és az ingerlés egyetlen feladat, hogy a sejtet a diák ugyanabban a folyamatban érje el. A javítás és a zajpróba elakadáskor átugorható.
+- A kettes képpontjai vezérlik a bemutatott élérzékelőket. A vonás pontozása kézi példa. A tanításból három eredeti, 32 képes csoportot rögzítettünk a magyarázathoz. Az újratanítás az eredeti `digits.js` fájlt adta.
+- Az óra szabad rajzzal zárul. A vetítő a teljes 64 → 24 → 10 folyamatot, a mobil a rajzot, a tintaarányokat és a három legerősebb tippet mutatja. A korábbi téves minta és a nyelvi modell kitekintése kikerült az órából. A LearnAI továbbra is önállóan járható be.
+- A kiadási jegyzék, a nyomtatott lap és az offline csomag az új sorrendet követi. A [mérési és használati feltételek](ux.md) külön rögzítik, mi ellenőrizhető böngészőben és mihez kell tantermi próba.
+
 ## v2.0.0 · A tollvonástól a felismerésig
 
 - A nyitó kettes, a mozgó szűrő és a beköthető háló közös képet használ. A 12 × 12 mezőn látható világosodás és sötétedés miatt érthetőbb a két ellentétes súlypár.

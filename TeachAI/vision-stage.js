@@ -1,196 +1,80 @@
 'use strict';
-// The three layers of the live handwriting model, projected into the drawing view.
 const VisionStage=(()=>{
-  const M=VisionModel,{clamp}=M;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  function mount(canvas,s){
-    const c=canvas.getContext('2d');
-    let w,h,unit,pointer=null,frame=0,last=0,zoom=1,yaw,tilt;
-    function home(){yaw=.28;tilt=.19;zoom=1;}
-    home();
-    function project(x,y,z=0){
-      const dx=x*Math.cos(yaw)-y*Math.sin(yaw),dy=x*Math.sin(yaw)+y*Math.cos(yaw);
-      return [w/2+unit*dx,h/2+unit*(dy*Math.sin(tilt)-z*Math.cos(tilt)),dy*Math.cos(tilt)+z*Math.sin(tilt)];
-    }
-    function stroke(a,b,color,size=1){
-      c.strokeStyle=color;c.lineWidth=size;c.beginPath();c.moveTo(...a.slice(0,2));c.lineTo(...b.slice(0,2));c.stroke();
-    }
-    function dot([x,y],r,fill){
-      c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
-    }
-    function text(p,t,px=13,color='#e7faf6'){
-      c.fillStyle=color;c.font='600 '+px+'px Segoe UI, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,p[0],p[1]);
-    }
-    function tag(p,title,active=false){
-      c.font='600 13px Segoe UI';const size=c.measureText(title).width+18;
-      const x=clamp(p[0],size/2+1,w-size/2-1),y=clamp(p[1],15,h-15);
-      c.fillStyle=active?'#ffcd79':'#204644';c.beginPath();c.roundRect(x-size/2,y-14,size,28,8);c.fill();
-      text([x,y],title,13,active?'#112d2b':'#efffff');
-      return [x,y,size];
-    }
-    function globe(p,r,color){
-      const grad=c.createRadialGradient(p[0]-r*.4,p[1]-r*.45,0,p[0],p[1],r);
-      grad.addColorStop(0,'#fff');grad.addColorStop(.3,color);grad.addColorStop(1,'#143335');
-      dot(p,r,grad);
-    }
-    function classifier(now){
-      const {hidden,ranked}=M.infer(s.image),max=Math.max(.01,...hidden);
-      const input=s.image.map((v,j)=>project(-4.3,(j%8-3.5)*.49,(3.5-(j>>3))*.67));
-      const layer=hidden.map((v,j)=>project(.05,(j%4-1.5)*.83,(2.5-(j>>2))*.93));
-      const out=ranked.map(([id,p])=>project(4.6,0,(4.5-id)*.6));
-      const pulse=reduced.matches?0:(now%2400)/2400;
-      for(let j=0;j<24;j++)if(hidden[j]>0){
-        const p=layer[j],g=hidden[j]/max;
-        for(let k=0;k<64;k+=3)if(s.image[k]>.15){
-          stroke(input[k],p,'rgba(101,219,179,'+(.03+g*.16)+')',.85);
-        }
-        for(let k=0;k<3;k++)stroke(p,out[k],k?'#81d8c03d':'#f1bc72a6',k?.7:1.6);
-        if(g>.55)dot(p.map((q,n)=>q+(out[0][n]-q)*pulse),2,'#ffdf95');
-      }
-      for(const [j,p] of input.entries())dot(p,unit*.127,'hsl(163 21% '+(95-76*s.image[j])+'%)');
-      for(const [j,p] of layer.entries())globe(p,unit*(.12+.14*hidden[j]/max),hidden[j]>0?'#6debc6':'#345957');
-      out.forEach((p,k)=>{globe(p,unit*.21,k?'#7db8be':'#ffb44c');text([p[0]+unit*.57,p[1]],String(ranked[k][0]),k?12:16,k?'#b8d6cf':'#ffcb76');});
-      tag([w*.17,h-17],'64 mező');tag([w*.5,h-17],'24 neuron');tag([w*.84,h-17],'10 tipp');
-    }
-    function draw(now=performance.now()){
-      const ratio=Math.min(2,devicePixelRatio||1);
-      w=canvas.clientWidth;h=canvas.clientHeight;if(!w||!h)return;
-      if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
-        canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
-      }
-      c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);
-      unit=Math.min(w/13,(h-40)/7.1)*zoom;
-      classifier(now);
-    }
-    function tick(now){
-      if(!canvas.isConnected||document.hidden||reduced.matches)return;
-      if(now-last>48){last=now;draw(now);}
-      frame=requestAnimationFrame(tick);
-    }
-    function redraw(){draw();}
-    function restart(){cancelAnimationFrame(frame);redraw();tick(performance.now());}
-    document.addEventListener('visibilitychange',restart);
-    reduced.addEventListener('change',restart);
-    function coords(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
-    const fingers=new Map();
-    let pinch;
-    canvas.onpointerdown=e=>{
-      if(e.button!==0)return;
-      const at=coords(e);canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,at);
-      if(fingers.size===2){
-        const [p,q]=[...fingers.values()];pinch={size:Math.max(1,Math.hypot(p[0]-q[0],p[1]-q[1])),zoom};pointer=null;return;
-      }
-      pointer={x:at[0],y:at[1],yaw,tilt};
-    };
-    canvas.onpointermove=e=>{
-      const at=coords(e);
-      if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,at);
-      if(pinch&&fingers.size===2){
-        const [p,q]=[...fingers.values()];zoom=clamp(pinch.zoom*Math.hypot(p[0]-q[0],p[1]-q[1])/pinch.size,.7,2.1);draw();return;
-      }
-      if(!pointer)return;
-      const p=pointer,dx=at[0]-p.x,dy=at[1]-p.y;
-      if(!NeuronProjection.isModelDrag(p,e,4))return;
-      yaw=clamp(p.yaw+dx*.006,-.95,.95);tilt=clamp(p.tilt-dy*.006,-.6,.65);draw();
-    };
-    canvas.onpointerup=e=>{fingers.delete(e.pointerId);pinch=null;pointer=null;};
-    canvas.onpointercancel=e=>{fingers.delete(e.pointerId);pinch=null;pointer=null;draw();};
-    function camera(id){
-      if(id==='home')home();
-      else if(id==='left'||id==='right')yaw=clamp(yaw+(id==='left'?-.14:.14),-.95,.95);
-      else zoom=clamp(zoom*(id==='in'?1.2:1/1.2),.7,2.1);
-      draw();
-    }
-    canvas.onkeydown=e=>{
-      const id={ArrowLeft:'left',ArrowRight:'right',Home:'home','+':'in','-':'out'}[e.key];if(id){e.preventDefault();camera(id);}
-    };
-    const resize=new ResizeObserver(redraw);resize.observe(canvas);
-    if(!reduced.matches)frame=requestAnimationFrame(tick);
-    redraw();
-    return {redraw,camera,dispose(){document.removeEventListener('visibilitychange',restart);reduced.removeEventListener('change',restart);resize.disconnect();cancelAnimationFrame(frame);}};
+  const M=VisionModel,$=q=>document.querySelector(q);
+  const icons={
+    expand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',shrink:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5',
+    notes:'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 8h8m-8 4h8m-8 4h4',
+    help:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.5 9.5a2.5 2.5 0 1 1 4 2c-1 .65-1.5.8-1.5 2.1M12 17v.1',
+    lens:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6M7 10h6m-3-3v6',
+    left:'M20 12H4m7-7-7 7 7 7',right:'M4 12h16m-7-7 7 7-7 7',down:'m6 9 6 6 6-6',
+    close:'M6 6l12 12M6 18 18 6',minus:'M5 12h14',plus:'M5 12h14M12 5v14',
+    home:'M4 5v6h6M4 11a8 8 0 1 1 2 7',more:'M4 12h.2M12 12h.2M20 12h.2',
+    qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h2v3h5m-7 4h3m4 0v-.3M21 14h-.3',
+    check:'m4 12 5 5L20 6'
+  };
+  const icon=key=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="${key==='more'?4:1.75}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[key]}"/></svg>`;
+  document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);});
+  const pad=n=>String(n).padStart(2,'0');
+  const modal=$('#modal');
+  function panel(title,html,kind=''){
+    modal.className=kind;
+    $('#panel').innerHTML=`<h2 id="dialog-title">${title}</h2>${html}`;
+    if(!modal.open)modal.showModal();
   }
-function handwriting({s,render,actions,stage,btn,$,pct}){
- const meter=$('#meterline'),update=render;
- stage.innerHTML='<canvas class="view" tabindex="0" aria-label="A számjegyolvasó háló. Nyilakkal forgatható."></canvas>';
- const view=mount($('.view'),s);
- let cleanup;
- actions.innerHTML=`<div class="write"><canvas id="ink" width="224" height="224" aria-label="Rajzolj ide egy számjegyet"></canvas><div id="ranking"></div></div>
- ${btn('clear','Új rajz')+btn('example','Téves kettes')+btn('repair','Mező besötétítése')}
- <div id="answers">Mit módosítottál? ${btn('answer','A súlyokat','weights')+btn('answer','A bemenetet','input')}</div>`;
- const pad=$('#ink'),ctx=pad.getContext('2d');
- if(!s.tried&&!s.drawing){s.drawing=true;s.image=Array(64).fill(0);}
- pad.tabIndex=0;
- let px=3,py=3;
- pad.onkeydown=e=>{
-   if(!s.drawing){if(e.key==='Enter')act('repair');return;}
-   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;
-   e.preventDefault();
-   px=M.clamp(px+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),0,7);
-   py=M.clamp(py+(e.key==='ArrowDown')-(e.key==='ArrowUp'),0,7);
-   if(e.key===' '||e.key==='Enter'){
-     ctx.fillStyle='#102d29';ctx.fillRect(px*28,py*28,28,28);s.image=M.normalise(pad);s.tried=true;update();
-   }
-   meter.textContent=(py+1)+'. sor · '+(px+1)+'. oszlop · Szóköz a rajzoláshoz';
- };
- let pen=null;
- function point(e){
-   const b=pad.getBoundingClientRect();
-   return [(e.clientX-b.left)*224/b.width,(e.clientY-b.top)*224/b.height];
- }
- function stroke(e){
-   if(pen!==e.pointerId)return;
-   ctx.lineTo(...point(e));ctx.stroke();
-   s.image=M.normalise(pad);s.tried=true;update();
- }
- pad.onpointerdown=e=>{
-   if(e.button!==0||pen!==null)return;
-   if(!s.drawing){
-     const [x,y]=point(e);
-     if(Math.floor(x/28)+8*Math.floor(y/28)===M.repair&&s.tried)act('repair');
-     return;
-   }
-   pen=e.pointerId;pad.setPointerCapture(pen);
-   ctx.beginPath();ctx.lineWidth=26;ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle='#102d29';
-   ctx.moveTo(...point(e));stroke(e);
- };
- pad.onpointermove=stroke;
- pad.onpointercancel=pad.onpointerup=e=>{if(pen===e.pointerId)pen=null;};
- if(s.drawing&&s.strokes)ctx.putImageData(s.strokes,0,0);
- cleanup=()=>{if(s.drawing)s.strokes=ctx.getImageData(0,0,224,224);};
-function drawImage(){
- const pen=$('#ink').getContext('2d');
- if(!s.drawing){
-   s.image.forEach((v,j)=>{
-     pen.fillStyle='hsl(165 12% '+(100-95*v)+'%)';pen.fillRect(j%8*28,(j>>3)*28,28,28);
-   });
-   pen.strokeStyle='#ef8400';pen.lineWidth=4;pen.strokeRect(56,28,28,28);
- }
- const blank=!s.image.some(Boolean),top=M.infer(s.image).ranked.slice(0,3);
- $('#ranking').innerHTML=blank?'Rajzolj a négyzetbe!':'Modellpontszám'+top.map(([d,p])=>`<div><b>${d}</b> ${pct(p)}<i style="width:${p*100}%"></i></div>`).join('');
- meter.textContent=blank?'Üres rajz':(s.drawing?'Saját rajz':'Címke 2')+'   ·   Első tipp '+top[0][0];
- $('#answers').hidden=!s.repaired;
- $('[data-do=example]').hidden=!s.drawing;
- $('[data-do=example]').disabled=!s.tried;
- $('[data-do=repair]').hidden=s.drawing||s.repaired;
-}
-function act(a,n){
- if(a==='clear'||a==='example'){
-   s.drawing=a==='clear';s.repaired=false;s.answer='';
-   $('#ink').getContext('2d').clearRect(0,0,224,224);
-   s.image=s.drawing?Array(64).fill(0):M.sample.x.slice();
- }
- if(a==='repair'&&!s.drawing){s.image[M.repair]=1;s.repaired=true;}
- if(a==='answer')s.answer=n;
-
- update();
-}
- return {act,camera:view.camera,dispose(){cleanup();view.dispose();},read(){
-   drawImage();view.redraw();
-   return {phase:s.drawing?'1 / 3 · Saját minta':s.repaired?'3 / 3 · Magyarázat':'2 / 3 · Másik kézírás',
-    task:s.drawing?'Rajzolj egy számjegyet, majd töltsd be a Téves kettest!':s.repaired?'Mitől változott meg a tipp?':'Sötétítsd be a narancssárga keretben lévő mezőt!',
-    meter:meter.textContent,warn:s.answer==='weights',
-    tip:s.answer==='input'?'Egyetlen képpont megváltoztatta a döntést. A háló súlyai ugyanazok maradtak.':s.answer?'Tanításkor a súlyokat igazítjuk. Most hol rajzoltál?':s.repaired?'Az első tipp 1-ről 2-re váltott.':s.drawing?'A rajz a készülékeden marad. Billentyűzettel a nyilak és a szóköz rajzolnak.':'A valódi címke 2. A háló mégis 1-re tippel.'};
- }};
-}
-  return {handwriting};
+  modal.addEventListener('click',e=>{
+    if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left||e.target.closest('a,button[data-jump]'))modal.close();
+  });
+  const matrix=(n,make)=>Array.from({length:n},(_,i)=>make(i)).join('');
+  const pen=M.stroke.map(([x,y])=>x.toFixed(3)+','+y.toFixed(3)).join(' ');
+  const stroke=`<polyline points="${pen}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const two=`<svg class="written-two" viewBox="0 0 12 12" role="img" aria-label="Kézzel írt kettes">${stroke}</svg>`;
+  function gameMenu(index){
+    panel('Telefonos kísérletek',LessonData.games.map((game,i)=>
+      `<a class="jump" ${i===index?'aria-current="step"':''} href="#diak/${game.id}"><small>${pad(i+1)}</small>${game.title}${icon('right')}</a>`).join(''));
+  }
+  // Pinch is handled before the underlying single-pointer model sees a drag.
+  // Never let lifting either finger paint a pixel, fire a cell or turn a dial.
+  function pinch(root,onZoom,signal){
+    const fingers=new Map(),options={capture:true,signal};
+    let active=false,initial=0,previous=1;
+    const distance=()=>{
+      const [a,b]=fingers.values();
+      return Math.max(2,Math.hypot(a.x-b.x,a.y-b.y));
+    };
+    root.addEventListener('pointerdown',e=>{
+      if(e.pointerType!=='touch')return;
+      fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,target:e.target});
+      if(fingers.size===2){
+        active=true;previous=1;initial=distance();
+        const [id,first]=fingers.entries().next().value;
+        first.target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:id}));
+      }
+      if(active){e.stopImmediatePropagation();e.preventDefault();}
+    },options);
+    root.addEventListener('pointermove',e=>{
+      if(!active||!fingers.has(e.pointerId))return;
+      e.stopImmediatePropagation();e.preventDefault();
+      Object.assign(fingers.get(e.pointerId),{x:e.clientX,y:e.clientY});
+      if(fingers.size!==2)return;
+      const ratio=distance()/initial;
+      onZoom(ratio/previous,ratio);
+      previous=ratio;
+    },options);
+    const end=e=>{
+      if(e.pointerType!=='touch'||!fingers.delete(e.pointerId))return;
+      if(active){e.stopImmediatePropagation();e.preventDefault();}
+      if(!fingers.size){if(active)onZoom(1,1,true);active=false;}
+    };
+    for(const ev of ['pointerup','pointercancel'])root.addEventListener(ev,end,options);
+  }
+  function prepare(){
+    $('#special').replaceChildren();$('#special').hidden=false;
+    $('#actions').replaceChildren();$('#cue').replaceChildren();$('#prompt').textContent='';
+    $('#workshop').hidden=true;
+    document.body.dataset.solved='false';
+  }
+  const bioMarkup=()=>'<div id="biological-neuron" class="neuron-experiment bio-section" data-phase="idle">'+NeuronScenes.markup()+'</div>';
+  const digitalMarkup=()=>'<div id="digital-neuron" class="neuron-experiment">'+NeuronDiagram.markup()+'</div>';
+  return {bioMarkup,digitalMarkup,$,icon,modal,panel,pad,matrix,stroke,two,gameMenu,pinch,prepare};
 })();

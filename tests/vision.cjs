@@ -5,135 +5,203 @@ const fs=require('node:fs/promises');
 const jsQR=require('jsqr');
 const {base,local,launch}=require('./lesson-driver.cjs');
 const M=require('../TeachAI/vision-model.js'),D=require('../TeachAI/digits.js');
-const ids='kep agy sejt suly el halok tanitas iras qwen'.split(' ');
-const times=[0,3,5,8,12,15,19,24,28,30];
-const pageUrl=new URL('TeachAI/index.html',base).href;
+const lesson=require('../TeachAI/lesson-data.js');
+const teacher=new URL('TeachAI/index.html',base).href;
+const phone=new URL('d/index.html',base).href;
 function models(){
- assert.equal(M.grey[M.hole],0);assert.deepEqual(M.scores,[0,0,0,0,0,0,98,151,6,0,0]);
  const s=M.initial();
- assert.equal(M.stable([1,1,0,1,1]),true);
- s.partner='B';
- for(let j=0;j<M.grey.length;j++){
-   s.relu=false;assert.equal(M.map(j,s),0);
-   s.relu=true;assert.equal(M.map(j,s),j%12===11?0:Math.abs(M.grey[j+1]-M.grey[j]));
+ assert.equal(M.errors(s),3);
+ assert.equal(s.pixels.length,144);
+ const faults=s.pixels.map((v,i)=>v!==M.grey[i]?i:-1).filter(i=>i>=0);
+ assert.deepEqual(faults.map(i=>M.grey[i]).sort(),[0,0,255]);
+ M.sample(s,3);M.paint(s,4);assert.equal(M.errors(s),3);
+ M.sample(s,M.grey.indexOf(98));M.paint(s,0);assert.equal(M.errors(s),4);
+ M.sample(s,3);M.paint(s,0);
+ for(const i of faults){
+   M.sample(s,s.pixels.indexOf(M.grey[i]));M.paint(s,i);
  }
- for(const rate of [0,1,2]){
-   const t=M.initial();t.rate=rate;M.learn(t);
-   assert.equal(M.loss(t.weights2)<1,rate!==2);
+ assert.equal(M.errors(s),0);
+ assert.deepEqual(s.pixels,M.grey);
+ assert.deepEqual(M.trials(s.weights),[5,2,0]);
+ assert.deepEqual(M.trials([1,1,0,1,1]),[6,6,6]);
+ assert.equal(M.stable([1,1,0,1,1]),true);
+ assert.equal(M.stable([0,1,0,1,2]),false);
+ assert.deepEqual([0,3,7].map(c=>M.pair(c)),[[255,255],[234,84],[98,249]]);
+ assert.deepEqual(M.scores,[0,0,0,0,0,0,98,151,6,0,0]);
+ for(let j=0;j<M.grey.length;j++){
+   assert.equal(M.edge(j,'A',false)+M.edge(j,'B',false),0);
+   assert.equal(M.edge(j)+M.edge(j,'B'),j%12===11?0:Math.abs(M.grey[j+1]-M.grey[j]));
  }
  assert.equal(D.correct,1706);assert.equal(D.total,1797);
  for(const sample of D.samples)assert.equal(M.infer(sample.x).ranked[0][0],sample.guess);
- s.image=M.sample.x.slice();assert.equal(M.infer(s.image).ranked[0][0],1);
- s.image[M.repair]=1;assert.equal(M.infer(s.image).ranked[0][0],2);
  assert.equal([...D.a,...D.b].flat().length,1810);
 }
-async function walkthrough(browser,width,teacher){
- const role=teacher?'ora':'diak';
- const p=await browser.newPage({viewport:{width,height:width===320?568:width===390?844:800},hasTouch:!teacher,reducedMotion:width===320?'reduce':'no-preference'});
- p.setDefaultTimeout(7500);
+models();
+const trace=require('../TeachAI/training-data.js');
+assert.equal(trace.batches.length,3);
+for(const [i,batch] of trace.batches.entries()){
+ assert.equal(batch.samples.length,32);
+ if(i)assert.deepEqual(batch.before,trace.batches[i-1].after);
+ for(const sample of batch.samples){
+   assert.equal(sample.x.length,64);assert(sample.x.every(v=>v>=0&&v<=1));
+   assert(Number.isFinite(sample.p)&&sample.p>=0&&sample.p<=1);
+ }
+}
+assert.equal(trace.inspect.sample.y,4);
+assert(trace.inspect.active>0&&trace.inspect.silent===0);
+assert(trace.inspect.indices[0]!==trace.inspect.indices[1]);
+assert(trace.inspect.sample.p>.01&&trace.inspect.sample.p<.99);
+assert.deepEqual(lesson.chapters.map(c=>[c.id,c.minute]),[['kep',0],['rekesz',5],['agy',7],['suly',10],['halok',13],['tanitas',17],['iras',21]]);
+assert.deepEqual(lesson.games.map(g=>g.id),['kep','agy','suly','iras']);
+assert.deepEqual(lesson.frames.filter(f=>f.phone).map(f=>f.phone),['kep','agy','suly','iras']);
+assert.equal(lesson.frames.at(-1).id,'rajz');
+assert.equal(new Set(lesson.frames.map(f=>f.id)).size,lesson.frames.length);
+assert.deepEqual(M.steps,[[.5,.5],[.75,.75],[.875,.875]]);
+assert(M.loss(M.descent([.5,.5],2.1))>M.loss([.5,.5]));
+assert(M.loss(M.descent([.5,.5],.08))<M.loss([.5,.5]));
+async function start(browser,url,width,height,reduce=false){
+ const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:reduce?'reduce':'no-preference'});
+ p.setDefaultTimeout(5800);
  if(local)await p.context().setOffline(true);
  const errors=[];
- p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
  p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
- const at=q=>p.locator(q),press=q=>teacher?at(q).click():at(q).tap();
- const action=(a,n)=>press('[data-do="'+a+'"]'+(n===undefined?'':'[data-n="'+n+'"]'));
- const solved=async()=>at('#result[data-done=true]').waitFor();
- const unsolved=async()=>assert.equal(await at('#result').getAttribute('data-done'),'false');
- const shots=process.env.TEACHAI_SHOTS;
- if(teacher)await p.clock.install();
- await p.goto(teacher?pageUrl+'#ora':new URL('d/index.html',base).href);
- for(const [k,id] of ids.entries()){
-   await at('body[data-role="'+role+'"][data-station="'+id+'"]').waitFor();
-   await p.waitForTimeout(120);
-   const range=[times[k],times[k+1]].map(n=>String(n).padStart(2,'0')).join('–');
-   assert((await at('#time').innerText()).includes(range));
-   assert.equal(await at('#guide').isVisible(),teacher);
-   assert.equal(await at('#join').isVisible(),teacher);
-   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width+' '+id);
-   await unsolved();
-   if(id==='kep'){
-     if(teacher){
-       await press('#join');
-       await at('#panel img').evaluate(img=>img.decode());
-       const png=await at('#panel img').screenshot();
-       const pixels=await p.evaluate(async data=>{
-         const img=new Image();img.src='data:image/png;base64,'+data;
-         await img.decode();const c=document.createElement('canvas');c.width=c.height=420;
-         const g=c.getContext('2d');g.drawImage(img,0,0,420,420);return Array.from(g.getImageData(0,0,420,420).data);
-       },png.toString('base64'));
-       assert.equal(jsQR(Uint8ClampedArray.from(pixels),420,420)?.data,'https://asditus.github.io/AI_oktatas/d/');
-       await p.keyboard.press('Escape');
-       await press('#clock');await p.clock.fastForward(60000);
-       assert.match(await at('#clock').innerText(),/^(28:59|29:00)$/);
-       await press('#clock');
-     }
-     await press('[data-pick="grid"]');await action('sample',M.grey.indexOf(98));await action('copy');await unsolved();
-     await action('sample',M.grey.indexOf(0));await press('[data-pick="copy"]');
-   }
-   if(id==='agy'){
-     await press('[data-pick="focus"][aria-label^="Nagyítás"]');await unsolved();
-     await press('[data-pick="focus"][aria-label^="A kiemelt"]');
-   }
-   if(id==='sejt'){
-     const tip='[data-contact="2"]';await press(tip);await unsolved();
-     for(let j=0;j<6;j++)await press(tip);
-   }
-   if(id==='suly'){
-     await action('sensor',0);await unsolved();await action('sensor',2);await action('trial');await unsolved();
-     if(await at('.diagram-editor').isVisible()){
-       await at('.diagram-editor select').selectOption('unitWeights-2');await press('[data-edit-step="1"]');
-     }else await press('[data-step=unitWeights][data-index="2"][data-delta="1"]');
-     await unsolved();await action('trial');assert.match(await at('#meterline').innerText(),/Kimenet 6/);
-   }
-   if(id==='el'){
-     await action('check');await unsolved();
-     for(let j=0;j<7;j++)await action('shift',1);
-     await action('check');assert.match(await at('#meterline').innerText(),/151/);
-     if(teacher)await p.waitForTimeout(1500);
-   }
-   if(id==='halok'){
-     await action('plug','A');await unsolved();await press('[data-pick="plug:B"]');
-     await action('relu');await unsolved();assert.match(await at('#meterline').innerText(),/Összeg 0/);
-     await action('relu');await unsolved();await action('test',1);
-   }
-   if(id==='tanitas'){
-     await action('lower');await action('choose');await action('direction',2);await unsolved();await action('direction',1);
-     await action('rate',2);await action('learn');await unsolved();await action('again');
-     await action('rate',1);await action('run');
-   }
-   if(id==='iras'){
-     assert(await at('[data-do=example]').isDisabled());
-     await action('clear');await at('#ink').scrollIntoViewIfNeeded();
-     const r=await at('#ink').boundingBox();
-     await p.mouse.move(r.x+22,r.y+20);await p.mouse.down();await p.mouse.move(r.x+80,r.y+110,{steps:7});await p.mouse.up();
-     assert.match(await at('#meterline').innerText(),/Saját rajz/);
-     await action('example');assert.match(await at('#meterline').innerText(),/tipp 1/);
-     await action('repair');assert.match(await at('#meterline').innerText(),/tipp 2/);
-     await action('answer','weights');await unsolved();await action('answer','input');
-   }
-   if(id==='qwen'){await action('predict',5);await action('sequence');await action('predict',3);
-     await action('answer','weights');await unsolved();await action('answer','context');}
-   if(process.env.TEACHAI_TRACE)console.log(width,id,await at('#meterline').innerText());
-   await solved();
-   assert.deepEqual(errors,[]);
-   if(shots&&teacher){
-     await fs.mkdir(shots,{recursive:true});await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(160);
-     await p.screenshot({path:path.join(shots,'vision-'+id+'.png'),fullPage:true});
-   }
-   await press('#next');
- }
- assert.match(await at('#panel').innerText(),/9 \/ 9/);
- await p.keyboard.press('Escape');
- if(teacher){
-   await press('#clock');await p.clock.fastForward(1800000);assert.equal(await at('#clock').innerText(),'00:00');
-   await press('#tools');await press('#panel a[href^="#diak"]');await at('body[data-role=diak]').waitFor();await unsolved();
- }
- await press('#menu');await action('go',0);await at('body[data-station=kep]').waitFor();
- await press('#reset');await unsolved();assert.deepEqual(errors,[]);
- await p.close();console.log('TeachAI vision ·',role,width,'· 9/9');
+ p.check=async()=>{assert.deepEqual(errors,[]);await p.close();};
+ await p.goto(url);
+ return p;
 }
-(async()=>{
- models();const browser=await launch(process.argv.includes('--cpu'));
- try{for(const width of [1366,390,320])await walkthrough(browser,width,width===1366);}
- finally{await browser.close();}
-})().catch(e=>{console.error(e);process.exitCode=1;});
+async function pixels(browser,width=390,height=844){
+ const p=await start(browser,phone,width,height,width===320);
+ const tap=q=>p.locator(q).tap();
+ await p.waitForSelector('body[data-role=diak][data-station=kep]');
+ assert.equal(await p.locator('#clock,#join').count(),0);
+ await tap('#begin');
+ const cell=i=>'[data-cell="'+i+'"]';
+ const count=async n=>assert.equal(await p.locator('#errors').textContent(),String(n));
+ const twice=async i=>{await tap(cell(i));await tap(cell(i));};
+ assert.equal(await p.locator('[data-cell]').count(),144);
+ await count(3);
+ await tap(cell(28));await twice(0);await count(4);
+ await tap('#undo');await count(3);
+ await twice(32);await twice(89);await count(1);
+ await tap(cell(0));await twice(62);await count(0);
+ await p.waitForSelector('body[data-solved=true]');
+ await tap('#undo');await count(1);
+ await tap('#next');await p.waitForSelector('body[data-station=agy]');
+ await tap('#prev');await count(1);
+ await p.check();
+}
+async function check(){
+ const browser=await launch(process.argv.includes('--cpu'));
+ try{
+   if(process.argv.includes('--screen'))return await presentation(browser,Number(process.argv.at(-1))||undefined);
+   await presentation(browser);
+   await drawing(browser,true,1280,720);
+   for(const [w,h] of [[390,844],[320,568]]){
+     await pixels(browser,w,h);
+     await drawing(browser,false,w,h);
+     await neuron(browser,w,h);
+   }
+   console.log('TeachAI · 73 projector frames, QR, 4 phone experiments, live 64–24–10 inference and navigation OK');
+ }finally{await browser.close();}
+}
+if(!process.argv.includes('--model'))check().catch(e=>{console.error(e);process.exitCode=1;});
+async function drawing(browser,projector,width,height){
+ const p=await start(browser,projector?teacher+'#ora/iras/rajz':phone+'#diak/iras',width,height);
+ const ink=p.locator('#ink');await ink.waitFor();
+ const rect=await ink.boundingBox();
+ assert(rect.width>=Math.min(280,width*.83),'usable drawing pad '+JSON.stringify(rect));
+ assert.equal(await p.locator('#next').isVisible(),false);
+ const predictions=p.locator('[data-score]');
+ assert.equal(await predictions.count(),projector?10:3);
+ const blank=async()=>assert.equal(await p.locator('[data-score][data-prob]').count(),0);
+ await blank();
+ const drag=(x,y,n=1)=>p.mouse.move(rect.x+x*rect.width,rect.y+y*rect.height,{steps:n});
+ await drag(.23,.18);await p.mouse.down();await drag(.76,.19,7);
+ const scores=()=>p.locator('[data-prob]').evaluateAll(nodes=>nodes.map(el=>[+el.dataset.digit,+el.dataset.prob]));
+ await p.waitForSelector('[data-prob]');
+ const first=await scores();
+ await drag(.39,.89,12);await p.mouse.up();
+ await p.waitForTimeout(70);
+ const final=await scores();
+ assert.notDeepEqual(first,final,'the prediction changes during a stroke');
+ const input=await p.locator('[data-ink]').evaluateAll(nodes=>nodes.map(el=>+el.dataset.ink));
+ assert.equal(input.length,64);
+ assert(input.some(v=>v>0&&v<1));
+ const prediction=M.infer(input);
+ assert.deepEqual(final,projector?prediction.ranked.slice().sort((a,b)=>a[0]-b[0]):prediction.ranked.slice(0,3));
+ if(projector)assert.equal(await p.locator('[data-activation]').count(),24);
+ assert((await p.locator('#clear').boundingBox()).y<height);
+ await p.locator('#clear').click();
+ await blank();
+ assert.equal(await p.locator('[data-ink="0"]').count(),64);
+ await p.check();
+}
+async function neuron(browser,width,height){
+ const p=await start(browser,phone+'#diak/agy',width,height,width===320);
+ const tap=q=>p.locator(q).tap();
+ await tap('#closer');await p.waitForSelector('body[data-depth="1"]');
+ await tap('#closer');await p.waitForSelector('body[data-depth="2"]');
+ const c='[data-contact="2"]';await tap(c);
+ assert.equal(await p.locator('#biological-neuron').getAttribute('data-phase'),'input');
+ for(let i=0;i<5;i++)await tap(c);
+ await p.waitForSelector('#biological-neuron[data-fired]');
+ await tap('#next');
+ await p.waitForSelector('#digital-neuron');
+ assert.equal(await p.locator('[data-control="multiplier-0"]').isVisible(),false);
+ await tap('[data-control="inputs-2"]');
+ assert.equal(await p.locator('#value').textContent(),'-1');
+ for(const expected of [[5,2,0],[6,6,6]]){
+   await tap('#test');await p.locator('#test:enabled').waitFor();
+   assert.deepEqual(await p.locator('#results b').allTextContents(),expected.map(String));
+   if(expected[0]===5)await tap('#more');
+ }
+ assert.equal(await p.locator('body').getAttribute('data-solved'),'true');
+ assert.equal(await p.locator('#outgoing').textContent(),'6');
+ await tap('#next');await p.waitForSelector('#ink');
+ await p.check();
+}
+async function presentation(browser,limit=lesson.frames.length){
+ const p=await start(browser,teacher,1280,720);
+ await p.waitForSelector('body[data-frame=belepes]');
+ const png=await p.locator('#special .qr img').screenshot();
+ const qr=await p.evaluate(async data=>{
+   const img=new Image();img.src='data:image/png;base64,'+data;
+   await img.decode();const c=document.createElement('canvas');c.width=c.height=420;
+   const g=c.getContext('2d');g.drawImage(img,0,0,420,420);return Array.from(g.getImageData(0,0,420,420).data);
+ },png.toString('base64'));
+ assert.equal(jsQR(Uint8ClampedArray.from(qr),420,420)?.data,'https://asditus.github.io/AI_oktatas/d/');
+ await p.locator('#clock').click();
+ await p.waitForFunction(()=>document.querySelector('#clock').textContent!=='30:00');
+ await p.locator('#clock').click();
+ await p.keyboard.press('q');await p.waitForSelector('dialog[open] .qr img');await p.keyboard.press('Escape');
+ const shots=process.env.TEACHAI_SHOTS;
+ const pictures={javitas:'kep',elteres:'rekesz',gyorsan:'agy',zaj:'suly',egyutt:'halok',volgy:'tanitas',tiz:'iras'};
+ if(shots)await fs.mkdir(shots,{recursive:true});
+ for(const [i,frame] of lesson.frames.slice(0,limit).entries()){
+   const id=frame.id;
+   if(i)await p.keyboard.press('Space');
+   await p.waitForSelector('body[data-frame="'+id+'"]');
+   assert.equal(await p.locator('#caption').textContent(),frame.title);
+   assert.equal(await p.locator('body').getAttribute('data-station'),frame.chapter.id);
+   assert.equal(await p.locator('#cue').evaluate(el=>el.querySelector('[data-game]')?.dataset.game),frame.phone);
+   assert(await p.locator('#studio').evaluate(el=>el.clientHeight>200&&(el.querySelector('#special')?.childElementCount>0||!el.querySelector('#workshop').hidden)),'empty '+id);
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight),'overflow '+id);
+   if(id==='posta')assert.equal(await p.locator('.envelope').count(),12);
+   if(id==='javitas')assert.equal(await p.locator('[data-gray]').count(),144);
+   if(id==='belep'||id==='kilep'){
+     const column=id==='belep'?3:7;
+     await p.waitForSelector('#pairing[data-column="'+column+'"]');
+     const values=await p.locator('#pairing').evaluate(el=>[+el.dataset.difference,+el.dataset.response]);
+     assert.deepEqual(values,column===3?[-150,0]:[151,151]);
+     assert.match(await p.locator('#special').textContent(),id==='belep'?/−150/:/151/);
+   }
+   if(id==='eredmeny')assert.match(await p.locator('#special').textContent(),/1\s?706/);
+   if(pictures[id]&&shots){
+     await p.waitForTimeout(id==='gyorsan'?1850:1100);
+     await p.screenshot({path:path.join(shots,'vision-'+pictures[id]+'.png')});
+   }
+ }
+ await p.keyboard.press('ArrowLeft');await p.waitForSelector('body[data-frame="'+lesson.frames[limit-2].id+'"]');
+ await p.check();
+}

@@ -135,9 +135,9 @@ const NeuronDiagram=(()=>{
    root.toggleAttribute('data-binary',binary);
    if(binary)result.output=result.gate=Number(result.sum>=state.threshold);
    const gate=controls.get('gateOperator-0');
-   gate.textContent=binary?'≥ '+state.threshold:'≥ 0';
+   gate.textContent=binary?'≥ '+state.threshold:state.directRelu?'ReLU':'≥ 0';
    gate.setAttribute('aria-label',binary?'A küszöb magyarázata':'A ReLU kapu magyarázata');
-   for(const name of ['direct-0','multiplier-0','gate-0','result-0'])controls.get(name).hidden=binary;
+   for(const name of ['direct-0','multiplier-0','gate-0','result-0'])controls.get(name).hidden=binary||!!state.directRelu;
    for(let i=2;i<5;i++){
     for(const field of ['inputs','product','unitWeights'])controls.get(field+'-'+i).hidden=binary;
    }
@@ -152,6 +152,7 @@ const NeuronDiagram=(()=>{
    show('product',state.unitWeights.map((weight,i)=>weight*inputs[i]));
    show('result',[result.output]);
    find('#neuron-output').textContent=result.output;
+   if(state.autoSignal)signal();
    refreshReadouts();
    queue();
   }
@@ -185,15 +186,18 @@ const NeuronDiagram=(()=>{
   function circuit(painter,stage,rows,colors,now){
    const enter=clamp(stage),collapse=clamp(stage-1);
    const binary=Number.isFinite(state.threshold);
+   // The short classroom explanation represents ReLU with a single gate.
+   // The book can still open that gate and show the multiplier inside.
+   const direct=binary||state.directRelu;
    if(binary)rows=[1.23,-1.23,0,0,0];
    const fade=1-ease(collapse/.65);
    const data=[
-    ...rows.map((y,i)=>({point:[inputX,y,0],r:.43,port:true,material:steel,key:'inputs-'+i,lines:[letters[i]+' '+(state.unitInputs??Lab.unitInputs)[i]],origin:mapping?.inputs[i]})),
-    ...rows.map((y,i)=>({point:[weightX,y,0],r:.46,material:brass,key:'unitWeights-'+i,lines:['×'+state.unitWeights[i]],origin:mapping?.inputs[i]})),
+    ...rows.map((y,i)=>({point:[inputX,y,0],r:state.directRelu?.56:.43,port:true,material:steel,key:'inputs-'+i,lines:[letters[i]+' '+(state.unitInputs??Lab.unitInputs)[i]],origin:mapping?.inputs[i]})),
+    ...rows.map((y,i)=>({point:[weightX,y,0],r:state.directRelu?.54:.46,material:brass,key:'unitWeights-'+i,lines:['×'+state.unitWeights[i]],origin:mapping?.inputs[i]})),
     {point:[sumX,0,.03],r:.61,material:plum,key:'adder-0',lines:['+'],origin:mapping?.body},
-    {point:[binary?2.16:gateX,0,0],r:binary?.64:.49,material:plum,key:'gateOperator-0',lines:['≥ '+(state.threshold??0)],origin:mapping?.body},
+    {point:[direct?2.16:gateX,0,0],r:direct?.77:.49,material:plum,key:'gateOperator-0',lines:[state.directRelu?'ReLU':'≥ '+(state.threshold??0)],origin:mapping?.body},
     {point:[multiplierX,0,0],r:.48,material:brass,key:'multiplier-0',lines:['×'],origin:mapping?.output},
-    {point:[outputX,0,0],r:.43,port:true,material:mint,key:'output-0',lines:[result.output],origin:mapping?.output}
+    {point:[outputX,0,0],r:state.directRelu?.56:.43,port:true,material:mint,key:'output-0',lines:[result.output],origin:mapping?.output}
    ];
    const points=data.map(({point,origin})=>{
     const unfold=ease((enter-(point[0]+5.55)/16)/.32);
@@ -209,7 +213,7 @@ const NeuronDiagram=(()=>{
     painter.line([input,weight,sum],tone,alpha,1.55);
     if(diagramMode==='digital')pulse(painter,[input,weight,sum],now,i*18,295);
     if(diagramMode==='digital'){
-     const [x,y,z]=mixPoint(weight,sum,.41);
+     const [x,y,z]=mixPoint(weight,sum,state.directRelu?.49:.41);
      wireValue(painter,'product-'+i,[x,y+.28,z],colors.dimension);
     }
    }
@@ -224,14 +228,14 @@ const NeuronDiagram=(()=>{
    const resultRoute=[multiplier,output];
    const sumTone=result.sum<0?colors.negative:colors.positive;
    painter.line(gateRoute,colors.wire,fade,1.65);
-   if(!binary){
+   if(!direct){
     painter.line(bypass,sumTone,fade*.88,1.7);
     painter.line(gateOutput,colors.wire,fade*(result.gate?1:.54),1.65);
    }
-   painter.line(binary?[gate,output]:resultRoute,colors.positive,fade*(result.output?1:.40),1.7,true);
+   painter.line(direct?[gate,output]:resultRoute,colors.positive,fade*(result.output?1:.40),1.7,true);
    if(diagramMode==='digital'){
     pulse(painter,gateRoute,now,370,190);
-    if(binary){
+    if(direct){
      if(result.output)pulse(painter,[gate,output],now,560,390);
     }else{
      pulse(painter,bypass,now,402,409);
@@ -241,7 +245,7 @@ const NeuronDiagram=(()=>{
    }
    const interactive=diagramMode==='digital'&&Math.abs(painter.facing)>.48;
    data.forEach((item,i)=>{
-    if(binary&&[2,3,4,7,8,9,12].includes(i))return;
+    if(direct&&i===12||binary&&[2,3,4,7,8,9].includes(i))return;
     const point=points[i],r=item.r*(1-.64*collapse);
     const depth=item.port?.105:.28;
     const shape=painter.slab(point,item.port?r*1.22:r,item.port?r*.85:r,depth,item.material,fade,item.port?8:2);
@@ -256,13 +260,13 @@ const NeuronDiagram=(()=>{
    const gateLabel=mixPoint(gate,multiplier,.52);
    const directLabel=mixPoint(elbow,returnElbow,.55);
    if(diagramMode==='digital'){
-    if(!binary){
+    if(!direct){
      wireValue(painter,'gate-0',[gateLabel[0],gateLabel[1]+.32,gateLabel[2]],colors.dimension);
      wireValue(painter,'direct-0',[directLabel[0],directLabel[1]+.25,directLabel[2]],colors.dimension);
     }
     const raw=mixPoint(sum,fork,.8),answer=mixPoint(multiplier,output,.58);
     wireValue(painter,'sum-0',[raw[0],raw[1]+.31,raw[2]],colors.dimension);
-    if(!binary)wireValue(painter,'result-0',[answer[0],answer[1]+.32,answer[2]],colors.dimension);
+    if(!direct)wireValue(painter,'result-0',[answer[0],answer[1]+.32,answer[2]],colors.dimension);
    }
    detail.hidden=!interactive;
   }
@@ -448,7 +452,7 @@ const NeuronDiagram=(()=>{
    const assembling=clamp(timeline-1);
    const w=viewport.clientWidth,h=viewport.clientHeight;
    if(!w||!h)return;
-   const baseGap=clamp((11.65*h/w*.88-1.10)/4,.83,2.21);
+   const baseGap=clamp((11.65*h/w*.88-1.10)/4,state.directRelu?1.26:.83,2.21);
    const gap=compact.matches?mix(baseGap,.72,ease(widen)):baseGap;
    const rows=letters.map((_,i)=>(2-i)*gap);
    const layout=diagramLayout(w,h,rows,assembling,widen);

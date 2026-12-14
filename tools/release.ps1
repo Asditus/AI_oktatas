@@ -311,7 +311,7 @@ try {
             tag_name = $tag
             target_commitish = $releaseCommit
             name = "TeachAI és LearnAI $tag"
-            body = "$Message`n`n[Tanóra]($($pages.html_url)TeachAI/) · [Diákbelépés]($($pages.html_url)d/) · [Képeskönyv]($($pages.html_url)LearnAI/) · [Óravezető]($($pages.html_url)docs/tananyag/oravezeto.pdf) · [Változások](https://github.com/$repository/blob/$tag/docs/valtozasok.md)`n`nAz offline ZIP kicsomagolása után nyisd meg a START.html fájlt."
+            body = "$Message`n`n[Tanóra]($($pages.html_url)TeachAI/) · [Diákbelépés]($($pages.html_url)d/) · [Képeskönyv]($($pages.html_url)LearnAI/) · [Tanári leirat](https://github.com/$repository/blob/$tag/docs/tananyag/oramenet.md) · [Óravezető]($($pages.html_url)docs/tananyag/oravezeto.pdf) · [Változások](https://github.com/$repository/blob/$tag/docs/valtozasok.md)`n`nAz offline ZIP kicsomagolása után nyisd meg a START.html fájlt."
         }
     }
     Publish-OfflineKit $release

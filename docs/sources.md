@@ -10,7 +10,7 @@ A projekt saját kódjának feltételei a [MIT-licencben](../LICENSE) olvasható
 
 ## Mesterséges neuron és gépi tanulás
 
-- **Öt jel.** A szorzatokat összeadjuk, majd a ReLU a pozitív összeget továbbadja, a negatívot nullára vágja. A képen a kapu nullánál is nyit, de a továbbadott szorzat akkor nulla. Az [aktivációs függvényekről szóló Google-tananyag](https://developers.google.com/machine-learning/crash-course/neural-networks/activation-functions) magyarázza, miért van szükség nemlineáris műveletre.
+- **Öt jel.** A szorzatokat összeadjuk, majd a ReLU a pozitív összeget továbbadja, a negatívot nullára vágja. Nulla bemenő összegnél a kimenet is nulla. Az [aktivációs függvényekről szóló Google-tananyag](https://developers.google.com/machine-learning/crash-course/neural-networks/activation-functions) magyarázza, miért van szükség nemlineáris műveletre.
 - **Képeskönyv.** A [Qwen2.5-0.5B-Instruct modellkártya](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) és a [konfiguráció](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json) alapján készült az architektúra-nézet. A tokenpéldák és a rögzített folytatások a helyi tananyag részei. A böngésző nem tölti le a nyelvi modell súlyait.
 
 ## Megjelenítő és eszközök
@@ -19,8 +19,14 @@ A Three.js r187 könyvtár és a RoundedBoxGeometry kiválasztott részeit a `to
 
 A QR-kódokat a Python `qrcode` 8.2 könyvtárral generáljuk, az eredményt böngészőben raszterizálva jsQR-rel olvassuk vissza. A fejlesztői függőségeket a `package-lock.json` rögzíti. A tanórai alkalmazásokhoz ezek telepítése nem szükséges.
 
-## TeachAI · Hogyan olvas a gép?
+## TeachAI · A digitális neuron
 
-A számjegyminták forrása E. Alpaydin és C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49), UCI Machine Learning Repository. [CC BY 4.0 licenc](https://creativecommons.org/licenses/by/4.0/). A mezők intenzitását átskáláztuk, a tesztképekből válogatást közlünk, a feladatokban egyes mezők módosíthatók. A licenc a mintákra is vonatkozik. A 64–24–10 háló helyben tanított modell. A felosztás, a mért eredmények és a korlátok az [óramenetben](tananyag/oramenet.md) olvashatók. A nyelvi modell ábrája a [Qwen2.5-0.5B-Instruct konfigurációján](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json) alapul.
+A postai jelenet tizenkét fiktív borítékja generált, fotóhatású illusztráció. Az irányítószámokat a vetítés rajzolja rájuk. A váci boríték kettesét programozott tollvonásból mintavételezzük. A 12 × 12 képpont szürkeértékei a fehér háttér arányát mutatják 0 és 255 között. Az élkereső a szomszédos képpontok különbségét használja. A tíz oszlopos vonáspélda kézzel beállított pontszámokkal szemlélteti a döntést.
 
-A TeachAI nyitó kettesét programozott tollvonásból mintavételezzük. A Qwen-kitekintés két helyi, CPU-s mintája a [Q4_K_M modellből](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) származik. A llama.cpp b13051 futásban a hőmérséklet 0 volt, négy jelöltet rögzítettünk. A rendszerüzenet „Finish the given sentence in the same language. Continue the sentence directly. Do not repeat the beginning.” A felhasználó szövege és a válasz előtagja ugyanaz a számsor, „1, 2, 3, 4,” vagy „8, 7, 6, 5, 4,”. Az első kimeneti token szóköz. Az utána következő token pontszámát a naplózott logaritmikus valószínűség exponenciálisa adja. Az első helyen 5 (91,9%) és 3 (82,8%) áll. A lapok a blokkok számát szemléltetik, a fényjel animáció.
+A számjegyminták forrása E. Alpaydin és C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49), UCI Machine Learning Repository. [CC BY 4.0 licenc](https://creativecommons.org/licenses/by/4.0/). A mezők értékét 16-tal osztottuk. A tanítóképek és a tesztképek válogatása ugyanezzel a licenccel érhető el.
+
+A két súlyos bevezető példa hibája a két négyzetes eltérés átlaga. Az első súly az egyik átmenet, a második a másik átmenet válaszát állítja. A szemléltetett lépésekben mindkét súly a hátralévő távolság felével közelít az 1-hez.
+
+A tényleges 64 → 24 → 10 háló közvetlenül a 64 tintaarányból dolgozik. Az első réteg ReLU-t, a kimenet softmaxot használ, tanításkor a hibát keresztentrópiával mérjük. A rajz középre kerül, 32 × 32-es képre méretezzük, majd 4 × 4 mezőnként átlagoljuk a fedettséget. A százalékok a modell válaszának megoszlását jelzik. A 13 másik embertől származó tesztadatokon elért 1706 / 1797 találatból nem következik azonos pontosság az érintőképernyős rajzokon.
+
+A `docs/tananyag/tanitas.cjs` az eredeti `optdigits.tra` és `optdigits.tes` fájlokkal futtatható. A véletlenszám-generátor kezdőértéke 20261215. A 3823 tanítókép 20 bejárásakor a csoportméret 32, a tanulási ráta 0,15. A `training-data.js` az első bejárás három egymást követő csoportjának felvétele. A négyeshez kapcsolt két súly +0,5-ös próbája két külön gondolatkísérlet azonos kezdőállapotból. A felismerő végleges súlyait a `digits.js` tartalmazza. A rajzolás ezeket nem módosítja.

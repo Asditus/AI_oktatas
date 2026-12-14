@@ -23,7 +23,19 @@ function validateSite(){
   assert.equal(new Set([...allowed,...manifest.retired]).size,allowed.length+manifest.retired.length);
   assert.equal(require('../package-lock.json').version,version);
   assert.equal(require('../package-lock.json').packages[''].version,version);
-  const vision=new Set('kep agy sejt suly el halok tanitas iras qwen'.split(' '));
+  const {chapters,games,frames}=require('../TeachAI/lesson-data.js');
+  const vision=new Set(chapters.map(c=>c.id)),phone=new Set(games.map(g=>g.id));
+  const script=read('docs/tananyag/oramenet.md');
+  const ranges=Array.from(script.matchAll(/^## (\d+)–(\d+)\. perc · /gm),m=>[+m[1],+m[2]]);
+  assert.deepEqual(ranges,chapters.map((c,i)=>[c.minute,chapters[i+1]?.minute??26]));
+  assert.equal(frames.at(-1).id,'rajz');
+  assert.equal(frames.length,73);
+  assert(!/Qwen|Téves kettes/.test(script));
+  const student=read('d/index.html');
+  assert(student.includes('data-role="diak"')&&student.includes('/activities.js?v='+version));
+  assert(!student.includes('vision.js?')&&!student.includes('location.replace'));
+  assert(read('TeachAI/index.html').includes('data-role="ora"'));
+  for(const name of ['assets/levelek.png','assets/qr-vision.svg','TeachAI/training-data.js'])assert(manifest.site.includes(name));
   function link(from,href){
     if(/^(?:https?:|#|mailto:|data:)/.test(href))return;
     const [url,hash]=href.split('#');
@@ -32,7 +44,8 @@ function validateSite(){
     if(!manifest.development.includes(from))assert(!manifest.development.includes(target),'Offline reference '+target);
     if(hash&&target==='TeachAI/index.html'){
       const [role,id]=hash.split('/');
-      assert(['ora','diak'].includes(role)&&(!id||vision.has(id)),'Unknown route '+href);
+      assert(['ora','diak'].includes(role)&&(!id||(role==='ora'?vision:phone).has(id)),'Unknown route '+href);
+      if(role==='ora'&&id)assert(frames.some(f=>f.route==='#'+hash),'Missing frame '+href);
     }
   }
   for(const name of allowed){
@@ -66,6 +79,7 @@ function validateSite(){
   const guide=bytes('docs/tananyag/oravezeto.pdf').toString('latin1');
   assert.equal(guide.match(/\/Type\s*\/Page\b/g)?.length,1);
   assert(!guide.includes('file:///'));
+  assert(guide.includes('#ora/iras/rajz')&&guide.includes('AI_oktatas/d/'));
   for(const id of vision)assert(guide.includes('#ora/'+id),'Missing teacher link '+id);
   console.log('TeachAI / LearnAI',version,'·',allowed.length,'allowed files · runtime SHA-256',runtimeHash());
 }

@@ -15,7 +15,7 @@ function dot(w,x){let s=w[x.length];for(let i=0;i<x.length;i++)s+=w[i]*x[i];retu
 function run(x){
   const h=a.map(w=>Math.max(0,dot(w,x))),z=b.map(w=>dot(w,h));
   const top=Math.max(...z),p=z.map(s=>Math.exp(s-top)),sum=p.reduce((s,n)=>s+n,0);
-  return {h,p:p.map(n=>n/sum),guess:z.indexOf(top)};
+  return {h,z,p:p.map(n=>n/sum),guess:z.indexOf(top)};
 }
 function accumulate(g,x,err){
   for(let i=0;i<x.length;i++)g[i]+=err*x[i];
@@ -24,12 +24,33 @@ function accumulate(g,x,err){
 const train=read('optdigits.tra');assert.equal(train.length,3823);
 const zero=weights=>weights.map(row=>new Float64Array(row.length));
 const ga=zero(a),gb=zero(b);
+// Record three real batches without advancing the random number generator.
+// The teaching replay contains no held-out examples or writable model.
+const trace={batches:[]};
+const rounded=n=>Number(n.toFixed(7));
+function capture(batch){
+  const samples=batch.map(({id,x,y})=>{
+    const {h,z,p,guess}=run(x);
+    const sample={id,x,y,p:rounded(p[y]),guess,confidence:rounded(p[guess])};
+    if(!trace.inspect&&y===4&&p[y]>.01&&p[y]<.99&&h.includes(0)&&Math.max(...h)>.1){
+      const indices=[h.indexOf(Math.max(...h)),h.indexOf(0)];
+      trace.inspect={sample,indices,active:rounded(h[indices[0]]),silent:h[indices[1]],score:rounded(z[4])};
+    }
+    return sample;
+  });
+  assert(trace.inspect);
+  const readWeights=()=>trace.inspect.indices.map(i=>rounded(b[4][i]));
+  const record={samples,before:readWeights()};
+  trace.batches.push(record);
+  return ()=>{record.after=readWeights();};
+}
 for(let epoch=0;epoch<20;epoch++){
   for(let i=train.length-1;i>0;i--){
     const j=Math.floor(rng()*(i+1));[train[i],train[j]]=[train[j],train[i]];
   }
   for(let start=0;start<train.length;start+=32){
     const batch=train.slice(start,start+32);
+    const finish=epoch===0&&start>=320&&start<416?capture(batch):null;
     for(const {x,y} of batch){
       const {h,p}=run(x);
       p[y]-=1; // d(cross entropy) / d(logits)
@@ -44,6 +65,7 @@ for(let epoch=0;epoch<20;epoch++){
       for(let k=0;k<w[j].length;k++)w[j][k]-=.15*g[j][k]/batch.length;
       g[j].fill(0);
     }
+    finish?.();
   }
 }
 // Evaluate the same rounded parameters as those used by the classroom page.
@@ -58,3 +80,8 @@ const code=fs.readFileSync(file,'utf8');
 const pattern=/const Digits=.*?;\n/;
 assert(pattern.test(code));
 fs.writeFileSync(file,code.replace(pattern,'const Digits='+JSON.stringify({a,b,correct,total:test.length,samples})+';\n'));
+
+const header='// UCI Optical Recognition of Handwritten Digits, CC BY 4.0. See docs/sources.md.\n';
+fs.writeFileSync(path.join(__dirname,'../../TeachAI/training-data.js'),
+  header+'const TrainingData='+JSON.stringify(trace)+';\n'+
+  "if(typeof module!=='undefined')module.exports=TrainingData;\n");
