@@ -1,5 +1,13 @@
 # Kiadások és döntések
 
+## v2.2.0 · A képponttól a tanuló hálóig, 2026. december 14.
+
+- A diák ugyanazt a kézírásmintát kapja meg, mint a vetítőn. A javítás közben előhívhatja az eredeti képet. Egy ép szürke pixelből mintát véve egymás mellett látja a tollnyom kivágását, a színt és az intenzitást.
+- Az agytól a sejthálózathoz vezető nagyítás követi az ujjak távolságát. A fény a szomszédos sejt végződésétől a kiválasztott dendritig, majd annak ágain a sejttesthez fut. A C ingerlésekor az összhatás időgörbéje megőrzi az egyes koppintások nyomát és megjelöli a küszöb elérését.
+- A hibás érzékelőt az utolsó nyolc mérésből lehet azonosítani. A görbe és az azonos betűjű bemenet ugyanazt az ágat választja ki. A súly módosításával a diák a modellen követheti a szorzatot, majd három bemenettel kipróbálhatja a beállítást.
+- A tanár szabadon végighúzhatja a közös bemeneti párt a nyolcadik soron. A két élérzékelő, a következő réteg és az eredménykép ugyanazt a pozíciót követi. A hibafelületen a pont mozgatása mindkét súlyt beállítja. A magasság és a kijelzett hiba a két tényleges eltérés négyzetének átlaga.
+- A kísérleteket a meglévő tanári lépésekbe illesztettük, hogy az osztály tippjét külön feladat vagy új diaváltás nélkül lehessen kipróbálni. A vetítés a következő lépésen visszatér a kézirat példájához.
+
 ## v2.1.0 · A digitális neuron, 2026. december 14.
 
 - A [kiegészített kézirat](tananyag/oramenet.md) lett az óra alapja. A vetítés hét fejezete 73 rövid lépésből áll. Az időt a tanár osztja be, a fejezetmenü és az R gyorsbillentyű védi a rajzolásra szánt időt.

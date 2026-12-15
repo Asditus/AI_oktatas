@@ -18,17 +18,19 @@ A vetítés alján felirat jelzi, mikor van feladat a telefonon. Mondd be a sors
 
 | Perc | Vetítés | Telefon |
 |---|---|---|
-| 0–5 | [A postán](https://asditus.github.io/AI_oktatas/TeachAI/#ora/kep) · a 0 fekete, a 255 fehér. | [01 · Kettes](https://asditus.github.io/AI_oktatas/d/#diak/kep) · Egy koppintással mintát vesznek, kettővel festenek. Két hiányzó vonaldarab és egy tintafolt. |
+| 0–5 | [A postán](https://asditus.github.io/AI_oktatas/TeachAI/#ora/kep) · a 0 fekete, a 255 fehér. | [01 · Kettes](https://asditus.github.io/AI_oktatas/d/#diak/kep) · Egy koppintással mintát vesznek, kettővel festenek. Az **Eredeti kép** gombbal összevethetik a javítást a hibátlan kettessel. |
 | 5–7 | [Tíz rekesz](https://asditus.github.io/AI_oktatas/TeachAI/#ora/rekesz) · különböző rajz, azonos számjegy. | A vászonra figyelnek. |
 | 7–10 | [Az agytól a sejtig](https://asditus.github.io/AI_oktatas/TeachAI/#ora/agy) · részek, küszöb, lassított ingerület. | [02 · Idegsejt](https://asditus.github.io/AI_oktatas/d/#diak/agy) · Két nagyítás után egyszer, majd gyors egymásutánban megérintik a C-t. |
-| 10–13 | [A digitális neuron](https://asditus.github.io/AI_oktatas/TeachAI/#ora/suly) · súly, összeg, ReLU. | [03 · Érzékelő](https://asditus.github.io/AI_oktatas/d/#diak/suly) · A C súlyát −1-ről 0-ra állítják. Az 5, 2, 0 helyett 6, 6, 6 lesz a három válasz. |
+| 10–13 | [A digitális neuron](https://asditus.github.io/AI_oktatas/TeachAI/#ora/suly) · súly, összeg, ReLU. | [03 · Érzékelő](https://asditus.github.io/AI_oktatas/d/#diak/suly) · Az öt jelgörbéről megkeresik a változó bemenetet, majd a C súlyát −1-ről 0-ra állítják. Az 5, 2, 0 helyett 6, 6, 6 lesz a három válasz. |
 | 13–17 | [Két képpontból háló](https://asditus.github.io/AI_oktatas/TeachAI/#ora/halok) · él, vonal, besorolás. | Leteszik a telefont. |
 | 17–21 | [Tanítás](https://asditus.github.io/AI_oktatas/TeachAI/#ora/tanitas) · két példa, két súly, lejtő és visszaterjesztés. | Megmutatják, merre indulnának. |
 | 21–26 | [Valódi felismerő](https://asditus.github.io/AI_oktatas/TeachAI/#ora/iras) · 64 bemenet, 24 belső neuron, 10 kimenet. | [04 · Saját rajz](https://asditus.github.io/AI_oktatas/d/#diak/iras) · Szabad rajzolás élő tippekkel. |
 
+A vetítésen két helyen követheted a diákok ötleteit. Az élkeresőben húzd vízszintesen a keretet a kettesen. Ugyanannak a két képpontnak az értéke fut mindkét neuronhoz. A hibafelületen húzd a pontot abba az irányba, amerre az osztály indulna. Mindkét példán rögtön látszik, javult-e a válasz. A következő szóköz a leirat szerinti példát hozza. [Két élérzékelő](https://asditus.github.io/AI_oktatas/TeachAI/#ora/halok/egyutt) · [Két súly hibafelülete](https://asditus.github.io/AI_oktatas/TeachAI/#ora/tanitas/volgy)
+
 **Időtartalék** · 4 perc a csatlakozásra, válaszokra, váltásokra. Legkésőbb a 25. percben nyomj **R**-t az [élő rajzhoz](https://asditus.github.io/AI_oktatas/TeachAI/#ora/iras/rajz). Állj meg egy vonás közepén. Hagyd a diákokat legalább két percig kísérletezni. A rajz a zárókép.
 
-**Tartalék** · [Egyoldalas nyomtatható óravezető](docs/tananyag/oravezeto.pdf) és [v2.1.0 offline csomag](https://github.com/Asditus/AI_oktatas/releases/download/v2.1.0/TeachAI-2.1.0-offline.zip). Csomagold ki, majd nyisd meg a `START.html` fájlt. A csomagban hét tartalék kép van. A QR a nyilvános diákoldalra mutat. Internet nélkül minden használt eszközön külön helyi példány szükséges.
+**Tartalék** · [Egyoldalas nyomtatható óravezető](docs/tananyag/oravezeto.pdf) és [v2.2.0 offline csomag](https://github.com/Asditus/AI_oktatas/releases/download/v2.2.0/TeachAI-2.2.0-offline.zip). Csomagold ki, majd nyisd meg a `START.html` fájlt. A csomagban hét tartalék kép van. A QR a nyilvános diákoldalra mutat. Internet nélkül minden használt eszközön külön helyi példány szükséges.
 
 Az önálló [LearnAI képeskönyv](https://asditus.github.io/AI_oktatas/LearnAI/) külön tananyag. A tanári vetítésből a jegyzeten át is megnyitható.
 

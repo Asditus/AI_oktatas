@@ -230,6 +230,7 @@ const NeuronVolume=(()=>{
   for(const node of nodes)mesh('node',tube(node.points,t=>.053+.003*Math.sin(Math.PI*t),14));
   mesh('soma',membraneMesh(soma,clearance,stems),{alpha:.31});
   const primary=scene.slice();
+  for(const entry of primary)entry.primary=true;
   for(const [index,receiver] of receivers.entries()){
    const {branch,terminal,body,transform,rotate}=receiver;
    mesh('axon',tube(branch.points,t=>.046-.026*t,12));
@@ -252,6 +253,9 @@ const NeuronVolume=(()=>{
  in vec3 aPoint;
  in vec3 aNormal;
  uniform vec2 angle;
+ uniform mat3 orientation;
+ uniform vec3 offset;
+ uniform float cellScale;
  uniform vec2 screenScale;
  uniform vec2 shift;
  uniform float pivot;
@@ -264,8 +268,8 @@ const NeuronVolume=(()=>{
  }
  void main(){
   point=aPoint;
-  normalView=turn(aNormal);
-  vec3 q=turn(aPoint-vec3(pivot,0.,0.));
+  normalView=turn(orientation*aNormal);
+  vec3 q=turn(orientation*aPoint*cellScale+offset-vec3(pivot,0.,0.));
   float w=1.-q.z/17.;
   gl_Position=vec4(q.xy*screenScale+shift*w,-q.z*.05,w);
  }`;
@@ -274,6 +278,7 @@ const NeuronVolume=(()=>{
  in vec3 normalView;
  in vec3 point;
  uniform vec4 tone;
+ uniform float visibility;
  uniform bool membrane;
  uniform float fadeFrom;
  uniform vec3 somaCenter;
@@ -303,7 +308,7 @@ const NeuronVolume=(()=>{
   tint-=.12*rim;
   float radius=length((point-somaCenter)/vec3(.54,.455,.37));
   float opacity=membrane?mix(tone.a+.41*rim+max(0.,grain)*.4,1.,smoothstep(1.09,1.42,radius)):tone.a;
-  outColor=vec4(clamp(tint,0.,1.),opacity*(1.-smoothstep(fadeFrom,fadeFrom+2.55,point.x)));
+  outColor=vec4(clamp(tint,0.,1.),visibility*opacity*(1.-smoothstep(fadeFrom,fadeFrom+2.55,point.x)));
  }`;
  function gpu(gl,scene,{pivot,soma}){
   function shader(type,source){
@@ -321,7 +326,7 @@ const NeuronVolume=(()=>{
    const info=gl.getProgramInfoLog(program);gl.deleteProgram(program);throw Error(info);
   }
   const xyz=gl.getAttribLocation(program,'aPoint'),normal=gl.getAttribLocation(program,'aNormal');
-  const uniforms=['angle','screenScale','shift','pivot','tone','membrane','somaCenter','fadeFrom'];
+  const uniforms=['angle','screenScale','shift','pivot','tone','membrane','somaCenter','fadeFrom','orientation','offset','cellScale','visibility'];
   const locations=Object.fromEntries(uniforms.map(name=>[name,gl.getUniformLocation(program,name)]));
   const objects=scene.map(entry=>{
    const buffer=gl.createBuffer(),vao=gl.createVertexArray();
@@ -331,7 +336,8 @@ const NeuronVolume=(()=>{
    gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(normal);
    return {...entry,buffer,vao};
   });
-  function render({w,h,scale,view,center},flash){
+  const identity=[1,0,0,0,1,0,0,0,1];
+  function render({w,h,scale,view,center,field},flash){
    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
    gl.clearColor(0,0,0,0);gl.depthMask(true);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
@@ -350,16 +356,25 @@ const NeuronVolume=(()=>{
      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     }
     else gl.disable(gl.BLEND);
-    for(const entry of objects){
-     if(flash!==undefined&&entry.cell!==flash)continue;
-     const alpha=flash!==undefined?1:entry.alpha;
-     if((alpha<1)!==translucent)continue;
-     gl.bindVertexArray(entry.vao);
-     gl.uniform4f(locations.tone,...entry.color,alpha);
-     gl.uniform1i(locations.membrane,Number(flash===undefined&&!entry.cell&&entry.part==='soma'));
-     gl.uniform1f(locations.fadeFrom,entry.fadeFrom??100);
-     gl.drawArrays(gl.TRIANGLES,0,entry.vertices.length/6);
+    function drawCell(instance){
+     gl.uniformMatrix3fv(locations.orientation,false,instance?.matrix??identity);
+     gl.uniform3fv(locations.offset,instance?.offset??[0,0,0]);
+     gl.uniform1f(locations.cellScale,instance?.size??1);
+     gl.uniform1f(locations.visibility,instance?field.opacity:1);
+     for(const entry of objects){
+      if(instance&&(!entry.primary||entry.cell))continue;
+      if(flash!==undefined&&entry.cell!==flash)continue;
+      const alpha=flash!==undefined?1:entry.alpha;
+      if((alpha<1||Boolean(instance&&field.opacity<1))!==translucent)continue;
+      gl.bindVertexArray(entry.vao);
+      gl.uniform4f(locations.tone,...entry.color,alpha);
+      gl.uniform1i(locations.membrane,Number(flash===undefined&&!entry.cell&&entry.part==='soma'));
+      gl.uniform1f(locations.fadeFrom,entry.fadeFrom??100);
+      gl.drawArrays(gl.TRIANGLES,0,entry.vertices.length/6);
+     }
     }
+    if(field&&flash===undefined)for(const instance of field.inputs)drawCell(instance);
+    drawCell();
    }
    group(false);
    if(flash===undefined)group(true);
@@ -374,31 +389,38 @@ const NeuronVolume=(()=>{
  function software(canvas,scene,soma){
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
-  function render({w,h,project,dpr},flash){
+  function render({w,h,project,dpr,field},flash){
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
    const faces=[];
-   for(const entry of scene){
-    if(flash!==undefined&&entry.cell!==flash)continue;
-    const color=entry.color;
-    for(let i=0;i<entry.vertices.length;i+=18){
-     const a=project(entry.vertices.slice(i,i+3)),b=project(entry.vertices.slice(i+6,i+9)),c=project(entry.vertices.slice(i+12,i+15));
-     if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>=0)continue;
-     const n=unit(cross([b.x-a.x,a.y-b.y,(b.z-a.z)*65],[c.x-a.x,a.y-c.y,(c.z-a.z)*65]));
-     const light=Math.max(0,dot(n,[-.44,.68,.59]));
-     const rim=(1-Math.max(0,n[2]))**2.3;
-     const membrane=!entry.cell&&entry.part==='soma';
-     let alpha=flash!==undefined?1:entry.alpha;
-     if(entry.fadeFrom)alpha*=1-Math.max(0,Math.min(1,(entry.vertices[i]-entry.fadeFrom)/2.55));
-     if(flash===undefined&&membrane){
-      const radius=Math.hypot(...soma.map((value,j)=>(entry.vertices[i+j]-value)/somaRadii[j]));
-      const transition=Math.max(0,Math.min(1,(radius-1.09)/.33));
-      const rimAlpha=alpha+.41*rim;
-      alpha=rimAlpha+(1-rimAlpha)*transition;
+   function drawCell(instance){
+    const place=instance?point=>project(instance.transform(point)):project;
+    for(const entry of scene){
+     if(instance&&(!entry.primary||entry.cell))continue;
+     if(flash!==undefined&&entry.cell!==flash)continue;
+     const color=entry.color;
+     for(let i=0;i<entry.vertices.length;i+=18){
+      const a=place(entry.vertices.slice(i,i+3)),b=place(entry.vertices.slice(i+6,i+9)),c=place(entry.vertices.slice(i+12,i+15));
+      if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>=0)continue;
+      const n=unit(cross([b.x-a.x,a.y-b.y,(b.z-a.z)*65],[c.x-a.x,a.y-c.y,(c.z-a.z)*65]));
+      const light=Math.max(0,dot(n,[-.44,.68,.59]));
+      const rim=(1-Math.max(0,n[2]))**2.3;
+      const membrane=!entry.cell&&entry.part==='soma';
+      let alpha=flash!==undefined?1:entry.alpha;
+      if(entry.fadeFrom)alpha*=1-Math.max(0,Math.min(1,(entry.vertices[i]-entry.fadeFrom)/2.55));
+      if(flash===undefined&&membrane){
+       const radius=Math.hypot(...soma.map((value,j)=>(entry.vertices[i+j]-value)/somaRadii[j]));
+       const transition=Math.max(0,Math.min(1,(radius-1.09)/.33));
+       const rimAlpha=alpha+.41*rim;
+       alpha=rimAlpha+(1-rimAlpha)*transition;
+      }
+      if(instance)alpha*=field.opacity;
+      const tone=color.map(v=>Math.round(255*Math.max(0,Math.min(1,v*(.74+.28*light)+.07-.12*rim))));
+      faces.push({a,b,c,depth:(a.z+b.z+c.z)/3,tone,alpha});
      }
-     const tone=color.map(v=>Math.round(255*Math.max(0,Math.min(1,v*(.74+.28*light)+.07-.12*rim))));
-     faces.push({a,b,c,depth:(a.z+b.z+c.z)/3,tone,alpha});
     }
    }
+   if(field&&flash===undefined)for(const instance of field.inputs)drawCell(instance);
+   drawCell();
    faces.sort((a,b)=>a.depth-b.depth);
    for(const {a,b,c,tone,alpha} of faces){
     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();
@@ -408,8 +430,11 @@ const NeuronVolume=(()=>{
   return {render,dispose(){}};
  }
 
+ // One immutable reconstruction serves all the successive classroom views.
+ const reconstructions=new WeakMap();
  function attach(canvas,spec){
-  const scene=build(spec);
+  if(!reconstructions.has(spec))reconstructions.set(spec,build(spec));
+  const scene=reconstructions.get(spec);
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true});
   const painter=gl?gpu(gl,scene,spec):software(canvas,scene,spec.soma);
   if(!painter)return null;

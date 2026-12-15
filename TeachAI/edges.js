@@ -15,6 +15,42 @@ const Edges=(()=>{
    const mark=(j,size)=>rect((j%12)*size,Math.floor(j/12)*size,size,size,'none',3,'#ffb134',4);
    const label=(x,s)=>text(x,45,s,28,muted);
 
+   // Work in the raster's own coordinates, also when the projector letterboxes the SVG.
+   function scanControl(x,y,size){
+     const top=y+M.row*size,w=12*size;
+     return g(x,top,rect(0,0,w,size,'#66cdb71c',0,teal,1.3)+
+       text(w/2,(12-M.row)*size+27,'←  Húzd a keretet  →',20,teal)+
+       `<rect id="scan-input" width="${w}" y="${-M.row*size}" height="${w}" fill="transparent"
+        tabindex="0" role="slider" aria-label="Képpontpár a nyolcadik sorban" aria-valuemin="1" aria-valuemax="11"/>`);
+   }
+   function enableScan(size,column,draw){
+     const control=stage.querySelector('#scan-input');
+     let active=false,manual=false,current=column;
+     function set(c){
+       current=M.clamp(c,0,10);draw(current);
+       const [p,q]=M.pair(current);
+       control.setAttribute('aria-valuenow',current+1);
+       control.setAttribute('aria-valuetext',`${current+1}. pár, bal ${p}, jobb ${q}`);
+     }
+     function point(e){
+       const local=new DOMPoint(e.clientX,e.clientY).matrixTransform(control.getScreenCTM().inverse());
+       set(Math.floor(local.x/size));
+     }
+     control.addEventListener('pointerdown',e=>{
+       if(e.button!==0||!e.isPrimary)return;
+       active=manual=true;control.setPointerCapture(e.pointerId);point(e);
+     },{signal});
+     control.addEventListener('pointermove',e=>{if(active&&control.hasPointerCapture(e.pointerId))point(e);},{signal});
+     control.addEventListener('lostpointercapture',()=>{active=false;},{signal});
+     control.addEventListener('keydown',e=>{
+       const next={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:10}[e.key];
+       if(next===undefined)return;
+       manual=true;e.preventDefault();set(next);
+     },{signal});
+     set(column);
+     return c=>{if(!manual)set(c);};
+   }
+
    if(k<=3||k===5){
      const column=[0,0,3,7,0,3][k];
      const intro=k===0;
@@ -26,7 +62,7 @@ const Edges=(()=>{
        circle(773,366,46,teal)+text(773,366,'+1',37,milk)+
        circle(938,269,58,ink)+
        text(1031,224,'ReLU',23,muted)+'<g id="pairing"></g>';
-     stage.innerHTML=svg(drawn);
+     stage.innerHTML=svg(drawn+scanControl(35,81,34));
      let lastColumn;
      const pairing=$('#pairing');
      function place(c){
@@ -41,15 +77,32 @@ const Edges=(()=>{
          tag(1111,269,intro?'?':a[M.row*12+c],teal,104)+
          (intro?text(826,474,'Jobb képpont − bal képpont',36,ink):
           text(842,474,`${q} − ${p} = ${number(sum)}`,44,sum<0?orange:teal))+
-         line(`M${mid-17} ${top}V${top-26}C${mid-17} 172 446 172 580 172`,orange,4)+
+         '<g class="pixel-leads">'+line(`M${mid-17} ${top}V${top-26}C${mid-17} 172 446 172 580 172`,orange,4)+
          line(`M${mid+17} ${top+34}V${top+62}C${mid+17} 439 445 366 580 366`,teal,4)+
-         pair(615,172,p)+pair(615,366,q)+g(35,81,pick(M.row*12+c,34))+
+         '</g>'+pair(615,172,p)+pair(615,366,q)+g(35,81,pick(M.row*12+c,34))+
          text(left+17,top+17,p,15,p<130?milk:ink,700)+text(left+51,top+17,q,15,q<130?milk:ink,700);
+     }
+     const scan=enableScan(34,column,place);
+     if(intro&&forward&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+       const rack=document.createElementNS('http://www.w3.org/2000/svg','g');
+       rack.innerHTML=[2,1,4,1,2].map((n,j)=>{
+         const y=114+j*78;
+         return line(`M482 ${y}Q537 ${y} 575 ${j<2?172:366}`,muted,2.5)+
+           tag(454,y,'ABCDE'[j]+' '+n,ink,77);
+       }).join('');
+       stage.querySelector('svg').append(rack);
+       tween(signal,1250,t=>{
+         rack.style.opacity=1-art.smooth(t*2.15);
+         rack.setAttribute('transform',`translate(${-44*art.smooth(t*2)} 0)`);
+         const alpha=art.smooth(t*2-.55);
+         pairing.querySelector('.pixel-leads').style.opacity=alpha;
+         if(t===1)rack.remove();
+       });
      }
      if(forward&&(k===2||k===3)){
        const start=k===2?0:3;
-       tween(signal,610,t=>place(Math.round(start+(column-start)*t)));
-     }else place(column);
+       tween(signal,610,t=>scan(Math.round(start+(column-start)*t)));
+     }
      return;
    }
    if(k===4){
@@ -65,26 +118,40 @@ const Edges=(()=>{
      return;
    }
    if(k<=10){
-     const connect=k>=8,c=k===6||k===8?3:k===10?0:7,j=M.row*12+c;
-     const [l,r]=M.pair(c);
-     const detector=(y,branch)=>{
-       const first=branch===0,col=first?teal:orange,n=first?a[j]:b[j];
-       return g(0,y,
-        line('M338 -45H491L639 0M338 45H491L639 0',col,3.8)+
-        pair(340,-45,l,69)+pair(340,45,r,69)+
-        tag(492,-45,first?'−1':'+1',first?orange:teal)+tag(492,45,first?'+1':'−1',first?teal:orange)+
-        circle(638,0,52,col)+text(638,0,n,38,milk)+
-        (connect?line('M690 0L842 '+(270-y),col,4)+tag(760,(270-y)*.47,'× 1',col,71):
-          line('M690 0H830',col,4)+arrow(830,0,col)+g(880,-91,raster(first?a:b,12,15,true)+mark(j,15))));
-     };
-     stage.innerHTML=svg(label(143,'Ugyanaz a pár')+label(407,'Bemenet és súly')+label(638,'ReLU')+
-       label(973,connect?'Második réteg':'Egy-egy él')+
-       g(12,138,raster(M.grey,12,21)+pick(j,21))+
-       detector(158,0)+detector(382,1)+
-       (connect?circle(852,270,49,ink)+text(852,270,both[j],34,milk)+line('M901 270H936',teal,4)+
-          g(945,156,raster(both,12,19,true)+mark(j,19))+
-          text(838,494,`${a[j]} + ${b[j]} = ${both[j]}`,36,ink):
-          text(505,500,'Két különböző válasz ugyanarra a képpontpárra',25,muted)));
+     const connect=k>=8,column=k===6||k===8?3:k===10?0:7;
+     stage.innerHTML=svg(label(135,'Ugyanaz a pár')+label(351,'Képpontok')+label(520,'Súlyok')+label(692,'Első réteg')+
+       label(973,connect?'Második réteg':'Egy-egy él')+g(12,138,raster(M.grey,12,21))+
+       '<g id="detectors"></g>'+scanControl(12,138,21));
+     let previous;
+     enableScan(21,column,c=>{
+       if(c===previous)return;
+       previous=c;
+       const j=M.row*12+c;
+       const [l,r]=M.pair(c);
+       const detector=(y,first)=>{
+         const col=first?teal:orange,n=first?a[j]:b[j];
+         return g(0,y,
+           line('M516 -40H558L675 0M516 40H558L675 0',col,3.8)+
+           tag(520,-40,first?'−1':'+1',first?orange:teal,72)+tag(520,40,first?'+1':'−1',first?teal:orange,72)+
+           text(681,-76,first?'Kilépés':'Belépés',25,col)+
+           circle(681,0,49,col)+text(681,-10,n,35,milk)+text(681,20,'ReLU',17,milk)+
+           (connect?line('M730 0L870 '+(270-y),col,n?5:2)+tag(797,(270-y)*.51,'× 1',col,65):
+             line('M730 0H866',col,n?5:2)+arrow(866,0,col)+g(905,-83,raster(first?a:b,12,14,true)+mark(j,14))));
+       };
+       const cellX=12+(c+.5)*21,cellY=138+(M.row+.5)*21;
+       const feed=(x,y,target)=>line(`M${x} ${cellY} Q${x} ${target} 306 ${y}`,ink,2.7);
+       const split=(y,upper,lower)=>line(`M383 ${y}H403C448 ${y} 444 ${upper} 486 ${upper} M403 ${y}C448 ${y} 444 ${lower} 486 ${lower}`,muted,3)+circle(403,y,4,ink);
+       const output=stage.querySelector('#detectors');
+       output.dataset.combined=both[j];
+       output.innerHTML=feed(cellX,193,183)+feed(cellX+21,343,374)+g(12,138,pick(j,21))+
+         split(193,118,342)+split(343,198,422)+pair(350,193,l,67)+pair(350,343,r,67)+
+         text(350,137,'Bal',22,muted)+text(350,405,'Jobb',22,muted)+
+         detector(158,true)+detector(382,false)+
+         (connect?circle(875,270,43,ink)+text(875,270,both[j],34,milk)+line('M918 270H940',teal,4)+
+            g(945,156,raster(both,12,19,true)+mark(j,19))+
+            text(838,494,`${a[j]} + ${b[j]} = ${both[j]}`,36,ink):
+            text(505,500,'Két különböző válasz ugyanarra a képpontpárra',25,muted));
+     });
      return;
    }
    if(k===11||k===12){

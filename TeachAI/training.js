@@ -62,17 +62,38 @@ const Training=(()=>{
    signal.addEventListener('abort',()=>work.classList.remove('terrain'));
    stage.classList.add('terrain-data');
    signal.addEventListener('abort',()=>stage.classList.remove('terrain-data'));
-   function update(t){
-     const f=art.smooth(t);
-     const pair=goal.map((w,j)=>start[j]+(w-start[j])*f);
-     showModel('tanitas',{weights2:pair,step,path:M.steps,reveal:k===4?t:1,fog:k===5,reset:t===0&&k===4});
+   stage.innerHTML='<div class="terrain-readout"></div>';
+   const panel=stage.firstElementChild;
+   let manual=false;
+   if(k===4){
+     const controls=document.createElement('div');
+     controls.className='weight-pair';
+     controls.innerHTML=[1,2].map((n,i)=>`<label>${n}. súly <output></output>
+       <input type="range" min="0" max="2" step="0.01" value="${goal[i]}"></label>`).join('');
+     stage.append(controls);
+     for(const input of controls.querySelectorAll('input')){
+       input.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))e.stopPropagation();},{signal});
+       input.addEventListener('input',()=>place([...controls.querySelectorAll('input')].map(e=>+e.value)),{signal});
+     }
+     $('#prompt').textContent='Húzd a pontot a felületen! Hol lesz mindkét válasz pontosan egy?';
+   }
+   function place(pair){manual=true;display(pair,1);}
+   function display(pair,t){
+     showModel('tanitas',{weights2:pair,step,path:M.steps,reveal:k===4?t:1,fog:k===5,reset:t===0&&k===4,place:k===4?place:null});
      const row=(n,i)=>g(0,148+i*147,
        rect(22,-30,56,56,i?'white':'black',2,muted)+rect(78,-30,56,56,i?'black':'white',2,muted)+
        text(221,0,fmt(n,3),34,teal)+text(343,0,'1',34,muted)+
-       rect(412,-9,127,18,'#cfded5',9)+rect(412,-9,127*(1-n),18,orange,9));
-     stage.innerHTML=svg(text(77,54,'Példa',24,muted)+text(221,54,'Válasz',24,muted)+text(343,54,'Cél',24,muted)+text(477,54,'Eltérés',24,muted)+
+       rect(412,-9,127,18,'#cfded5',9)+rect(412,-9,127*Math.abs(1-n),18,orange,9));
+     panel.innerHTML=svg(text(77,54,'Példa',24,muted)+text(221,54,'Válasz',24,muted)+text(343,54,'Cél',24,muted)+text(477,54,'Eltérés',24,muted)+
        row(pair[0],0)+row(pair[1],1)+line('M18 380H543','#bdd2c9',2)+
-       text(281,438,'Hiba   '+fmt(M.loss(pair),4),42,orange),565,520);
+       text(281,438,'Hiba   '+fmt(M.loss(pair),4),42,M.loss(pair)===0?teal:orange),565,490);
+     panel.dataset.loss=M.loss(pair);
+     stage.querySelectorAll('.weight-pair label').forEach((el,i)=>{
+       el.querySelector('input').value=pair[i];el.querySelector('output').textContent=fmt(pair[i]);
+     });
+   }
+   function update(t){
+     if(!manual)display(goal.map((w,j)=>start[j]+(w-start[j])*art.smooth(t)),t);
    }
    tween(signal,k===4?2100:880,update);
  }

@@ -269,3 +269,53 @@ body[data-role=diak]{max-width:940px;margin:auto;min-height:500px;--side:clamp(1
 #workshop.terrain{left:47%;z-index:2}
 #special.terrain-data{width:45%;left:3%;z-index:1}
 .terrain .model-label{font-size:clamp(14px,1.56cqw,35px);background:#fffef1e6;box-shadow:none;padding:.13em .5em}
+
+/* Keep the specimen and measuring tools within reach even on a short phone. */
+.welcome #studio .specimen{width:min(78cqw,76cqh);border:1px solid #e6e9df}
+.tabletop{grid-template-rows:minmax(0,1fr) auto;gap:4px;padding-block:4px}
+#board{grid-row:1;width:min(92cqw,calc(100cqh - 62px),620px)}
+#compare{grid-row:2;min-height:44px;background:#fffef9eb;border:1px solid #b1c6be;border-radius:22px;padding:.3em 1.15em;color:var(--accent)}
+#compare[aria-pressed=true]{color:white;background:var(--accent)}
+[data-role=diak] #studio:has(.tabletop){mask-image:none}
+.scope-nav{display:flex;justify-content:center;gap:8px}
+#workshop.microscope{z-index:2}
+.microscope canvas.cortex{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.microscope canvas.cortex:active{cursor:grabbing}
+#special.tissue{background:radial-gradient(ellipse at center,#deeff6,transparent 70%)}
+#special.tissue :is(.neuron-stage-controls,.bio-annotations,.neuron-charge){visibility:hidden;pointer-events:none}
+[data-role=diak][data-station=suly] #studio{background:radial-gradient(ellipse at 50% 52%,#dceae450,transparent 71%)}
+.traces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#112f32;padding:3px;border-radius:12px}
+.trace{display:grid;grid-template-rows:14px 1fr;gap:0;align-items:center;min-height:44px;padding:4px 6px;border:1px solid transparent;border-radius:8px;background:#193d40;color:#ecf8ed;text-align:left;font:600 12px/1 var(--mono)}
+.trace:is(:hover,:focus-visible){background:#265752;color:white}
+.trace[aria-pressed=true]{background:#245650;border-color:#94eac9;color:white}
+.trace svg{display:block;width:100%;height:22px;overflow:visible}
+.trace-grid{fill:none;stroke:#85b5a8;stroke-opacity:.19;stroke-width:.7}
+.trace-line{fill:none;stroke:#95e4c4;stroke-width:1.75;vector-effect:non-scaling-stroke}
+.trace circle{fill:#fff6c4}
+#results [data-verdict=miss]{background:#fbeada;color:#852d10}
+#results [data-verdict=pass]{background:#dbf1df;color:#16573f}
+#results .live{box-shadow:inset 0 -3px #d17619}
+#scan-input{cursor:ew-resize;touch-action:none}
+#scan-input:focus-visible{stroke:var(--accent);stroke-width:3;outline:none}
+#special.terrain-data{display:flex;flex-direction:column;justify-content:center;gap:4px}
+.terrain-readout{width:100%;min-height:0;display:grid;place-items:center}
+.terrain-readout .plate{width:100%;height:auto;max-height:70cqh}
+.weight-pair{width:100%;display:flex;gap:1.5cqw}
+.weight-pair label{flex:1;min-width:0;padding:4px 1cqw;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:clamp(13px,1.3cqw,24px)}
+.weight-pair output{float:right;color:var(--accent);font-family:var(--mono)}
+.weight-pair input{display:block;width:100%;min-height:24px;accent-color:var(--accent)}
+@media(max-height:680px){
+ .traces{padding:1px;gap:1px}
+ [data-role=diak][data-station=suly] #actions{padding-top:0}
+ [data-role=diak][data-station=suly] #studio #digital-neuron .diagram-viewport{bottom:38px}
+}
+
+#sample-ink{width:24px;height:24px;flex-shrink:0;background:white;color:black;border:1px solid #96aba6;border-radius:4px;overflow:hidden}
+#studio .neuron-charge.with-trace{width:min(72vw,330px);gap:0}
+#studio .neuron-charge.with-trace::after{display:none}
+#studio .with-trace progress{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+.charge-trace{display:block;width:100%;height:auto;background:#fffef8ed;border:1px solid #c2d5cb;border-radius:8px}
+.charge-trace text{font:600 11px "Segoe UI",sans-serif;fill:#815028}
+.charge-trace .response{fill:none;stroke:#0c7968;stroke-width:2.4;stroke-linejoin:round}
+.charge-trace .spikes{fill:#be511f}
+[data-role=ora] #studio .neuron-charge.with-trace{width:clamp(240px,32cqw,430px)}

@@ -222,7 +222,7 @@ const ModelViewport=(()=>{
       if(e.pointerId!==drag.id)return;
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(!NeuronProjection.isModelDrag(drag,e,6))return;
-      if(main.spec.place&&['ball','surface'].includes(drag.key)){
+      if(main.spec.place&&state()[main.id].place&&['ball','surface'].includes(drag.key)){
         const point=pick(e,true);
         if(point)main.spec.place(point);
         return;

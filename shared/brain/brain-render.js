@@ -2,6 +2,7 @@
 'use strict';
 
 const BrainRender = (() => {
+ const initialView={yaw:1.04,pitch:.16,zoom:1};
  const header = `#version 300 es
  precision highp float;`;
  const projection = `
@@ -56,6 +57,7 @@ const BrainRender = (() => {
  uniform sampler2D normalMap;
  uniform bool textured;
  uniform bool depthOnly;
+ uniform float activityTime;
  ${reveal}
  out vec4 color;
  float grain(vec3 p){
@@ -100,6 +102,15 @@ const BrainRender = (() => {
    float micro=grain(localPoint*225.);
    float detail=1.-smoothstep(.72,1.5,length(fwidth(localPoint*225.)));
    clay*=1.+(micro-.5)*.064*detail;
+   // A slow wash across connected folds, fixed to the specimen as it turns.
+   if(activityTime>=0.){
+     float sweep=localPoint.z+.30*localPoint.y+.15*sin(3.*localPoint.x+1.6*localPoint.y);
+     float phase=3.6*sweep-activityTime*.84;
+     float band=smoothstep(-.4,.94,cos(phase));
+     float upper=smoothstep(-.32,.19,localPoint.y);
+     float warmth=band*upper*(.62+.38*key);
+     clay+=vec3(.092,.083,.037)*warmth;
+   }
    color=vec4(clay,solidity);
  }`;
  const volumeVertex = `${header}
@@ -202,7 +213,7 @@ const BrainRender = (() => {
   return {x:x*cam.projection[0]*view.zoom/(3.8-z)+view.pan[0],
           y:y*cam.projection[1]*view.zoom/(3.8-z)+view.pan[1],z};
  }
- function create(canvas,refresh){
+ function create(canvas,refresh,{surfaceOnly=false,maxTextureSize=4096}={}){
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
   if(!gl)return null;
   let active=true;
@@ -240,19 +251,22 @@ const BrainRender = (() => {
    return {program,u,buffer,stride,vao,count:data.length/stride};
   }
   const {shell,nodes,edges}=geometry();
-  const surface=pipeline(shellVertex,shellFragment,shell,[['position',3],['normal',3],['texcoord',2]],['depthOnly','textured','colorMap','normalMap']);
-  const volume=pipeline(volumeVertex,volumeFragment,nodes,[['position',3],['ends',2]],['points','selected','pointed']);
-  const edgeBuffer=gl.createBuffer();
-  resources.push(()=>gl.deleteBuffer(edgeBuffer));
-  gl.bindBuffer(gl.ARRAY_BUFFER,edgeBuffer);gl.bufferData(gl.ARRAY_BUFFER,edges,gl.STATIC_DRAW);
-  const edgesVao=gl.createVertexArray();
-  resources.push(()=>gl.deleteVertexArray(edgesVao));
-  gl.bindVertexArray(edgesVao);
-  for(const [name,size,offset] of [['position',3,0],['ends',2,12]]){
-   const slot=gl.getAttribLocation(volume.program,name);
-   gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,size,gl.FLOAT,false,20,offset);
+  const surface=pipeline(shellVertex,shellFragment,shell,[['position',3],['normal',3],['texcoord',2]],['depthOnly','textured','colorMap','normalMap','activityTime']);
+  let volume,edgesVao;
+  if(!surfaceOnly){
+   volume=pipeline(volumeVertex,volumeFragment,nodes,[['position',3],['ends',2]],['points','selected','pointed']);
+   const edgeBuffer=gl.createBuffer();
+   resources.push(()=>gl.deleteBuffer(edgeBuffer));
+   gl.bindBuffer(gl.ARRAY_BUFFER,edgeBuffer);gl.bufferData(gl.ARRAY_BUFFER,edges,gl.STATIC_DRAW);
+   edgesVao=gl.createVertexArray();
+   resources.push(()=>gl.deleteVertexArray(edgesVao));
+   gl.bindVertexArray(edgesVao);
+   for(const [name,size,offset] of [['position',3,0],['ends',2,12]]){
+    const slot=gl.getAttribLocation(volume.program,name);
+    gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,size,gl.FLOAT,false,20,offset);
+   }
+   gl.bindVertexArray(null);
   }
-  gl.bindVertexArray(null);
   const maps=BRAIN_TEXTURES.map((data,i)=>{
    const tex=gl.createTexture(),image=new Image();
    const slot=gl.TEXTURE0+i;
@@ -263,7 +277,7 @@ const BrainRender = (() => {
    const entry={width:0,tex};
    image.onload=()=>{
     if(!active||gl.isContextLost())return;
-    const limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const limit=Math.min(maxTextureSize,gl.getParameter(gl.MAX_TEXTURE_SIZE));
     let source=image;
     if(image.width>limit){
      source=document.createElement('canvas');
@@ -303,11 +317,11 @@ const BrainRender = (() => {
     gl.uniform2f(u.pointer,view.x*dpr,height-view.y*dpr);gl.uniform2f(u.size,width,height);
     gl.uniform1f(u.radius,view.radius*dpr);gl.uniform1f(u.pixels,dpr);
     gl.uniform1f(u.scrollProgress,view.scroll/100);
-    gl.uniform1f(u.inspect,Math.min(1,Math.max(0,(view.zoom-1.08)/.95)));
+    gl.uniform1f(u.inspect,surfaceOnly?0:Math.min(1,Math.max(0,(view.zoom-1.08)/.95)));
     gl.uniform1i(u.hovering,view.hover);gl.uniform1i(u.network,view.network);
    }
 
-   if(view.hover||view.network||view.scroll>0||view.zoom>1.08){
+   if(!surfaceOnly&&(view.hover||view.network||view.scroll>0||view.zoom>1.08)){
     common(volume);
     gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
@@ -317,8 +331,9 @@ const BrainRender = (() => {
     gl.uniform1i(volume.u.points,true);gl.bindVertexArray(volume.vao);
     gl.drawArrays(gl.POINTS,0,volume.count);
    }
-   if(!view.network&&view.scroll<100&&view.zoom<2.03){
+   if(surfaceOnly||(!view.network&&view.scroll<100&&view.zoom<2.03)){
     common(surface);
+    gl.uniform1f(surface.u.activityTime,view.activityTime??-1);
     const textured=maps.every(m=>m.width);
     if(textured&&canvas.dataset.textures!=='ready'){
      canvas.dataset.textureSize=String(maps[0].width);
@@ -338,5 +353,5 @@ const BrainRender = (() => {
   }
   return {draw,dispose(){active=false;resources.reverse().forEach(fn=>fn())}};
  }
- return {geometry,camera,project,create};
+ return {initialView,geometry,camera,project,create};
 })();

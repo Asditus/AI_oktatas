@@ -74,7 +74,44 @@ const VisionStage=(()=>{
     $('#workshop').hidden=true;
     document.body.dataset.solved='false';
   }
+  // Record the actual simulated inputs. The threshold is relative, with no voltage calibration.
+  function chargeTrace(cell,signal,rate=1){
+    const gauge=cell.querySelector('.neuron-charge');
+    gauge.classList.add('with-trace');
+    gauge.firstChild.textContent='';
+    gauge.insertAdjacentHTML('beforeend',`<svg class="charge-trace" viewBox="0 0 300 50" role="img" aria-label="Az ingerek összhatása az időben">
+      <path d="M4 13H249" stroke="#cf9058" stroke-dasharray="4 4"/><text x="255" y="16">küszöb</text>
+      <path d="M4 44H249" stroke="#75958e"/><path class="response" d="M4 44H249"/><g class="spikes"></g></svg>`);
+    const plot=gauge.querySelector('.response'),spikes=gauge.querySelector('.spikes');
+    let events=[],request=0,origin=0;
+    function draw(clock){
+      const now=clock*rate,last=events.at(-1),end=Math.min(now,last.time+6200);
+      const start=Math.max(origin,end-6500);
+      const X=t=>(4+(t-start)*245/6500).toFixed(2),Y=v=>(44-v*31).toFixed(2);
+      let path='M4 44',markers='';
+      for(const [i,e] of events.entries()){
+        const until=Math.min(end,events[i+1]?.time??end);
+        if(until<start)continue;
+        if(e.time>=start){
+          path+=` H${X(e.time)} V${Y(e.fired?1:e.level)}`;
+          if(e.fired){markers+=`<circle cx="${X(e.time)}" cy="13" r="3.5"/>`;path+=' V44';}
+        }
+        for(let t=Math.max(e.time,start);t<until;t+=95)
+          path+=` L${X(t)} ${Y(Lab.synapticLevel(e.level,t-e.time))}`;
+        path+=` L${X(until)} ${Y(Lab.synapticLevel(e.level,until-e.time))}`;
+      }
+      plot.setAttribute('d',path);spikes.innerHTML=markers;
+      if(now<last.time+6200&&!signal.aborted)request=requestAnimationFrame(draw);
+    }
+    signal.addEventListener('abort',()=>cancelAnimationFrame(request),{once:true});
+    return (time,{level,fired})=>{
+      cancelAnimationFrame(request);
+      if(!events.length||time-events.at(-1).time>6500){events=[];origin=time-150;}
+      events.push({time,level,fired});events=events.slice(-40);
+      draw(time/rate);
+    };
+  }
   const bioMarkup=()=>'<div id="biological-neuron" class="neuron-experiment bio-section" data-phase="idle">'+NeuronScenes.markup()+'</div>';
   const digitalMarkup=()=>'<div id="digital-neuron" class="neuron-experiment">'+NeuronDiagram.markup()+'</div>';
-  return {bioMarkup,digitalMarkup,$,icon,modal,panel,pad,matrix,stroke,two,gameMenu,pinch,prepare};
+  return {bioMarkup,chargeTrace,digitalMarkup,$,icon,modal,panel,pad,matrix,stroke,two,gameMenu,pinch,prepare};
 })();

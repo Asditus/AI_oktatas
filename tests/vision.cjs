@@ -81,6 +81,11 @@ async function pixels(browser,width=390,height=844){
  const twice=async i=>{await tap(cell(i));await tap(cell(i));};
  assert.equal(await p.locator('[data-cell]').count(),144);
  await count(3);
+ await tap('#compare');
+ assert(await p.locator('#board').evaluate(el=>el.inert));
+ assert.equal(await p.locator('#board .fault').count(),0);
+ await tap('#compare');await count(3);
+ await tap(cell(88));assert(await p.locator('#sample-ink').isVisible());
  await tap(cell(28));await twice(0);await count(4);
  await tap('#undo');await count(3);
  await twice(32);await twice(89);await count(1);
@@ -144,12 +149,20 @@ async function neuron(browser,width,height){
  await tap('#closer');await p.waitForSelector('body[data-depth="2"]');
  const c='[data-contact="2"]';await tap(c);
  assert.equal(await p.locator('#biological-neuron').getAttribute('data-phase'),'input');
+ assert.match(await p.locator('.charge-trace .response').getAttribute('d'),/V/);
+ assert.equal(await p.locator('.charge-trace circle').count(),0);
  for(let i=0;i<5;i++)await tap(c);
  await p.waitForSelector('#biological-neuron[data-fired]');
+ assert.equal(await p.locator('.charge-trace circle').count(),1);
  await tap('#next');
  await p.waitForSelector('#digital-neuron');
  assert.equal(await p.locator('[data-control="multiplier-0"]').isVisible(),false);
+ const lines=await p.locator('.trace-line').evaluateAll(nodes=>nodes.map(el=>
+   new Set(el.getAttribute('d').slice(1).split('L').map(pair=>Number(pair.split(' ')[1]))).size));
+ assert.deepEqual(lines.map(n=>n>1),[false,false,true,false,false]);
+ await tap('[data-trace="0"]');assert.equal(await p.locator('[data-control="inputs-0"]').getAttribute('aria-pressed'),'true');
  await tap('[data-control="inputs-2"]');
+ assert.equal(await p.locator('[data-trace="2"]').getAttribute('aria-pressed'),'true');
  assert.equal(await p.locator('#value').textContent(),'-1');
  for(const expected of [[5,2,0],[6,6,6]]){
    await tap('#test');await p.locator('#test:enabled').waitFor();
@@ -195,6 +208,29 @@ async function presentation(browser,limit=lesson.frames.length){
      const values=await p.locator('#pairing').evaluate(el=>[+el.dataset.difference,+el.dataset.response]);
      assert.deepEqual(values,column===3?[-150,0]:[151,151]);
      assert.match(await p.locator('#special').textContent(),id==='belep'?/−150/:/151/);
+   }
+   if(id==='egyutt'){
+     const slider=p.locator('#scan-input'),rect=await slider.boundingBox();
+     await p.mouse.move(rect.x+rect.width*.12,rect.y+rect.height*.62);await p.mouse.down();
+     await p.mouse.move(rect.x+rect.width*.64,rect.y+rect.height*.62,{steps:5});await p.mouse.up();
+     assert.equal(await slider.getAttribute('aria-valuenow'),'8');
+     assert.equal(await p.locator('#detectors').getAttribute('data-combined'),'151');
+     await slider.focus();await p.keyboard.press('Home');
+     assert.equal(await p.locator('#detectors').getAttribute('data-combined'),'0');
+     await slider.blur();
+   }
+   if(id==='volgy'){
+     await p.locator('.terrain-readout').waitFor();
+     const weights=p.locator('.weight-pair input');
+     await weights.nth(1).fill('1');
+     assert.equal(await p.locator('.terrain-readout').getAttribute('data-loss'),'0');
+     const surface=await p.locator('#workshop canvas').boundingBox();
+     const spot=(x,y)=>[surface.x+x*surface.width,surface.y+y*surface.height];
+     await p.mouse.move(...spot(.5,.53));await p.mouse.down();
+     await p.mouse.move(...spot(.62,.54),{steps:6});await p.mouse.up();
+     const selected=await weights.evaluateAll(els=>els.map(el=>Number(el.value)));
+     assert(M.loss(selected)>0,'dragging the surface changes the two weights');
+     assert.equal(+await p.locator('.terrain-readout').getAttribute('data-loss'),M.loss(selected));
    }
    if(id==='eredmeny')assert.match(await p.locator('#special').textContent(),/1\s?706/);
    if(pictures[id]&&shots){

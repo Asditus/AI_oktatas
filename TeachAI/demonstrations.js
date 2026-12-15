@@ -1,9 +1,9 @@
 'use strict';
 const Demonstrations=(()=>{
  const {$,bioMarkup,digitalMarkup}=VisionStage,M=VisionModel;
- function biology({stage,frame,signal,showModel},art){
+ function biology({stage,frame,signal},art){
    const {k,id}=frame;
-   if(k===0){showModel('agy',{});return;}
+   if(k===0){Microscope.mount(stage,signal,{projection:true});return;}
    const {g,text,line,circle,teal,ink,orange}=art;
    stage.innerHTML=bioMarkup()+'<svg class="callouts" aria-hidden="true"></svg>';
    const cell=$('#biological-neuron'),labels=$('.callouts');
@@ -26,7 +26,8 @@ const Demonstrations=(()=>{
      }).join('');
    }
    function notice(title){$('#prompt').textContent=title;}
-   NeuronScenes.mount(cell,()=>notice('Az axonon futó jel elérte a következő sejteket.'),undefined,firing?.43:1);
+   NeuronScenes.mount(cell,()=>notice('Az axonon futó jel elérte a következő sejteket.'),undefined,firing?.43:1,
+     firing?VisionStage.chargeTrace(cell,signal,.43):undefined);
    const resize=new ResizeObserver(annotate);
    resize.observe(stage);annotate();
    // Follow the same space points after the teacher rotates the model.

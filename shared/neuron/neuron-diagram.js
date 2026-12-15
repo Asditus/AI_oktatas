@@ -210,7 +210,8 @@ const NeuronDiagram=(()=>{
     const tone=contribution<0?colors.negative:contribution>0?colors.positive:colors.wire;
     const [input,weight,sum]=[points[i],points[i+5],points[10]];
     const alpha=fade*(contribution===0?.34:.91);
-    painter.line([input,weight,sum],tone,alpha,1.55);
+    if(state.selectedSensor===i)painter.line([input,weight,sum],colors.positive,.31*fade,7);
+    painter.line([input,weight,sum],tone,alpha,state.selectedSensor===i?2.5:1.55);
     if(diagramMode==='digital')pulse(painter,[input,weight,sum],now,i*18,295);
     if(diagramMode==='digital'){
      const [x,y,z]=mixPoint(weight,sum,state.directRelu?.49:.41);

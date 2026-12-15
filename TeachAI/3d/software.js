@@ -1,7 +1,7 @@
 'use strict';
 
 // Offline fallback for machines without WebGL2. Use the same mesh vertices,
-// camera, picking and state as the GPU. Flat light, z-buffer and no textures.
+// camera, picking and state as the GPU. The brain also samples the book’s colour map.
 const SoftStage=(()=>{
   function create(canvas){
     const ctx=canvas.getContext('2d',{alpha:true});
@@ -73,5 +73,81 @@ const SoftStage=(()=>{
     }
     return {software:true,setSize,render,setPixelRatio(){}};
   }
-  return {create};
+  // Keep the anatomy rotatable without WebGL. Use the same positions, UVs and
+  // perspective as the book, with interpolated vertex lighting on the CPU.
+  function brain(canvas,refresh){
+    const ctx=canvas.getContext('2d'),shell=BrainRender.geometry().shell;
+    const projected=new Float32Array(shell.length),map=new Image(),size=1024;
+    let texture,depth,frame;
+    map.onload=()=>{
+      const raster=document.createElement('canvas');
+      raster.width=raster.height=size;
+      const paint=raster.getContext('2d');
+      paint.drawImage(map,0,0,size,size);
+      texture=paint.getImageData(0,0,size,size).data;
+      canvas.dataset.textures='ready';canvas.dataset.textureSize=String(size);refresh();
+    };
+    map.src='data:image/webp;base64,'+BRAIN_TEXTURES[0];
+
+    function draw(view){
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w||!h)return;
+      const ratio=Math.min(1.35,940/w,820/h);
+      const width=Math.round(w*ratio),height=Math.round(h*ratio);
+      if(!frame||width!==canvas.width||height!==canvas.height){
+        canvas.width=width;canvas.height=height;
+        frame=ctx.createImageData(width,height);depth=new Float32Array(width*height);
+      }
+      const data=frame.data,m=BrainRender.camera(view,w,h),r=m.rotation;
+      depth.fill(-Infinity);data.fill(0);
+      const p=projected;
+      for(let i=0;i<shell.length;i+=8){
+        const x=shell[i],y=shell[i+1],z=shell[i+2];
+        const nz=x*r[2]+y*r[5]+z*r[8],scale=view.zoom/(3.8-nz);
+        p[i]=width*.5*(1+(x*r[0]+y*r[3]+z*r[6])*m.projection[0]*scale+view.pan[0]);
+        p[i+1]=height*.5*(1-(x*r[1]+y*r[4]+z*r[7])*m.projection[1]*scale-view.pan[1]);
+        p[i+2]=nz;
+        const a=shell[i+3],b=shell[i+4],c=shell[i+5];
+        const key=-(a*r[0]+b*r[3]+c*r[6])*.45+(a*r[1]+b*r[4]+c*r[7])*.57+(a*r[2]+b*r[5]+c*r[8])*.69;
+        p[i+3]=Math.max(0,key);
+        p[i+4]=shell[i+6]*(size-1);p[i+5]=shell[i+7]*(size-1);
+        p[i+6]=view.activityTime>=0?Math.max(0,Math.cos((z+.3*y+.15*Math.sin(3*x+1.6*y))*3.6-view.activityTime*.84))*Math.min(1,Math.max(0,(y+.32)*2)):0;
+      }
+      for(let a=0;a<shell.length;a+=24){
+        const b=a+8,c=a+16,x=p[a],y=p[a+1];
+        const dx=p[b]-x,dy=p[b+1]-y,ex=p[c]-x,ey=p[c+1]-y;
+        const det=dx*ey-dy*ex;
+        if(det>=-.001)continue;
+        const left=Math.max(0,Math.ceil(Math.min(x,p[b],p[c]))),right=Math.min(width-1,Math.floor(Math.max(x,p[b],p[c])));
+        const top=Math.max(0,Math.ceil(Math.min(y,p[b+1],p[c+1]))),bottom=Math.min(height-1,Math.floor(Math.max(y,p[b+1],p[c+1])));
+        const du=ey/det,dv=-dy/det;
+        for(let row=top;row<=bottom;row++){
+          let u=((left-x)*ey-(row-y)*ex)/det,v=((row-y)*dx-(left-x)*dy)/det;
+          for(let index=row*width+left,end=row*width+right;index<=end;index++,u+=du,v+=dv){
+            const t=1-u-v;
+            if(t<0||u<0||v<0)continue;
+            const z=t*p[a+2]+u*p[b+2]+v*p[c+2];
+            if(z<=depth[index])continue;
+            depth[index]=z;
+            const key=t*p[a+3]+u*p[b+3]+v*p[c+3],glow=t*p[a+6]+u*p[b+6]+v*p[c+6];
+            let brightness=.94,vessels=0;
+            if(texture){
+              const tx=Math.round(t*p[a+4]+u*p[b+4]+v*p[c+4]),ty=Math.round(t*p[a+5]+u*p[b+5]+v*p[c+5]);
+              const at=4*(ty*size+tx);
+              brightness=Math.min(1.13,.53+.0028*texture[at+1]);
+              vessels=Math.max(0,texture[at+3]-128)/127;
+            }
+            const out=index*4;
+            data[out]=(152+105*key+22*glow)*brightness*(1-.15*vessels);
+            data[out+1]=(93+101*key+20*glow)*brightness*(1-.42*vessels);
+            data[out+2]=(68+85*key+10*glow)*brightness*(1-.30*vessels);
+            data[out+3]=255;
+          }
+        }
+      }
+      ctx.putImageData(frame,0,0);
+    }
+    return {draw,dispose(){map.onload=null;}};
+  }
+  return {create,brain};
 })();

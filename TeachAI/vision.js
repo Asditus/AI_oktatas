@@ -7,16 +7,15 @@
  const ranges=chapters.map((c,i)=>pad(c.minute)+'–'+pad(chapters[i+1]?.minute??26)+' perc');
  const qr=`<div class="qr"><img width="340" height="340" src="../assets/qr-vision.svg" alt="Diákoldal QR-kódja">
    <a href="../d/index.html" target="_blank" rel="noopener">asditus.github.io/AI_oktatas/d/</a></div>`;
- const modelState={agy:{micro:0,projection:true},tanitas:{weights2:[0,0],step:0,path:[],mode:'auto'}};
+ const modelState={tanitas:{weights2:[0,0],step:0,path:[],mode:'auto'}};
  let viewport;
  function showModel(id,settings){
    Object.assign(modelState[id],settings);
-   if(id!=='tanitas')stage.hidden=true;
    const work=$('#workshop');
    work.hidden=false;
    viewport??=ModelViewport.mount(work,()=>modelState,()=>{});
    viewport.show([{id}],id);
-   if(id==='agy'||settings.reset)viewport.cameraControl('home');
+   if(settings.reset)viewport.cameraControl('home');
    viewport.refresh();
  }
  function move(next){

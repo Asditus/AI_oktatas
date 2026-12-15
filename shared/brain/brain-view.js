@@ -2,7 +2,7 @@
 'use strict';
 
 const BrainHero = (() => {
- const INITIAL={yaw:1.04,pitch:.16,zoom:1};
+ const INITIAL=BrainRender.initialView;
  const HOLD_MS=40000;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));

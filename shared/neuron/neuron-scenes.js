@@ -64,6 +64,22 @@ const NeuronScenes=(()=>{
  const sheaths=segments.map(segment=>stretch(segment,18));
  const gaps=segments.slice(1).map(([start],i)=>[segments[i][1],start]);
  const nodes=gaps.map(gap=>stretch(gap,5));
+ const specimen={soma,nucleus,edges,pivot,trunk,sheaths,receivers,nodes};
+ // Place each incoming axon just short of its own measured dendritic tip.
+ // The geometry and the travelling light share this rigid transformation.
+ function inputCells(){
+  return [[-1.42,.34,1.08],[-.60,-.44,1.02],[.13,.37,.76],[1.24,-.26,1.12],[-2.24,.47,.86]].map(([angle,tilt,size],i)=>{
+   const c=Math.cos(angle),s=Math.sin(angle),a=Math.cos(tilt),b=Math.sin(tilt);
+   const matrix=[c*a,s*a,b,-s,c,0,-b*c,-b*s,a];
+   const rotate=([x,y,z])=>[c*(x*a-z*b)-s*y,s*(x*a-z*b)+c*y,x*b+z*a];
+   const target=featured[i];
+   const offset=rotate(split).map((v,k)=>target.point[k]-v*size-.075*matrix[k]);
+   const transform=point=>rotate(point).map((v,k)=>offset[k]+v*size);
+   const path=measure([...trunk.points.map(transform),...target.path.points]);
+   return {matrix,size,offset,transform,path};
+  });
+ }
+ let inputs;
  const anatomyLabels={
   dendrite:{point:at(featured[1].path,.5),offset:[-70,-36]},
   soma:{point:[soma[0]+.24,-.26,.23],offset:[-48,65]},
@@ -100,14 +116,14 @@ const NeuronScenes=(()=>{
   </div>`;
  }
 
- function mount(root,onFire,experiment,playbackRate=1){
+ function mount(root,onFire,experiment,playbackRate=1,onStimulus){
   if(active?.root===root)return;
   active?.dispose();
   active=null;
   if(!root)return;
   const face=root.querySelector('.neuron-geometry');
   const overlay=root.querySelector('.neuron-effects');
-  const volume=NeuronVolume.attach(face,{soma,nucleus,edges,pivot,trunk,sheaths,receivers,nodes});
+  const volume=NeuronVolume.attach(face,specimen);
   const fx=overlay.getContext('2d');
   if(!volume||!fx)return;
   root.dataset.renderer=volume.kind;
@@ -138,7 +154,7 @@ const NeuronScenes=(()=>{
   const leader=root.querySelector('.bio-leader');
   let frame=0,project,targets=[],drag=null,selected=0,lastInput=0,level=0;
   let selectedPart='',selectedAnchor=null;
-  let bioCamera=null,center=null,cachedFlash=-1;
+  let bioCamera=null,center=null,cachedFlash=-1,field=null;
   let pulses=[],spike=-Infinity,reported=false,spikeCount=0;
   const flashDuration=250;
   const branchStart=570;
@@ -179,7 +195,17 @@ const NeuronScenes=(()=>{
    }
    fx.setTransform(dpr,0,0,dpr,0,0);fx.lineCap='round';fx.lineJoin='round';
    const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),cx=Math.cos(view.pitch),sx=Math.sin(view.pitch);
-   const scale=fit.scale*view.zoom;
+   let scale=fit.scale*view.zoom;
+   if(field){
+    // Leave the selected soma in focus as the surrounding cells disappear.
+    const step=field.focus;
+    const wide=Math.min(w/10.8,h/11.8)*field.approach;
+    const body=NeuronProjection.cameraSpace(view,17)([soma[0]-pivot,soma[1],soma[2]]);
+    const left=w*.46-body.x*wide,top=h*.5-body.y*wide;
+    center.x=left+(fit.x-left)*step;
+    center.y=top+(fit.y-top)*step;
+    scale=wide+(scale-wide)*step;
+   }
    root.dataset.zoom=view.zoom.toFixed(2);
    root.dataset.fitArea=fit.area.toFixed(3);
    project=([x,y,z])=>{
@@ -191,10 +217,11 @@ const NeuronScenes=(()=>{
     const p=17/(17-depth);
     return {x:center.x+view.panX+horizontal*scale*p,y:center.y+view.panY-vertical*scale*p,z:depth,scale:scale*p};
    };
-   bioCamera={w,h,view,center,scale,dpr,project};
+   bioCamera={w,h,view,center,scale,dpr,project,field};
    cachedFlash=-1;
    volume.render(bioCamera);
    targets=contacts.map(tip=>({tip,...project(tip.point)}));
+   if(field){animate(performance.now()*playbackRate);return;}
    const lowest=outline.reduce((bottom,point)=>Math.max(bottom,project(point).y),center.y);
    const gauge=meter.parentElement;
    gauge.style.left=w/2+'px';
@@ -341,6 +368,16 @@ const NeuronScenes=(()=>{
    frame=0;
    if(!project)return;
    fx.clearRect(0,0,viewport.clientWidth,viewport.clientHeight);
+   if(field){
+    fx.globalAlpha=field.opacity;
+    for(const [i,input] of field.inputs.entries()){
+     const phase=motion.matches?.58:((now/4600+i*.381)%1)*1.85;
+     if(phase<=1)axonWave(input.path,phase);
+    }
+    fx.globalAlpha=1;
+    if(!motion.matches&&field.opacity>0&&!document.hidden)frame=requestAnimationFrame(animate);
+    return;
+   }
    if(motion.matches){
     if(Number.isFinite(spike)){
      for(const {body,contact} of receivers){
@@ -400,6 +437,7 @@ const NeuronScenes=(()=>{
    if(now<spike+duration)return;
    if(tip.pin>=0)selected=tip.pin;
    const response=Lab.stimulate(level,now-lastInput,tip.gain);
+   onStimulus?.(now,response);
    level=response.level;
    lastInput=now;
    pulses.push({tip,time:now});
@@ -543,7 +581,23 @@ const NeuronScenes=(()=>{
    Object.assign(view,next);
    geometry();
   }
-  active={root,pose,restore,correspondence,trial,stimulate:i=>stimulate(featured[i]),dispose(){resize.disconnect();listeners.abort();cancelAnimationFrame(frame);volume.dispose();}};
+  function setField(depth,rotation){
+   if(depth>=2&&!field)return;
+   if(depth>=2){
+    field=null;Object.assign(view,orbit);
+   }else{
+    inputs??=inputCells();
+    const focus=NeuronProjection.ease(depth-1);
+    field={inputs,focus,opacity:1-NeuronProjection.ease((depth-1.06)/.83),approach:.56+.44*Math.min(depth,1)};
+    const {yaw,pitch}=rotation;
+    view.yaw=NeuronProjection.turn(orbit.yaw,yaw,focus);
+    view.pitch=pitch+(orbit.pitch-pitch)*focus;
+    view.zoom=1;view.panX=view.panY=0;
+   }
+   geometry();
+  }
+  document.addEventListener('visibilitychange',()=>{if(field&&!document.hidden)animate(performance.now());},options);
+  active={root,pose,restore,correspondence,trial,setField,stimulate:i=>stimulate(featured[i]),dispose(){resize.disconnect();listeners.abort();cancelAnimationFrame(frame);volume.dispose();}};
   geometry();
   trial(false);
  }
@@ -551,6 +605,7 @@ const NeuronScenes=(()=>{
  return {
   markup,mount,
   stimulate(i){active?.stimulate(i);},
+  setField(depth,rotation){active?.setField(depth,rotation);},
   refreshTrial(){active?.trial(false);},
   bioPose(){return active?.pose();},
   correspondence(){return active?.correspondence();},

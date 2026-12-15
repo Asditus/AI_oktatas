@@ -122,18 +122,6 @@ const Workshop=(()=>{
     m.rotation.x=-π/2;m.userData.ignoreFit=true;
     return m;
   }
-  function brain(parent,at,scale){
-    const {shell}=BrainRender.geometry();
-    const geometry=new T.BufferGeometry();
-    for(const [name,offset] of [['position',0],['normal',3]]){
-      const arr=new Float32Array(shell.length/8*3);
-      for(let j=0,k=0;j<shell.length;j+=8)for(let i=0;i<3;i++)arr[k++]=shell[j+offset+i];
-      geometry.setAttribute(name,new T.BufferAttribute(arr,3));
-    }
-    const obj=mesh(parent,geometry,at,material(0xdd8d74,'wax',{side:T.DoubleSide}));
-    obj.scale.set(...scale);
-    return obj;
-  }
   function dial(parent,at,title,id,scale=1){
     const g=hit(group(parent,at),id);
     g.scale.setScalar(scale);
@@ -153,5 +141,5 @@ const Workshop=(()=>{
   }
   const stations={};
   return {T,V,π,clamp,smooth,mix,colors,material,tint,group,mesh,place,box,sphere,drum,ring,rod,
-    align,wire,lamp,travel,badge,hit,shadow,brain,dial,stations};
+    align,wire,lamp,travel,badge,hit,shadow,dial,stations};
 })();
